@@ -99,8 +99,9 @@ async function launchBrowser() {
 
 
 //openPage, 開新頁面並載入bundle; 收集console.warn、console.error、pageerror供斷言
+//  opt.timezoneId: 瀏覽器時區(IANA名稱), 未給時沿用主機時區; 日期語意與時區有關之測試須指定
 async function openPage(browser, bundle, opt = {}) {
-    let ctx = await browser.newContext({ viewport: opt.viewport || { width: 800, height: 600 } })
+    let ctx = await browser.newContext({ viewport: opt.viewport || { width: 800, height: 600 }, timezoneId: opt.timezoneId })
     let page = await ctx.newPage()
     if (opt.clock) {
         //假時鐘(opt.clock為true): 安裝後由測試以page.clock.pauseAt、runFor推進, 供以虛擬時刻斷言計時器之先後

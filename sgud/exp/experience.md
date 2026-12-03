@@ -72,7 +72,7 @@
 - **單元案例綠不代表走到了被測路徑**:取消事件、占位元素離開 DOM 兩案原本靠後備或上限(6.5s、8.2s)落定,仍在 15s 等待上限內而判綠;要加「落定時刻小於後備下限」之斷言(事件路徑 < 3s)才能分辨。獨立審查者以虛擬時鐘重演才發現。
 - **子孫過場不計之案例要讓受追蹤元素自身無進行中之過場**:否則 `isRunning()` 本就為真,拿掉「限定自身事件」之過濾也照綠(變異 M5)。案例改為只觸發子元素過場(`goChild`),斷言子元素過場結束後仍未落定。
 - **Vue 攔下之例外不是 `pageerror`**:hook、watcher、computed 內之例外由 `handleError` 轉為 `console.error`,e2e 只斷言 `pageerror` 抓不到;新測試一律斷言 `pageerror`、`console.error`(含 `[Vue warn]`)、`console.warn` 皆空。審查者以純 Vue 腳本發現 `value=null` 時 `changeKeys` 拋錯,才補 `Array.isArray` 守門與 `value=null` 案例。
-- **`TaskStop` 停掉背景鏈不會殺 quiet-run 之子行程**:鏈(node)被停後,`quiet-run`(及其 mocha、瀏覽器)仍續跑並持鎖。處置:讀 `C:\opensrcOper\tmp\locks\web-tests*\owner.txt` 找本套件持鎖者之 pid,`cmd //c "taskkill /F /T /PID <pid>"`,再 `quiet-run --release-stale --cwd <本 repo>` 回收;排隊中之項目(`locks/queue/`)不得手動刪。本機鎖排隊實測 1～4 分鐘。
+- **`TaskStop` 停掉背景鏈不會殺 quiet-run 之子行程**:鏈(node)被停後,`quiet-run`(及其 mocha、瀏覽器)仍續跑並持鎖。處置:讀 主控工具之測試鎖目錄內 `web-tests*\owner.txt` 找本套件持鎖者之 pid,`cmd //c "taskkill /F /T /PID <pid>"`,再 `quiet-run --release-stale --cwd <本 repo>` 回收;排隊中之項目(`locks/queue/`)不得手動刪。本機鎖排隊實測 1～4 分鐘。
 - **背景鏈執行中不可改 src/test**:`variants.mjs` 於每個變異開始時才由工作區複製 src,中途改檔會使各變異對應不同版本;改動後須整串重跑。變異腳本先乾跑(`dry`)確認每個 `from` 恰出現 1 次,CRLF 檔以 `\r\n` 比對。
 - **eslint(`standard` 風格)之 `brace-style` 不容單行 `async () => { await x }`**,測試檔寫成多行;`quote-props` 要求物件鍵引號一致(`e2e-setup.mjs` 加 `'@src'` 時 `vue$` 一併加引號)。
 
@@ -108,3 +108,10 @@
 - **Vue 2.7 對元件用 `v-show`,元件根元素之 `:style` 綁定若含 `display`,元件一重繪就把 `display` 寫回而使 `v-show` 失效**(2026-09-29;2026-11-22 重驗 `WIcon.vue:3` 根元素仍含 `display:flex`、Vue 2.7.16 `updateStyle` 仍對新樣式逐鍵無條件 `setProp`、不與舊值比較):`<WIcon v-show="...">` 於 WIcon 因任一 prop(如 `color`)改變而重繪時,根元素之 `display:flex` 會蓋掉 `v-show` 之 `display:none`.實測(建議文件之修法 2,WButtonCircle 圖示改 `v-show`):先移入再點擊,載入中圖示與原圖示同時顯示、按鈕寬度 30→52px;不經移入直接以程式點擊則正常,純 DOM 最小重現測不出來.以 `v-show` 切換子元件前,先確認子元件根元素之 style 綁定不含 `display`;含者改包一層 `div` 放 `v-show`,或改用他法(如 `pointer-events:none`).驗證用「先移入再點擊」之真實路徑,不可只用純 DOM 重現.
 - **`WPanelScrollyCore` 之內容偵測刻意保留 `v-domresize="{tolerancePixel:0}"`**(2026-09-29,commit 94e3529050;2026-11-22 template 註解仍在 `WPanelScrollyCore.vue:39-40`):`domDetect` 預設容差 1 且差值須大於 1 才回報、基準為上次回報值,末段恰差 1px 被吞,面板少 1px 而裁切內容;wsemi 1.9.8 起容差內同向逐 px 變化照常回報,但同向連續第 11 次(`RUN_MAX`)不判定以阻斷單向回授,內容高度動畫恰於該步結束時末值不回報,仍會重現少 1px.本元件單向增長受 `viewHeightMax` 封頂,不需該防護,故保留 0.改偵測設定前先讀該註解,並以 `e2e-hiddenMeasure` 之 panelFit 斷言驗證.
 - **比對新舊 wsemi 對示範頁之差異**(2026-09-29 記載之作法,依當時 `vue.config.js` 寫成,現況須調整):`git worktree add ./tmp/wt-base HEAD`,複製目前 `src`,`node_modules` 以 junction 連回主 repo,`vue.config.js` 以 webpack alias 把 `wsemi/src` 指向 `git archive <舊 commit> src` 之解壓目錄,起第二個 dev server 同場景比對;移除 worktree 前先拆 junction(`rmdir`,不可遞迴刪,否則沿連結刪到主 repo 之 `node_modules`)並回驗主 repo 完好.
+
+## 2026-12-04 日曆核心改用 wsemi 日期函數(rwcv,排程第 846 項)
+
+- **`new Date(y, m, 0).getDate()` 不只年份 0~99 有問題,也受主機時區影響**:曾跳過整日之時區(Pacific/Kiritimati、Enderbury 之 1994-12-31;Pacific/Guam 等之 1844-12-31)中,跳過日為月末時該式得 1,整個月只剩 1 個日格。盤查法:以 `Intl.supportedValuesOf('timeZone')` 逐一切 `process.env.TZ`,對照 `setUTCFullYear` 之參考值(本輪 418 個時區、1800~2100 年命中 7 個)。瀏覽器端以 Playwright `newContext({ timezoneId })` 可重現,並斷言 `Intl` 時區與 `getTimezoneOffset()` 已生效。
+- **組日字串不要順手換成 `addDay`**:`addDay(月首, day-1)` 對超出當月之日會進位到下月(例:換月後尚未重繪之舊日格被程式點到),舊寫法則組出原字樣。格式組合不是曆法運算,維持字串組合、只補年份位數。
+- **WPopup 開啟後再點觸發區不會收合**,測試要點彈窗外(`page.mouse.click`)收合,否則 `waitForSelector(state="hidden")` 逾時。
+- **日曆類測試之鑑別力要靠「跳日」案**:只讀跳日當月日格,殺不了「以本機日期重建點選值」與「用本機上月末推首日星期」兩類錯誤實作;須另讀次月日格並點被跳過之日(外審指出)。

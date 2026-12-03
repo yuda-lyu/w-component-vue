@@ -104,8 +104,8 @@
 <script>
 import isday from 'wsemi/src/isday.mjs'
 import replace from 'wsemi/src/replace.mjs'
-import now2str from 'wsemi/src/now2str.mjs'
-import strleft from 'wsemi/src/strleft.mjs'
+import nowDay2str from 'wsemi/src/nowDay2str.mjs'
+import getMonthLastDay from 'wsemi/src/getMonthLastDay.mjs'
 import convertColor from '../js/convertColor.mjs'
 import WPopup from './WPopup.vue'
 
@@ -210,7 +210,7 @@ export default {
             }
             else {
                 vo.emptyDay = true
-                vo.valueDay = strleft(now2str(), 10) //預設給今日
+                vo.valueDay = nowDay2str() //預設給今日
             }
 
             //sync display
@@ -259,11 +259,13 @@ export default {
             let year = vo.displayYear
             let month = vo.displayMonth
 
-            //該月天數
-            let daysInMonth = new Date(year, month, 0).getDate()
+            //該月天數, 年月超出0000~9999時(上下月翻頁可超出)getMonthLastDay回傳'', 天數為0即不顯示日格
+            let daysInMonth = Number(getMonthLastDay(vo.getYm(year, month)).slice(8))
 
-            //該月第一天星期幾(0=日)
-            let firstDayWeekday = new Date(year, month - 1, 1).getDay()
+            //該月第一天星期幾(0=日), wsemi無星期函數; 以UTC之setUTCFullYear取之, 不經本機時間(部份時區曾跳過整日), 年份0~99不對映為1900~1999
+            let dtFirst = new Date(0)
+            dtFirst.setUTCFullYear(year, month - 1, 1)
+            let firstDayWeekday = dtFirst.getUTCDay()
 
             //parse valueDay
             let selY = 0
@@ -337,6 +339,11 @@ export default {
             return vo.funRenderMonth ? vo.funRenderMonth(m) : (m + 'm')
         },
 
+        //組年月字串'YYYY-MM'(年份補足4位), 供getMonthLastDay與組日字串使用; 超出0000~9999時不是有效年月, wsemi回傳''
+        getYm: function(year, month) {
+            return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`
+        },
+
         updateShowPanel: function(showPanel, from) {
             //console.log('methods updateShowPanel', showPanel, from)
 
@@ -395,10 +402,9 @@ export default {
 
             let vo = this
 
-            //format
-            let m = String(vo.displayMonth).padStart(2, '0')
+            //format, 組'YYYY-MM-DD'(年份4位)
             let d = String(day).padStart(2, '0')
-            let value = `${vo.displayYear}-${m}-${d}`
+            let value = `${vo.getYm(vo.displayYear, vo.displayMonth)}-${d}`
 
             //hide
             vo.showPanelTrans = false

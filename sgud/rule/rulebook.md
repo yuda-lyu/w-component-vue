@@ -4,7 +4,7 @@
 
 ## 一、建置腳本(`script.txt` 所執行之 `toolg/*.mjs` 與 jsdoc 列)之失敗與離開碼
 
-> 狀態:**生效**(2026-10-14 主控複審 `C:\opensrcOper\dnow\20261014001435\review\run01-複審.md` 裁示採 A1+、B2;run02 實作)。R-B4、R-B5 **生效**(2026-10-15 使用者同意 D1;2026-10-16 run03 實作,報告 `C:\opensrcOper\dnow\20261014001435\agent-out\run03-修正報告.md`)。全盤表:`tmp/build-exit-全盤.md`(66 格);審計回應:`C:\opensrcOper\dnow\20261014001435\agent-out\run01-審計回應.md`。
+> 狀態:**生效**(2026-10-14 主控複審 主控任務紀錄之 `run01-複審.md` 裁示採 A1+、B2;run02 實作)。R-B4、R-B5 **生效**(2026-10-15 使用者同意 D1;2026-10-16 run03 實作,報告 主控任務紀錄之 `run03-修正報告.md`)。全盤表:`tmp/build-exit-全盤.md`(66 格);審計回應:主控任務紀錄之 `run01-審計回應.md`。
 
 ### 1.1 軸與單一擁有者
 
@@ -79,7 +79,7 @@
 
 ## 二、計時器相關之測試:以事件同步,不以延時偵測
 
-> 狀態:**生效**(2026-10-29 tm-compvue2;tm-compvue3 修訂 R-T2 為 `onTrace` 拋錯完全靜默,並依 w-package-tools 1.1.21 修訂第一節 R-B2)。規格正本:`C:\opensrcOper\dspec\計時器相關函數之觀察回調與測試.md`(P1～P7);作法細則:全域技能 role-coder-for-test §8 與其 `references/timer-tests.md`。本節只記本套件之適用範圍、單一擁有者與站點;原則不在此重述。
+> 狀態:**生效**(2026-10-29 tm-compvue2;tm-compvue3 修訂 R-T2 為 `onTrace` 拋錯完全靜默,並依 w-package-tools 1.1.21 修訂第一節 R-B2)。規格正本:主控跨套件規格 `計時器相關函數之觀察回調與測試.md`(P1～P7);作法細則:全域技能 role-coder-for-test §8 與其 `references/timer-tests.md`。本節只記本套件之適用範圍、單一擁有者與站點;原則不在此重述。
 
 ### 2.1 單一擁有者
 
@@ -119,7 +119,7 @@
 
 ## 三、有過場動畫之組件於 DOM 提供可偵測之 `state` 屬性
 
-> 狀態:**生效**(2026-10-31 cv29;來源:Gitea #29〔下游使用端提出,使用者轉交〕,建議書範圍:WDialog、buildPopper 浮層、WListExpandItem、WGroupTags、WGroupDragdrop)。要求:**只新增屬性**,外觀、動畫時間與互動不變。語彙比照 `WDrawer`(根節點 `state`)。報告:`C:\opensrcOper\dnow\20261031175415\agent-out\cv29-修正報告.md`。
+> 狀態:**生效**(2026-10-31 cv29;來源:Gitea #29〔下游使用端提出,使用者轉交〕,建議書範圍:WDialog、buildPopper 浮層、WListExpandItem、WGroupTags、WGroupDragdrop)。要求:**只新增屬性**,外觀、動畫時間與互動不變。語彙比照 `WDrawer`(根節點 `state`)。報告:主控任務紀錄之 `cv29-修正報告.md`。
 
 ### 3.1 單一擁有者與站點全集
 
@@ -175,6 +175,7 @@
 | `test/tools/e2e-setup.mjs`(共用層) | 所有 `e2e-*` 與 `unit-createTransitionState`、`unit-buildPopper`、`unit-workerFuncs`、`unit-launchWiring`(啟動點改動時) |
 | `WButtonCircle.vue`、`WTreeIconToggle.vue` | `e2e-hover` |
 | `WExplorer.vue`(`convertItems` 之錯誤處理) | `e2e-explorerError` |
+| `WTimedayCore.vue`(日曆核心;`WTimeday`、`WTimedayRange(Core)`、`WTimeminute(Core)`、`WTimeminuteRange(Core)` 共用)、`WTimeday.vue` | `e2e-timeday` |
 
 ### 3.5 已知限制(文件化)
 
@@ -190,7 +191,7 @@
 ### 4.1 單一擁有者與啟動點全集
 
 - 擁有者:w-playwright(`devDependencies` `^1.0.1`;安裝後 `node_modules/w-playwright/package.json` 之 `version` 為 1.0.1)。本套件 `package.json` 不宣告 `playwright`／`playwright-core`。
-- 啟動點:`test/tools/e2e-setup.mjs` 之 `launchBrowser`(**唯一**;`e2e-domDirectives`、`e2e-hiddenMeasure`、`e2e-hover`、`e2e-transitionState`、`unit-buildPopper`、`unit-createTransitionState`、`unit-workerFuncs` 七檔皆經此出口)。本套件 `src/`、`toolg/` 無啟動點(dist 不含 playwright)。盤點:`rg -n "wpw\.(launchChromium|launchChromiumPersistent)\(" src test toolg`(應只命中 `test/tools/e2e-setup.mjs`)。
+- 啟動點:`test/tools/e2e-setup.mjs` 之 `launchBrowser`(**唯一**;`e2e-domDirectives`、`e2e-explorerError`、`e2e-hiddenMeasure`、`e2e-hover`、`e2e-timeday`、`e2e-transitionState`、`unit-buildPopper`、`unit-createTransitionState`、`unit-workerFuncs` 九檔皆經此出口)。本套件 `src/`、`toolg/` 無啟動點(dist 不含 playwright)。盤點:`rg -n "wpw\.(launchChromium|launchChromiumPersistent)\(" src test toolg`(應只命中 `test/tools/e2e-setup.mjs`)。
 
 ### 4.2 規則
 
@@ -249,3 +250,41 @@
 - `core()` 內 `showTreeFirstFolder` 之拋錯亦走同一個 `.catch`,同樣以 `error` 事件發出(不另分流)。
 - `error` 事件只帶 Error 物件,不另帶項目索引欄位;索引在 message 內(如 `invalid fps[2].path: …`)。
 - 同檔 `triggerClickTreeFolderById` 之 `console.log('invalid id', id)` 屬呼叫端傳入無效 id 之防呆,非轉換失敗,不屬本節,未改。
+
+## 六、日期處理:日曆核心 `WTimedayCore` 用 wsemi 日期函數,不自寫曆法運算
+
+> 狀態:**生效**(2026-12-04 rwcv;來源:使用者 2026-12-03 裁示(第 846 項):日期處理優先用 wsemi 之日期函數,不在各套件自寫曆法運算;dayjs 由 wsemi 統一提供、本套件不宣告。相依:`wsemi` ^1.9.97(新增 `getMonthLastDay`、`addDay`)。未發布)。
+
+### 6.1 單一擁有者與站點全集
+
+- 擁有者:`src/components/WTimedayCore.vue`(日曆彈窗)。使用者:`WTimeday`、`WTimedayRangeCore`(→`WTimedayRange`)、`WTimeminuteCore`(→`WTimeminute`、`WTimeminuteRange`)。
+- 盤點:`rg -n "new Date|Date\.UTC|getDay|getUTCDay|setUTCFullYear|dayjs" src/components src/js`——命中只有 `WTimedayCore.vue` 之 `data` 初值(`new Date().getFullYear()`、`getMonth()+1`,隨即被 computed `changeValueFromPopup` 覆寫)與取星期之三行(下列 R-TD-WSEMI 之例外)。
+
+### 6.2 規則
+
+- **R-TD-WSEMI**:月天數用 `getMonthLastDay`;今日用 `nowDay2str`;判日用 `isday`。點日格之日字串為純格式組合(年月由 `getYm`、日補 2 位),不作曆法運算:不用 `addDay`,因其會把超出當月之日進位到下月(舊語意為組出原字樣)。例外:**星期幾**——wsemi 1.9.97 無星期函數,以 `new Date(0)` + `setUTCFullYear(y, m-1, 1)` + `getUTCDay()` 取(JS 內建曆法,不經本機時間,年份 0~99 不對映為 19xx;與 wsemi `_tz.utcDay` 同作法);wsemi 若新增星期函數即改用(回饋 2026-12-04)。本套件 `package.json` 不宣告 `dayjs`。
+- **R-TD-CAL**:日檢視之日格 = 當月 1 日星期數(0=日)個空格,其後 1 至當月末日;依格里曆(含年份 0000~9999 之閏年),**不受瀏覽器時區影響**(部份時區曾跳過整日,如 Pacific/Kiritimati 之 1994-12-31、Pacific/Guam 之 1844-12-31)。
+- **R-TD-EMIT**:點日格發出 `'YYYY-MM-DD'`,年份固定 4 位(0000~9999)。
+- **R-TD-TODAY**:`value` 非有效日(`isday`)時,觸發區顯示 `textEmpty`,彈窗開於**使用者瀏覽器本機之今日**並標示之(本機時區是日期選擇器之正確語意)。
+- **R-TD-RANGE**:上下月或年箭頭翻出 0000~9999 之外時,`getMonthLastDay` 回 `''`,**不顯示日格**(不會發出 `isday` 不收之字串);翻回即復原。標頭與翻頁行為不變。
+
+### 6.3 規則 → 測試
+
+| 規則 | 測試 | 內容 |
+|---|---|---|
+| R-TD-CAL、R-TD-WSEMI | `e2e-timeday` | 三時區(Taipei、Los_Angeles、Kiritimati)各 11 個月(閏年、百年、四百年、跨年、DST 月、9999-12、1582-10);上下月翻頁跨年;Kiritimati 1994-12 與 Guam 1844-12 全部日格、其次月日格;年份 0000~0100 之日格與選取日。參考解為不經 `Date` 之 Sakamoto 星期演算法與閏年公式(自檢案) |
+| R-TD-EMIT | 同上 | 4 個一般日、0999、0050、0000-02-29、9999-12-31:`input` 值、收合、觸發區顯示;點被時區跳過之日;翻到次月後點日(發出顯示月)、`update:focused=false` |
+| R-TD-TODAY | 同上 | 固定時刻,三時區(同一時刻日期不同;含 2020-02-29):空字串、不存在之日、非日字串 |
+| R-TD-RANGE | 同上 | 9999-12 往後、0000-01 往前:不顯示日格、翻回復原、無 `input` |
+
+- 測試頁 `test/tools/e2e-entry-timeday.mjs`;`E2E_SRC_DIR` 環境變數可指向修前或變異副本之 `src`。瀏覽器時區以 `openPage` 之 `opt.timezoneId` 指定,並斷言 `Intl` 時區與 `getTimezoneOffset()` 已生效。
+- 有效性證明(2026-12-04 rwcv 實測):改前元件 8 綠 6 紅(時區跳日 2、年份 0000~0099 1、發出值 1、超出範圍 2;今日語意 3 案改前即綠,屬行為保持);變異 9 種各至少 1 案轉紅(天數改回 `new Date`、星期改回 `new Date`、星期取本機 `getDay`、發出值多 1 日、年份不補位、今日改取 UTC、超出範圍退回 31 日、發出值改回舊組字串、星期之月份錯位)。
+- 新舊行為對拍(同日,一次性):①窮舉年份 0000~9999 全部月份與日(7 時區,子行程 `env.TZ` 並確認生效):天數只在 0000-02 與時區跳日月份不同、星期只在年份 0000~0099 不同、發出值只在年份 0000~0999 不同;②真瀏覽器新舊元件逐像素:15 個 `value` × 日/月檢視 × 3 時區共 90 張位元組相同(正對照 2 組判為不同)。
+
+### 6.4 已知限制(文件化)
+
+- 超出 0000~9999 之月份只能以 ‹›／年箭頭翻出(`value` 在 0000-01 或 9999-12 時翻一次即到,其他合法年份需按很多次);該處改為不顯示日格(原本照算並顯示,點了發出 `isday` 不收之字串)。
+- 上下月翻頁(`prevMonth`／`nextMonth`)之 12↔1 進退年仍為元件自算,未改用 `addMonth`:後者越界回 `''`,改用即須同時改「可翻出再翻回」之互動(待裁示)。
+- 空值/無效值時之「今日」由 computed 快取:頁面開著跨過本機午夜,重開彈窗仍標示前一日(改前即如此,未改)。
+- `data` 之 `displayYear`／`displayMonth` 初值仍為 `new Date()`,不作曆法運算且隨即被覆寫。
+- `WTimedayRange`、`WTimeminute` 系列未另寫 e2e:其日曆即本核心;值之串接(日字串併時間)不在本節範圍。
