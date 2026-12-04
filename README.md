@@ -131,6 +131,13 @@ await page.locator('.WPopperFix[state="opened"]').waitFor()
 await page.locator('#myDialog [state="opened"]').waitFor()
 ```
 
+## Breaking changes
+
+### Next release
+
+- Calendar of WTimeday, WTimedayRange, WTimeminute and WTimeminuteRange: the weekday of the first day of a month now comes from `getDayOfWeek` of [wsemi](https://www.npmjs.com/package/wsemi) (`wsemi` `^1.9.99` is required). Months from year 0000 to 9999 render exactly as before. Paging with `‹` `›` past year 0000 or 9999, where no day cells are shown, now renders no empty leading cells either, so in that case the popup is 6px lower than before when the first day of that month is not a Sunday.
+- Same components, from the `wsemi` upgrade: the "today" used for an empty or invalid `value` is formatted without `dayjs`, so a `dayjs` locale or plugin set by the application (for example `preParsePostFormat` with the Arabic locale) no longer turns it into localized digits and an empty calendar. This matters when the component source is imported and shares `dayjs` with the application.
+
 ## Testing
 
 `npm test` runs the unit tests and the browser tests. The browser tests start Chromium only through [w-playwright](https://www.npmjs.com/package/w-playwright) (a devDependency, `import wpw from 'w-playwright'`); this package depends on neither `playwright` nor `playwright-core` directly. They use Playwright's managed headless shell, so Google Chrome does not need to be installed.

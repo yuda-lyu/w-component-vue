@@ -17,24 +17,31 @@ let reqCli = createRequire(reqRoot.resolve('@vue/cli-service/package.json'))
 
 //bundleEntry, 打包入口檔, 回傳bundle之絕對路徑
 //  opt.srcDir: 入口檔以'@src/...'引用之src資料夾, 預設工作區之src; 分辨力驗證用(改由修前副本或變異副本之src打包), 不改動工作區
+//  opt.node: true時產出供node以require載入之commonjs2模組(不經瀏覽器之單元測試用)
+//  opt.alias: 追加之resolve.alias(如以替身模組取代依賴之接線測試)
 async function bundleEntry(name, entry, opt = {}) {
     let webpack = reqCli('webpack')
     let { VueLoaderPlugin } = reqCli('@vue/vue-loader-v15')
     let outDir = path.join(projRoot, 'test', '_tmp', name)
     fs.rmSync(outDir, { recursive: true, force: true })
+    //打包前先建輸出夾: 使test/_tmp非空, 平行執行之他測試檔removeBundle清父目錄時不會於webpack建目錄途中將其移除(否則ENOENT)
+    fs.mkdirSync(outDir, { recursive: true })
     let compiler = webpack({
         mode: 'development',
         devtool: false,
         context: projRoot,
         entry: path.resolve(projRoot, entry),
+        target: opt.node ? 'node' : undefined,
         output: {
             path: outDir,
             filename: 'bundle.js',
+            library: opt.node ? { type: 'commonjs2' } : undefined,
         },
         resolve: {
             alias: {
                 'vue$': reqRoot.resolve('vue/dist/vue.esm.js'), //含模板編譯器, 測試頁以template撰寫; 元件(.vue)內之import 'vue'亦指向同一份
                 '@src': path.resolve(opt.srcDir || path.join(projRoot, 'src')),
+                ...(opt.alias || {}),
             },
             modules: [path.join(projRoot, 'node_modules')],
         },

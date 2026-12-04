@@ -2,9 +2,10 @@
 
 本檔記當前已開發功能之最新狀態(各功能做到哪裡、對應之規則帳本條目與測試檔、已知缺口與待辦、最近一次驗證或發布之版本),只記現況、不寫過程(過程見 `sgud/exp/experience.md`)。與 `sgud/rule/rulebook.md` 比對即知尚未做到者。
 
-- 套件版本:2.5.87(`package.json`;本檔更新時之工作樹,未發布、未 commit 之變更見下「待發布之變更」)
-- 相依:`wsemi` ^1.9.97(自有套件,從 Verdaccio 取得;已安裝 1.9.97,2026-12-04 rwcv 由 ^1.9.95 升版;dayjs 由 wsemi 提供,本套件不宣告)、dev:`w-package-tools` ^1.1.28、`w-playwright` ^1.0.1(`w-package-tools-e2e` 已無使用處,主控 2026-11-13 裁示移除)(2026-11-13 起;測試啟動 Chromium 之唯一途徑,已安裝 1.0.1,其所依 `playwright-core` 精確 1.64.1);本套件不宣告 `playwright`／`playwright-core`
-- 最近一次驗證:2026-12-04 rwcv(排程第 846 項,日曆核心改用 wsemi 日期函數)——改前全套 248 passing,改後全套 `npm test`(`quiet-run --lock`)**263 passing／0 failing／0 pending**(+ `e2e-timeday` 15 案);改前元件對新測試 9 綠 6 紅,13 種變異皆轉紅;新舊元件彈窗逐像素 90 張相同(正對照判異);以複本建置 `dist` 後 `npm pack` 解開,真瀏覽器載入 UMD 之 88 個元件與現行 dist 相同;`e2e-timeday` 連跑 10 次全綠;既有標準圖:本套件無標準圖,0 張改變。
+- 套件版本:2.5.88(`package.json`,已發布;未發布、未 commit 之變更見下「待發布之變更」)
+- 相依:`wsemi` ^1.9.99(自有套件,從 Verdaccio 取得;已安裝 1.9.99,2026-12-04 cv866 由 ^1.9.97 升版;dayjs 由 wsemi 提供,本套件不宣告)、dev:`w-package-tools` ^1.1.34、`w-playwright` ^1.0.9(測試啟動 Chromium 之唯一途徑,2026-11-13 起;`w-package-tools-e2e` 已移除)、`w-screenctl` ^1.0.84;本套件不宣告 `playwright`／`playwright-core`
+- 最近一次驗證:2026-12-04 cv866(排程第 866 項,星期改 wsemi `getDayOfWeek`)——改前全套 263 passing,改後全套 `npm test`(`quiet-run --lock`)**280 passing／0 failing／0 pending**(+ `unit-timedayWeekday` 11 案、`e2e-timeday` 由 15 增為 21 案);改前元件對新測試單元 9 綠 2 紅、e2e 19 綠 2 紅;變異 13 種各至少 1 案轉紅(另 1 種等價);新舊元件彈窗逐像素 320 組相同(超出 0000~9999 之月份矮 6px);以複本建置 `dist` 後 `npm pack` 解開,真瀏覽器載入 UMD 之 89 個元件與現行 `dist` 相同;外審 sol(high)9 條;既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `cv866-修正報告.md`
+- 前一輪驗證:2026-12-04 rwcv(排程第 846 項,日曆核心改用 wsemi 日期函數)——改前全套 248 passing,改後全套 `npm test`(`quiet-run --lock`)**263 passing／0 failing／0 pending**(+ `e2e-timeday` 15 案);改前元件對新測試 9 綠 6 紅,13 種變異皆轉紅;新舊元件彈窗逐像素 90 張相同(正對照判異);以複本建置 `dist` 後 `npm pack` 解開,真瀏覽器載入 UMD 之 88 個元件與現行 dist 相同;`e2e-timeday` 連跑 10 次全綠;既有標準圖:本套件無標準圖,0 張改變。
 - 前一輪驗證:2026-11-14 wexp430(排程第 430 項第二批之下游調整)——全套 `npm test`(`quiet-run --lock`)**248 passing／0 failing／0 pending**(改前 235 案 + 新增 `e2e-explorerError` 13 案);新測試對修前(HEAD 之 `src`,`git archive` 副本)2 綠 11 紅,對 3 種變異(移除 `$emit`、恆輸出 `console.error`、`console.error` 改 `console.log`)各 6、6、5 案轉紅;eslint 對改動檔(`WExplorer.vue`、新測試檔與測試頁)0 error;既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `wexp430-修正報告.md`
 - 前一輪驗證:2026-11-13 pm-cv(排程第 442 項遷移輪)——全套 `npm test`(`quiet-run --lock`)**235 passing／0 failing／0 pending**(改前 232 案 + 新增 `unit-launchWiring` 3 案;修前基線只跑不啟動瀏覽器之 7 檔 91 passing);`unit-launchWiring` 對改前之 `e2e-setup.mjs` 3 案全紅、改後全綠,變異(移除 `autoInstall`、`headless: false`)各轉紅;R-PW-ONLY 盤點 `src`、`test`、`toolg` 與 `package.json` 命中 0;測試前後錯誤密碼次數皆 0(本套件只啟動 headless shell);既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `pm-cv-修正報告.md`
 - 前一輪驗證:2026-11-02 cv267——全套 `npm test`(`quiet-run --lock`)**232 passing／0 failing／0 pending**(改前 235 案,淨減 3 案:`unit-buildScripts` 31 → 28,見下「待發布之變更(2026-11-02 cv267)」);依 `script.txt` 實跑 cleanFolder 至 gDistRollupComps(不含 addVersion、modifyReadme、git、deploy),`dist/` 兩檔逐位元組同改前,`docs/` 除 jsdoc 產製時間與 `app.umd.js` 快取參數外同改前;第 6 列 `toolg/gDocExams.mjs`(主控未提交之批次改動)匯入之 `genDocsExams.mjs` 不在已安裝之 w-package-tools 1.1.21,該列以 HEAD 版副本實跑。報告 主控任務紀錄之 `cv267-修正報告.md`
@@ -27,11 +28,20 @@
 | `buildPopper` 之 `state` 歸屬:由 `buildPopper` 擁有(建構時即 `hidden`),提供取值 `ev.getState()` 與變更訊號(`ev.on('state')`、`vo.$emit('state')`);呼叫端宣告 `state` 時同步寫入並於建構時校正,未宣告不拋錯;`_keys` 不含 `state` | 生效(新增,2026-11-01 cv37,Gitea #37;未發布) | 三、R-S6 | `unit-buildPopper`(另 `e2e-transitionState` 浮層案為組件層回歸) | 建議 4(`buildPopper` 直接於 `.WPopperFix` 設屬性)不採,理由見 R-S6;下游 w-vditor-vue `WVditorVue.vue:338` 之註解「BuildPopper要求vo須預先宣告state」於本版發布後過時(該套件只讀,留待其主責更新;其宣告與綁定仍有效) |
 | 測試用 Chromium 之啟動一律經 w-playwright(`launchBrowser` 為唯一出口,`autoInstall: true`,只啟動 headless shell) | 生效(新增,2026-11-13 pm-cv,排程第 442 項;未發布) | 四、R-PW-ONLY、R-PW-AUTO、R-PW-WIRING、R-PW-HEADLESS | `unit-launchWiring`(另 7 個瀏覽器測試檔經此出口) | Linux 缺系統相依不自動安裝(規則帳本 4.4) |
 | `WExplorer` 轉換 `items` 失敗(wsemi 1.9.60 `filepathToTree` 對無效項目、路徑重複、資料夾與檔案同名、路徑段含分隔符號拋錯)時以 `error` 事件交給父元件;父元件未監聽 `error` 時改以 `console.error` 輸出一行 | 生效(新增,2026-11-14 wexp430,排程第 430 項第二批;未發布) | 五、R-EXP-EMIT、R-EXP-CONSOLE、R-EXP-ASYNC、R-EXP-VALID、R-EXP-KEEP | `e2e-explorerError`(13 案) | 失敗時維持上一次成功轉換之畫面(不清空);`error` 事件亦涵蓋 `showTreeFirstFolder` 之拋錯(規則帳本 5.4) |
-| 日曆核心 `WTimedayCore`(WTimeday、WTimedayRange、WTimeminute、WTimeminuteRange 共用)之日期處理用 wsemi 日期函數 | 生效(2026-12-04 rwcv;未發布) | 六、R-TD-WSEMI、R-TD-CAL、R-TD-EMIT、R-TD-TODAY、R-TD-RANGE | `e2e-timeday`(15 案) | 星期幾 wsemi 無函數(自取,待 wsemi 新增);‹› 翻頁之進退年仍自算(是否改 `addMonth` 並停在 0000/9999 待裁示);跨午夜後「今日」快取(改前即如此) |
+| 日曆核心 `WTimedayCore`(WTimeday、WTimedayRange、WTimeminute、WTimeminuteRange 共用)之日期處理用 wsemi 日期函數 | 生效(rwcv 已隨 2.5.88 發布;cv866 星期改 `getDayOfWeek` 未發布) | 六、R-TD-WSEMI、R-TD-CAL、R-TD-EMIT、R-TD-TODAY、R-TD-RANGE | `e2e-timeday`(21 案)、`unit-timedayWeekday`(11 案) | ‹› 翻頁之 12↔1 進退年仍自算(主控 2026-12-04 裁示維持:改 `addMonth` 即無法保留翻出再翻回之互動);跨午夜後「今日」快取(改前即如此) |
 
 | *Dyn 組件(依 GitHub master 版號以 jsDelivr `/npm/` 動態載入自有套件之 14 個 `w-*-dyn` 組件)與其載入機制 `importResExt` | **已移除,不留相容**(2026-11-01 cv-rmdyn,Gitea #43;使用者 2026-11-01 裁示;未發布) | (無規則帳本條目) | (無專屬測試;全套 235 案不變) | 使用端改用對應套件之非 Dyn 組件(對照表見報告);已發布之舊版(≤2.5.37)umd 仍含 *Dyn,由使用端停用 |
 
-## 待發布之變更(2026-12-04 rwcv,未 commit)
+## 待發布之變更(2026-12-04 cv866,未 commit)
+
+- `package.json`:`wsemi` `^1.9.97` → `^1.9.99`(`package-lock.json` 同步;其 `version` 欄位由 npm 自 2.5.87 同步為 2.5.88,`package.json` 之 `version` 未動;`package.json` 結尾因 npm 多一個換行)。
+- `src/components/WTimedayCore.vue`:每月第一天之星期改用 wsemi `getDayOfWeek`,刪除自寫之 `setUTCFullYear` + `getUTCDay` 取法與其註解(規則帳本六)。0000~9999 之畫面與 2.5.88 相同;超出範圍之月份不再輸出透明前方空格(彈窗矮 6px)。
+- `README.md` 新增〈Breaking changes〉節。
+- 測試:新增 `test/unit-timedayWeekday.test.mjs` 與 `test/tools/{calendarRef,timedayCells,runTimedayWeekday,stubGetDayOfWeek,unit-entry-timedayCore}.mjs`;`test/e2e-timeday.test.mjs` 增時區與月份、超出範圍斷言收緊;`test/tools/e2e-setup.mjs` 之 `bundleEntry` 新增 `opt.node`、`opt.alias`,並於打包前先建輸出夾(原有之平行清理競爭)。
+- 已知(既有,未改):`e2e-timeday` 之 `readPanel` 以日格 inline `background-color` 非空判定「已選取」,透明色亦算(外審指出)。
+- `toolg/`、`script.txt`、`dist/`、`docs/` 無改動(`dist` 由發布流程產製)。
+
+## 已發布之變更(2026-12-04 rwcv,隨 2.5.88)
 
 - `package.json`:`wsemi` `^1.9.95` → `^1.9.97`(`package-lock.json` 同步;其 `version` 欄位由 npm 自 2.5.86 同步為 2.5.87,`package.json` 之 `version` 未動;`package.json` 結尾因 npm 多一個換行)。
 - `src/components/WTimedayCore.vue`:月天數改 `getMonthLastDay`、今日改 `nowDay2str`、星期改 UTC 取法、日字串年份固定 4 位(規則帳本六)。一般年月之顯示與互動不變;修正:年份 0000~0099 之星期與 0000-02 天數、年份 0000~0999 之發出值、曾跳過整日時區之月末月份只顯示 1 日;超出 0000~9999 之月份不再顯示日格。

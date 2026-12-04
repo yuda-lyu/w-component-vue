@@ -115,3 +115,11 @@
 - **組日字串不要順手換成 `addDay`**:`addDay(月首, day-1)` 對超出當月之日會進位到下月(例:換月後尚未重繪之舊日格被程式點到),舊寫法則組出原字樣。格式組合不是曆法運算,維持字串組合、只補年份位數。
 - **WPopup 開啟後再點觸發區不會收合**,測試要點彈窗外(`page.mouse.click`)收合,否則 `waitForSelector(state="hidden")` 逾時。
 - **日曆類測試之鑑別力要靠「跳日」案**:只讀跳日當月日格,殺不了「以本機日期重建點選值」與「用本機上月末推首日星期」兩類錯誤實作;須另讀次月日格並點被跳過之日(外審指出)。
+
+## 2026-12-04 星期改 wsemi `getDayOfWeek`(cv866,排程第 866 項)
+
+- **換成「無效回 null」之函數時,超範圍路徑之版面會變**:原自寫 UTC 取法對年份 -1、10000 照算得星期,畫出透明之前方空格(佔 6px 高);`getDayOfWeek` 回 `null`,`i < null` 為 0 次,空格列消失。只比日格數字(忽略空字串)之斷言看不出,要斷言整個格陣列。
+- **「改前即正確」之改寫,用打包 alias 換替身做接線測試**:`bundleEntry` 之 `opt.alias` 把 `wsemi/src/getDayOfWeek.mjs$` 指到記錄引數之替身,斷言呼叫引數與回傳值之使用;改前元件不匯入該檔,呼叫 0 次即紅。
+- **`.vue` 之 computed 不必開瀏覽器也能窮舉**:以 webpack `target: 'node'` 打包元件、把 `./WPopup.vue$` alias 為 `false`(免 DOM 相依),以假 `this` 呼叫 `computed.calendarCells`;年份 0000~9999 共 120,000 個月單次不到 1 秒,可再以子行程 `env.TZ` 換多個主機時區重跑。
+- **新舊元件像素對拍要在升版前先打包舊版**:升 wsemi 後再用舊元件原始碼打包,舊元件會吃到新版 wsemi,不是「改前」;先打包 `old.js` 留著,改完再打包 `new.js` 比對。
+- **平行之瀏覽器測試檔共用 `test/_tmp` 父目錄有清理競爭**(外審指出):webpack 之 `mkdirp` 先建子目錄遇 `ENOENT` 再建父、再建子,他檔 `removeBundle` 之 `rmdirSync` 若插在中間即 `ENOENT`。`bundleEntry` 於打包前先 `mkdirSync` 輸出夾使父目錄非空。探針(子行程持續 `rmdirSync` 父目錄)修前 30/30 失敗、修後 0/30。

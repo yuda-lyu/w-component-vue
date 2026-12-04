@@ -1,5 +1,6 @@
 import assert from 'assert'
 import { bundleEntry, removeBundle, launchBrowser, openPage } from './tools/e2e-setup.mjs'
+import { isLeap, daysOf, weekdayOf } from './tools/calendarRef.mjs'
 
 
 //e2e-timeday: WTimeday(核心為WTimedayCore)之日曆彈窗(真瀏覽器, 真src打包, 以Playwright之timezoneId指定瀏覽器時區)
@@ -7,22 +8,15 @@ import { bundleEntry, removeBundle, launchBrowser, openPage } from './tools/e2e-
 //    R-TD-CAL 日檢視之日格: 前方空格數=該月1日之星期(0=日), 其後為1至該月末日, 依格里曆, 年份0000~9999, 不受瀏覽器時區影響
 //    R-TD-EMIT 點日格發出'YYYY-MM-DD'(年份4位), 並收合彈窗
 //    R-TD-TODAY value非有效日時觸發區顯示textEmpty, 彈窗開於使用者本機之今日並標示
-//    R-TD-RANGE 上下月翻出0000~9999之外時不顯示日格(wsemi回傳''), 翻回即復原
+//    R-TD-RANGE 上下月翻出0000~9999之外時不顯示任何日格(含前方空格; wsemi回傳''與null), 翻回即復原
 //  測試頁: test/tools/e2e-entry-timeday.mjs(window.mountCase、window.setValue、window.inputs、window.readPanel、window.clickArrow、window.triggerText)
+//  獨立參考解: test/tools/calendarRef.mjs; 星期取自wsemi之接線與全部月份之比對見unit-timedayWeekday
 
 
 let NAME = 'e2e-timeday'
 let PANEL = '.WPopperFix[wtlp="tdpanel"]'
 
 
-//獨立參考解(不經Date與wsemi): 格里曆閏年、各月天數、Sakamoto星期演算法(0=日)
-let isLeap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0
-let daysOf = (y, m) => [31, isLeap(y) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]
-let weekdayOf = (y, m, d) => {
-    let t = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
-    let yy = m < 3 ? y - 1 : y
-    return (((yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) + t[m - 1] + d) % 7) + 7) % 7
-}
 let expectDays = (y, m) => [
     ...Array(weekdayOf(y, m, 1)).fill(''),
     ...Array.from({ length: daysOf(y, m) }, (v, i) => String(i + 1)),
@@ -38,6 +32,11 @@ let ZONES = {
     'Pacific/Kiritimati': -840,
     'Pacific/Guam': -600,
     'UTC': 0,
+    'Pacific/Apia': -840, //2011-12-30整日跳過
+    'America/Asuncion': 180, //日光節約於午夜生效(2017-10-01之0時不存在)
+    'America/Santiago': 180, //日光節約於午夜前後生效
+    'Australia/Lord_Howe': -660, //日光節約僅撥半小時
+    'Europe/London': 0,
 }
 
 
@@ -117,11 +116,11 @@ describe(NAME, function() {
     })
 
     //R-TD-CAL: 一般月份、閏年(含百年與四百年)、跨年, 各時區結果相同
-    for (let tz of ['Asia/Taipei', 'America/Los_Angeles', 'Pacific/Kiritimati']) {
+    for (let tz of ['Asia/Taipei', 'America/Los_Angeles', 'Pacific/Kiritimati', 'Pacific/Apia', 'America/Asuncion', 'America/Santiago', 'Australia/Lord_Howe', 'Europe/London']) {
         it(`R-TD-CAL 日格合曆法並標示選取日[${tz}]`, async function() {
             let { page, logs } = await mount('2019-04-15', { timezoneId: tz })
             await openPanel(page)
-            let months = [[2019, 4], [2019, 2], [2020, 2], [1900, 2], [2000, 2], [2019, 3], [2019, 11], [2019, 12], [2020, 1], [9999, 12], [1582, 10]]
+            let months = [[2019, 4], [2019, 2], [2020, 2], [1900, 2], [2000, 2], [2019, 3], [2019, 11], [2019, 12], [2020, 1], [9999, 12], [1582, 10], [2011, 12], [2012, 1], [2017, 10], [2019, 9], [2019, 10]]
             for (let [y, m] of months) {
                 await page.evaluate((v) => window.setValue(v), ymd(y, m, 15))
                 let p = await readMonth(page, y, m)
@@ -153,7 +152,7 @@ describe(NAME, function() {
     })
 
     //R-TD-CAL、R-TD-EMIT: 瀏覽器時區於該月跳過一整日(改日界線), 該月與次月日格仍完整, 點被跳過之日發出該日
-    for (let c of [{ tz: 'Pacific/Kiritimati', y: 1994 }, { tz: 'Pacific/Guam', y: 1844 }]) {
+    for (let c of [{ tz: 'Pacific/Kiritimati', y: 1994, d: 31 }, { tz: 'Pacific/Guam', y: 1844, d: 31 }, { tz: 'Pacific/Apia', y: 2011, d: 30 }]) {
         it(`R-TD-CAL 本機時區跳過整日之月份日格完整[${c.tz} ${c.y}-12]`, async function() {
             let { page, logs } = await mount(ymd(c.y, 12, 15), { timezoneId: c.tz })
             await openPanel(page)
@@ -164,9 +163,9 @@ describe(NAME, function() {
             assert.deepStrictEqual(p.days, expectDays(c.y + 1, 1))
             await page.evaluate(() => window.clickArrow('‹'))
             await readMonth(page, c.y, 12)
-            await clickDayCell(page, 31)
+            await clickDayCell(page, c.d)
             await page.waitForFunction(() => window.inputs.length === 1, null, { timeout: 10000 })
-            assert.deepStrictEqual(await page.evaluate(() => window.inputs), [ymd(c.y, 12, 31)])
+            assert.deepStrictEqual(await page.evaluate(() => window.inputs), [ymd(c.y, 12, c.d)])
             assertNoError(logs)
         })
     }
@@ -238,7 +237,7 @@ describe(NAME, function() {
         })
     }
 
-    //R-TD-RANGE: 翻出0000~9999之外時不顯示日格, 翻回即復原
+    //R-TD-RANGE: 翻出0000~9999之外時不顯示任何日格(含前方空格), 翻回即復原
     for (let c of [
         { v: '9999-12-15', y: 9999, m: 12, ch: '›', back: '‹', outY: 10000, outM: 1 },
         { v: '0000-01-15', y: 0, m: 1, ch: '‹', back: '›', outY: -1, outM: 12 },
@@ -249,7 +248,7 @@ describe(NAME, function() {
             await readMonth(page, c.y, c.m)
             await page.evaluate((ch) => window.clickArrow(ch), c.ch)
             let p = await readMonth(page, c.outY, c.outM)
-            assert.deepStrictEqual(p.days.filter((s) => s !== ''), [])
+            assert.deepStrictEqual(p.days, [])
             await page.evaluate((ch) => window.clickArrow(ch), c.back)
             p = await readMonth(page, c.y, c.m)
             assert.deepStrictEqual([p.days, p.selected], [expectDays(c.y, c.m), ['15']])

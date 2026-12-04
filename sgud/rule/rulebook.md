@@ -172,10 +172,10 @@
 | `WDialog.vue` | `e2e-transitionState`、`e2e-hover`(WDialog 標題列儲存鈕) |
 | `WListExpandItem.vue`、`WGroupTags.vue`、`WGroupDragdrop.vue` | `e2e-transitionState` |
 | 偵測類指令(`domResize`、`domMutation`、`domStable`、`domVisible`、`createDetectDirective`) | `e2e-domDirectives`、`e2e-hiddenMeasure`、相關 `unit-*` |
-| `test/tools/e2e-setup.mjs`(共用層) | 所有 `e2e-*` 與 `unit-createTransitionState`、`unit-buildPopper`、`unit-workerFuncs`、`unit-launchWiring`(啟動點改動時) |
+| `test/tools/e2e-setup.mjs`(共用層) | 所有 `e2e-*` 與 `unit-createTransitionState`、`unit-buildPopper`、`unit-workerFuncs`、`unit-timedayWeekday`、`unit-launchWiring`(啟動點改動時) |
 | `WButtonCircle.vue`、`WTreeIconToggle.vue` | `e2e-hover` |
 | `WExplorer.vue`(`convertItems` 之錯誤處理) | `e2e-explorerError` |
-| `WTimedayCore.vue`(日曆核心;`WTimeday`、`WTimedayRange(Core)`、`WTimeminute(Core)`、`WTimeminuteRange(Core)` 共用)、`WTimeday.vue` | `e2e-timeday` |
+| `WTimedayCore.vue`(日曆核心;`WTimeday`、`WTimedayRange(Core)`、`WTimeminute(Core)`、`WTimeminuteRange(Core)` 共用)、`WTimeday.vue` | `e2e-timeday`、`unit-timedayWeekday` |
 
 ### 3.5 已知限制(文件化)
 
@@ -253,37 +253,40 @@
 
 ## 六、日期處理:日曆核心 `WTimedayCore` 用 wsemi 日期函數,不自寫曆法運算
 
-> 狀態:**生效**(2026-12-04 rwcv;來源:使用者 2026-12-03 裁示(第 846 項):日期處理優先用 wsemi 之日期函數,不在各套件自寫曆法運算;dayjs 由 wsemi 統一提供、本套件不宣告。相依:`wsemi` ^1.9.97(新增 `getMonthLastDay`、`addDay`)。未發布)。
+> 狀態:**生效**(2026-12-04 rwcv,已隨 2.5.88 發布;同日 cv866 星期改用 `getDayOfWeek`(排程第 866 項),未發布)。來源:使用者 2026-12-03 裁示(第 846 項):日期處理優先用 wsemi 之日期函數,不在各套件自寫曆法運算;dayjs 由 wsemi 統一提供、本套件不宣告。相依:`wsemi` ^1.9.99(`getDayOfWeek` 於 1.9.98 新增)。
 
 ### 6.1 單一擁有者與站點全集
 
 - 擁有者:`src/components/WTimedayCore.vue`(日曆彈窗)。使用者:`WTimeday`、`WTimedayRangeCore`(→`WTimedayRange`)、`WTimeminuteCore`(→`WTimeminute`、`WTimeminuteRange`)。
-- 盤點:`rg -n "new Date|Date\.UTC|getDay|getUTCDay|setUTCFullYear|dayjs" src/components src/js`——命中只有 `WTimedayCore.vue` 之 `data` 初值(`new Date().getFullYear()`、`getMonth()+1`,隨即被 computed `changeValueFromPopup` 覆寫)與取星期之三行(下列 R-TD-WSEMI 之例外)。
+- 盤點:`rg -n "new Date|Date\.UTC|getDay\(|getUTCDay|setUTC|setFullYear|dayjs|86400" src/components src/js --glob "!*.umd.js"`——命中只有 `WTimedayCore.vue` 之 `data` 初值(`new Date().getFullYear()`、`getMonth()+1`;讀現在之年月,非曆法運算,且隨即被 computed `changeValueFromPopup` 覆寫)。‹› 翻頁之 12↔1 進退年仍由元件自算(見 6.4)。
 
 ### 6.2 規則
 
-- **R-TD-WSEMI**:月天數用 `getMonthLastDay`;今日用 `nowDay2str`;判日用 `isday`。點日格之日字串為純格式組合(年月由 `getYm`、日補 2 位),不作曆法運算:不用 `addDay`,因其會把超出當月之日進位到下月(舊語意為組出原字樣)。例外:**星期幾**——wsemi 1.9.97 無星期函數,以 `new Date(0)` + `setUTCFullYear(y, m-1, 1)` + `getUTCDay()` 取(JS 內建曆法,不經本機時間,年份 0~99 不對映為 19xx;與 wsemi `_tz.utcDay` 同作法);wsemi 若新增星期函數即改用(回饋 2026-12-04)。本套件 `package.json` 不宣告 `dayjs`。
+- **R-TD-WSEMI**:月天數用 `getMonthLastDay`;**每月第一天之星期用 `getDayOfWeek`**(月首日字串 `YYYY-MM-01`,回傳值即前方空格數,0=日);今日用 `nowDay2str`;判日用 `isday`。不自寫星期、天數等曆法運算。點日格之日字串為純格式組合(年月由 `getYm`、日補 2 位),不作曆法運算:不用 `addDay`,因其會把超出當月之日進位到下月(舊語意為組出原字樣)。本套件 `package.json` 不宣告 `dayjs`。
 - **R-TD-CAL**:日檢視之日格 = 當月 1 日星期數(0=日)個空格,其後 1 至當月末日;依格里曆(含年份 0000~9999 之閏年),**不受瀏覽器時區影響**(部份時區曾跳過整日,如 Pacific/Kiritimati 之 1994-12-31、Pacific/Guam 之 1844-12-31)。
 - **R-TD-EMIT**:點日格發出 `'YYYY-MM-DD'`,年份固定 4 位(0000~9999)。
 - **R-TD-TODAY**:`value` 非有效日(`isday`)時,觸發區顯示 `textEmpty`,彈窗開於**使用者瀏覽器本機之今日**並標示之(本機時區是日期選擇器之正確語意)。
-- **R-TD-RANGE**:上下月或年箭頭翻出 0000~9999 之外時,`getMonthLastDay` 回 `''`,**不顯示日格**(不會發出 `isday` 不收之字串);翻回即復原。標頭與翻頁行為不變。
+- **R-TD-RANGE**:上下月或年箭頭翻出 0000~9999 之外時,`getMonthLastDay` 回 `''`、`getDayOfWeek` 回 `null`,**不顯示任何日格(含前方空格)**(不會發出 `isday` 不收之字串);翻回即復原。標頭與翻頁行為不變。(cv866 起不再輸出透明之前方空格:超出範圍之月份其 1 日不是星期日者,彈窗較 2.5.88 矮 6px,是星期日者高度相同;README〈Breaking changes〉。)
 
 ### 6.3 規則 → 測試
 
 | 規則 | 測試 | 內容 |
 |---|---|---|
-| R-TD-CAL、R-TD-WSEMI | `e2e-timeday` | 三時區(Taipei、Los_Angeles、Kiritimati)各 11 個月(閏年、百年、四百年、跨年、DST 月、9999-12、1582-10);上下月翻頁跨年;Kiritimati 1994-12 與 Guam 1844-12 全部日格、其次月日格;年份 0000~0100 之日格與選取日。參考解為不經 `Date` 之 Sakamoto 星期演算法與閏年公式(自檢案) |
+| R-TD-WSEMI(接線) | `unit-timedayWeekday` | 以替身取代 `wsemi/src/getDayOfWeek.mjs`(webpack alias):呼叫引數恰為一次 `YYYY-MM-01`、回傳值即前方空格數(`null` 為 0);含年份 0000、0050、0099、2011、9999 |
+| R-TD-CAL、R-TD-RANGE | `unit-timedayWeekday` | 年份 0000~9999 全部 120,000 個月之前方空格與日數(參考解);具體值表(0000~0100、閏年二月、整日跳過之月);選取日標示;-1、10000 年無任何日格;6 個主機時區(UTC、Apia、Kiritimati、Asuncion、Santiago、Lord_Howe;子行程 `env.TZ` 並斷言 offset 生效)各比對全部月份 |
+| R-TD-CAL | `e2e-timeday` | 8 時區(Taipei、Los_Angeles、Kiritimati、Apia、Asuncion、Santiago、Lord_Howe、London)各 16 個月(閏年、百年、四百年、跨年、日光節約月、午夜撥時月、整日跳過月、9999-12、1582-10);上下月翻頁跨年;Kiritimati 1994-12、Guam 1844-12、Apia 2011-12 全部日格、其次月日格、點被跳過之日;年份 0000~0100 之日格與選取日。參考解(`test/tools/calendarRef.mjs`)為不經 `Date` 之 Sakamoto 星期演算法與閏年公式(自檢案) |
 | R-TD-EMIT | 同上 | 4 個一般日、0999、0050、0000-02-29、9999-12-31:`input` 值、收合、觸發區顯示;點被時區跳過之日;翻到次月後點日(發出顯示月)、`update:focused=false` |
 | R-TD-TODAY | 同上 | 固定時刻,三時區(同一時刻日期不同;含 2020-02-29):空字串、不存在之日、非日字串 |
 | R-TD-RANGE | 同上 | 9999-12 往後、0000-01 往前:不顯示日格、翻回復原、無 `input` |
 
-- 測試頁 `test/tools/e2e-entry-timeday.mjs`;`E2E_SRC_DIR` 環境變數可指向修前或變異副本之 `src`。瀏覽器時區以 `openPage` 之 `opt.timezoneId` 指定,並斷言 `Intl` 時區與 `getTimezoneOffset()` 已生效。
+- 測試頁 `test/tools/e2e-entry-timeday.mjs`;單元測試以 `test/tools/unit-entry-timedayCore.mjs` 把 `WTimedayCore.vue` 打包為 node 模組(`bundleEntry` 之 `opt.node`、`opt.alias`,`WPopup.vue` 抽換為空模組)直接呼叫 computed;兩者之 `E2E_SRC_DIR` 環境變數皆可指向修前或變異副本之 `src`。瀏覽器時區以 `openPage` 之 `opt.timezoneId` 指定,並斷言 `Intl` 時區與 `getTimezoneOffset()` 已生效。
+- 有效性證明(2026-12-04 cv866 實測):改前元件(星期為自寫 UTC 取法)單元 9 綠 2 紅(接線、超出範圍)、e2e 19 綠 2 紅(超出範圍兩案);其餘改前即綠,屬行為保持。變異 10 種各至少 1 案轉紅(星期改回自寫 UTC 取法、月首改 02 日、引數給 `YYYY-MM`、`null` 退回 1、週日退回 7、取選取日之星期、取本機 `getDay`、星期加 1、取次月、天數改本機 `new Date`);拿掉 `|| 0` 為等價(`getDayOfWeek` 值域只有 0~6 與 `null`,`i < null` 與 `i < 0` 之迴圈次數皆 0,已逐值實測)。新舊元件(舊者併舊版 wsemi 1.9.97 打包)真瀏覽器彈窗逐像素:8 時區 × 20 個 `value` × 日/月檢視 320 組位元組相同(正對照判異);超出範圍之月份舊彈窗高 85px、新 79px。外審(sol)舉出之三種錯誤實作(星期恰為 2 時改回自行取、超出範圍之二月顯示 28 日、選取日不比月份)於補案後各有案轉紅。
 - 有效性證明(2026-12-04 rwcv 實測):改前元件 8 綠 6 紅(時區跳日 2、年份 0000~0099 1、發出值 1、超出範圍 2;今日語意 3 案改前即綠,屬行為保持);變異 9 種各至少 1 案轉紅(天數改回 `new Date`、星期改回 `new Date`、星期取本機 `getDay`、發出值多 1 日、年份不補位、今日改取 UTC、超出範圍退回 31 日、發出值改回舊組字串、星期之月份錯位)。
 - 新舊行為對拍(同日,一次性):①窮舉年份 0000~9999 全部月份與日(7 時區,子行程 `env.TZ` 並確認生效):天數只在 0000-02 與時區跳日月份不同、星期只在年份 0000~0099 不同、發出值只在年份 0000~0999 不同;②真瀏覽器新舊元件逐像素:15 個 `value` × 日/月檢視 × 3 時區共 90 張位元組相同(正對照 2 組判為不同)。
 
 ### 6.4 已知限制(文件化)
 
-- 超出 0000~9999 之月份只能以 ‹›／年箭頭翻出(`value` 在 0000-01 或 9999-12 時翻一次即到,其他合法年份需按很多次);該處改為不顯示日格(原本照算並顯示,點了發出 `isday` 不收之字串)。
+- 超出 0000~9999 之月份只能以 ‹›／年箭頭翻出(`value` 在 0000-01 或 9999-12 時翻一次即到,其他合法年份需按很多次);該處不顯示任何日格(2.5.87 以前照算並顯示日期,點了發出 `isday` 不收之字串;2.5.88 起不顯示日期)。
 - 上下月翻頁(`prevMonth`／`nextMonth`)之 12↔1 進退年仍為元件自算,未改用 `addMonth`:後者越界回 `''`,改用即須同時改「可翻出再翻回」之互動(待裁示)。
 - 空值/無效值時之「今日」由 computed 快取:頁面開著跨過本機午夜,重開彈窗仍標示前一日(改前即如此,未改)。
 - `data` 之 `displayYear`／`displayMonth` 初值仍為 `new Date()`,不作曆法運算且隨即被覆寫。

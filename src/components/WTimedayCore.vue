@@ -106,6 +106,7 @@ import isday from 'wsemi/src/isday.mjs'
 import replace from 'wsemi/src/replace.mjs'
 import nowDay2str from 'wsemi/src/nowDay2str.mjs'
 import getMonthLastDay from 'wsemi/src/getMonthLastDay.mjs'
+import getDayOfWeek from 'wsemi/src/getDayOfWeek.mjs'
 import convertColor from '../js/convertColor.mjs'
 import WPopup from './WPopup.vue'
 
@@ -259,13 +260,10 @@ export default {
             let year = vo.displayYear
             let month = vo.displayMonth
 
-            //該月天數, 年月超出0000~9999時(上下月翻頁可超出)getMonthLastDay回傳'', 天數為0即不顯示日格
-            let daysInMonth = Number(getMonthLastDay(vo.getYm(year, month)).slice(8))
-
-            //該月第一天星期幾(0=日), wsemi無星期函數; 以UTC之setUTCFullYear取之, 不經本機時間(部份時區曾跳過整日), 年份0~99不對映為1900~1999
-            let dtFirst = new Date(0)
-            dtFirst.setUTCFullYear(year, month - 1, 1)
-            let firstDayWeekday = dtFirst.getUTCDay()
+            //該月天數與第一天星期幾(0=日), 年月超出0000~9999時(上下月翻頁可超出)getMonthLastDay回傳''、getDayOfWeek回傳null, 兩者皆取0即不顯示任何日格(含前方空格)
+            let ym = vo.getYm(year, month)
+            let daysInMonth = Number(getMonthLastDay(ym).slice(8))
+            let firstDayWeekday = getDayOfWeek(`${ym}-01`) || 0
 
             //parse valueDay
             let selY = 0
@@ -339,7 +337,7 @@ export default {
             return vo.funRenderMonth ? vo.funRenderMonth(m) : (m + 'm')
         },
 
-        //組年月字串'YYYY-MM'(年份補足4位), 供getMonthLastDay與組日字串使用; 超出0000~9999時不是有效年月, wsemi回傳''
+        //組年月字串'YYYY-MM'(年份補足4位), 供getMonthLastDay、getDayOfWeek與組日字串使用; 超出0000~9999時不是有效年月, wsemi回傳''或null
         getYm: function(year, month) {
             return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`
         },
