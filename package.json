@@ -1,10 +1,10 @@
 {
   "name": "w-component-vue",
-  "version": "2.5.89",
+  "version": "2.5.90",
   "main": "dist/w-component-vue.umd.js",
   "dependencies": {
     "@mdi/js": "^7.4.47",
-    "wsemi": "^1.9.99"
+    "wsemi": "^1.9.103"
   },
   "devDependencies": {
     "@vue/cli-plugin-babel": "^5.0.8",
@@ -20,7 +20,7 @@
     "vue": "^2.7.16",
     "w-package-tools": "^1.1.34",
     "w-playwright": "^1.0.9",
-    "w-screenctl": "^1.0.85"
+    "w-screenctl": "^1.0.86"
   },
   "scripts": {
     "serve": "vue-cli-service serve",
