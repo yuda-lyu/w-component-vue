@@ -1,10 +1,11 @@
 {
   "name": "w-component-vue",
-  "version": "2.5.92",
+  "version": "2.5.93",
+  "description": "Vue2通用UI元件庫:按鈕、輸入、彈窗、清單、樹與版面等",
   "main": "dist/w-component-vue.umd.js",
   "dependencies": {
     "@mdi/js": "^7.4.47",
-    "wsemi": "^1.9.106"
+    "wsemi": "^1.9.107"
   },
   "devDependencies": {
     "@vue/cli-plugin-babel": "^5.0.8",
@@ -18,9 +19,9 @@
     "eslint-plugin-promise": "^6.1.1",
     "eslint-plugin-vue": "^9.10.0",
     "vue": "^2.7.16",
-    "w-package-tools": "^1.1.36",
-    "w-playwright": "^1.0.11",
-    "w-screenctl": "^1.0.88"
+    "w-package-tools": "^1.1.37",
+    "w-playwright": "^1.0.12",
+    "w-screenctl": "^1.0.89"
   },
   "scripts": {
     "serve": "vue-cli-service serve",
@@ -59,7 +60,15 @@
   "keywords": [
     "component",
     "vue",
-    "vuetify"
+    "vuetify",
+    "ui-library",
+    "ui-components",
+    "UI元件庫",
+    "元件庫",
+    "對話框",
+    "下拉選單",
+    "樹狀",
+    "日期選擇"
   ],
   "author": "yuda-lyu(semisphere)",
   "license": "MIT"
