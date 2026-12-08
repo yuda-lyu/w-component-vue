@@ -54,13 +54,13 @@
 import { mdiPlusCircle, mdiMinusCircle } from '@mdi/js'
 import WShellEllipse from './WShellEllipse.vue'
 import cint from 'wsemi/src/cint.mjs'
-import verifyValue from 'wsemi/src/verifyValue.mjs'
+import verifyInputValue from '../js/verifyInputValue.mjs'
 import WTextCore from './WTextCore.vue'
 
 
 /**
  * @vue-prop {Number} [width=70] 輸入框寬度，單位為px，預設70
- * @vue-prop {Number} [value=0] 輸入整數值數字，預設0
+ * @vue-prop {Number} [value=0] 輸入整數值數字，預設0；框內輸入須為含0正整數(安全整數之十進位寫法，判定同WText之type='isp0int')，否則歸零並發error事件
  * @vue-prop {Number} [valueMax=null] 輸入最大整數值數字，預設null
  * @vue-prop {String} [textFontSize='1rem'] 輸入文字大小字串，預設'1rem'
  * @vue-prop {String} [textColor='black'] 輸入文字顏色字串，預設'black'
@@ -200,8 +200,8 @@ export default {
                 vo.$refs.inp.setFocus()
             }
 
-            //verifyValue
-            r = verifyValue(v, 'isp0int')
+            //verify
+            r = verifyInputValue(v, 'isp0int')
 
             //check
             if (r.err) {

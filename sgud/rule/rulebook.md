@@ -176,6 +176,7 @@
 | `WButtonCircle.vue`、`WTreeIconToggle.vue` | `e2e-hover` |
 | `WExplorer.vue`(`convertItems` 之錯誤處理) | `e2e-explorerError` |
 | `WTimedayCore.vue`(日曆核心;`WTimeday`、`WTimedayRange(Core)`、`WTimeminute(Core)`、`WTimeminuteRange(Core)` 共用)、`WTimeday.vue` | `e2e-timeday`、`unit-timedayWeekday` |
+| `src/js/verifyInputValue.mjs`、`WTextCore.vue`、`WTextIntCore.vue`、`WText.vue`、`WTextInt.vue` | `unit-verifyInputValue`、`e2e-textVerify` |
 
 ### 3.5 已知限制(文件化)
 
@@ -191,7 +192,7 @@
 ### 4.1 單一擁有者與啟動點全集
 
 - 擁有者:w-playwright(`devDependencies` `^1.0.1`;安裝後 `node_modules/w-playwright/package.json` 之 `version` 為 1.0.1)。本套件 `package.json` 不宣告 `playwright`／`playwright-core`。
-- 啟動點:`test/tools/e2e-setup.mjs` 之 `launchBrowser`(**唯一**;`e2e-domDirectives`、`e2e-explorerError`、`e2e-hiddenMeasure`、`e2e-hover`、`e2e-timeday`、`e2e-transitionState`、`unit-buildPopper`、`unit-createTransitionState`、`unit-workerFuncs` 九檔皆經此出口)。本套件 `src/`、`toolg/` 無啟動點(dist 不含 playwright)。盤點:`rg -n "wpw\.(launchChromium|launchChromiumPersistent)\(" src test toolg`(應只命中 `test/tools/e2e-setup.mjs`)。
+- 啟動點:`test/tools/e2e-setup.mjs` 之 `launchBrowser`(**唯一**;`e2e-domDirectives`、`e2e-explorerError`、`e2e-hiddenMeasure`、`e2e-hover`、`e2e-textVerify`、`e2e-timeday`、`e2e-transitionState`、`unit-buildPopper`、`unit-createTransitionState`、`unit-workerFuncs` 十檔皆經此出口)。本套件 `src/`、`toolg/` 無啟動點(dist 不含 playwright)。盤點:`rg -n "wpw\.(launchChromium|launchChromiumPersistent)\(" src test toolg`(應只命中 `test/tools/e2e-setup.mjs`)。
 
 ### 4.2 規則
 
@@ -291,3 +292,51 @@
 - 空值/無效值時之「今日」由 computed 快取:頁面開著跨過本機午夜,重開彈窗仍標示前一日(改前即如此,未改)。
 - `data` 之 `displayYear`／`displayMonth` 初值仍為 `new Date()`,不作曆法運算且隨即被覆寫。
 - `WTimedayRange`、`WTimeminute` 系列未另寫 e2e:其日曆即本核心;值之串接(日字串併時間)不在本節範圍。
+
+## 七、輸入框之值檢測:`type` 詞彙與錯誤訊息之單一擁有者 `verifyInputValue`
+
+> 狀態:**生效**(2026-12-08 wc1208;未發布)。來源:wsemi 1.9.108 移除 `verifyValue`(破壞性,排程第 920 項),本套件改用 `chkValue`;對外行為不變,判定變嚴者接受。相依:`wsemi` ^1.9.108(`chkValue` 自該版起)。
+
+### 7.1 單一擁有者與站點全集
+
+- 擁有者:`src/js/verifyInputValue.mjs`,`verifyInputValue(value, type, { funCustom })` 回 `{ value, err, errmsg }`。判定用 wsemi `chkValue`;`type` 詞彙、無效時之取值與訊息為本套件之對外行為,不取 wsemi 之訊息、不引用 wsemi 之 `_` 內部模組。
+- 呼叫站點(盤點:`rg -n "verifyInputValue" src`):`WTextCore.vue` `updateValue`(`type`、`funVerify` 取元件 props;`WText` 轉傳;`WTextSuggestCore` 用預設 `'any'`)、`WTextIntCore.vue` `changeContent`(固定 `'isp0int'`)。`WTextareaCore.vue` 不檢核(`errmsg` 恆為 `''`)。
+- 對外事件:`WTextCore`/`WText` 之 `input`、`change`、`blur`、`enter`、`select` 帶 `(value, errmsg, ev)`;`WTextInt` 之 `input(Number)`、`error(errmsg)`。
+
+### 7.2 規則
+
+- **R-IV-MAP / R-IV-INVALID**(判定與無效時之結果;`str` 為原始字串):
+
+| `type` | 判定 | 無效時 `value` | 無效時 `errmsg` |
+|---|---|---|---|
+| `'any'`(預設) | `str` 或 `chkValue(v,'N3')` | `''` | 需要為字串或數字 |
+| `'isstr'` | `chkValue(v,'S2')` | `''` | 需要為字串 |
+| `'isnum'` | `chkValue(v,'N2')` | `0` | 需要為數字 |
+| `'isp0num'` | `'N2'`,`{min:0}` | `0` | 需要為含0的正浮點數 |
+| `'isn0num'` | `'N2'`,`{max:0}` | `0` | 需要為含0的負浮點數 |
+| `'isint'` | `'N2'`,`{int:true}` | `0` | 需要為整數 |
+| `'ispint'` | `'N2'`,`{int:true,min:1}` | `0` | 需要為不含0正整數 |
+| `'isp0int'` | `'N2'`,`{int:true,min:0}` | `0` | 需要為含0正整數 |
+| `'isnint'` | `'N2'`,`{int:true,max:-1}` | `0` | 需要為不含0負整數 |
+| `'isn0int'` | `'N2'`,`{int:true,max:0}` | `0` | 需要為含0負整數 |
+| 其他(含 `''`、`'isfun'`、原型鍵) | 一律無效 | `null` | 需要指定驗證類型 |
+
+- **R-IV-VALID**:有效時 `value` 為**輸入值本身**(不取 `chkValue` 之轉換值;數字字串仍為字串,v-model 之值型別不變)、`errmsg` 為 `''`。
+- **R-IV-CUSTOM**(`type='custom'`):`funCustom` 非函數即拋錯;回傳須含 `err`(布林)、`errmsg`(`err` 為 true 時為非空字串)、`value`(數字或字串),不合即拋固定訊息;`funCustom` 拋錯原樣外拋;回傳原生 Promise(async)時掛空拒絕處理,不留未處理之拒絕。`type` 給函數(prop 宣告 String,僅沿用舊行為)時 `value = type(v)`、不判錯。
+- **與 wsemi `verifyValue` 之差異(刻意,README〈Breaking changes〉)**:數字類不收 ±Infinity(數值與字串)、`0x`/`0b`/`0o` 字串、溢位與下溢字串;整數類另不收超出安全整數與轉換遺失小數之字串;`'any'` 不收數值 ±Infinity(鍵入值為字串,不受影響)。無任何輸入由無效變有效。
+
+### 7.3 規則 → 測試
+
+| 規則 | 測試 | 內容 |
+|---|---|---|
+| R-IV-MAP、R-IV-VALID、R-IV-INVALID | `unit-verifyInputValue` | 寫死之期望表 68 列 × 10 種 `type` = 680 格:與舊版相同之有效、無效格,及刻意變嚴格(分案);未列之 `type` |
+| R-IV-CUSTOM | 同上 | 傳入值與回傳三鍵、各項拋錯、原錯誤物件外拋、async 拒絕無 `unhandledRejection`、非原生 thenable 不呼叫 `then`、`type` 給函數 |
+| 站點接線 | `e2e-textVerify`(15 案,真鍵盤滑鼠) | `WText` 各類 `type` 之事件值、值型別、訊息與框內文字(含 `blur`);`WTextInt` 之 `input`/`error`、`valueMax`、加減鈕、原值 0 之無效輸入;判定變嚴 4 案 |
+
+- 分辨力驗證:`e2e-textVerify` 之 `E2E_SRC_DIR` 可指向修前或變異副本之 `src`。
+- 有效性證明(2026-12-08 實測):同一單元測試改接舊版 `verifyValue` 為 33 綠 9 紅(紅者恰為 9 個「判定變嚴」案);逐格對拍 680 格:相同 590、變嚴 90、無變寬;隨機輸入 2 組各 30 萬值 × 10 `type`,差異全屬 7.2 所列類別;`e2e-textVerify` 對改前元件(接舊版 `verifyValue`)11 綠 4 紅(紅者恰為 4 個「判定變嚴」案);變異測試(`verifyInputValue.mjs`)157 個殺 154,存活 3 個皆為 `chkValue` 之 `name` 引數改 `undefined`(該引數只影響其回傳之 `msg`,本函數只讀 `ok`,等價,以哨兵實測)。
+
+### 7.4 已知限制(文件化)
+
+- `funCustom` 為已撤銷之函數 Proxy 時,舊版 `verifyValue` 改拋固定訊息,現原樣拋引擎之 `TypeError`(該轉寫在 wsemi 內部模組,不引用;經元件 props 不會出現此形狀)。
+- `WColorSelectInput` 給 `WText` 傳 `funVerify` 但未給 `type='custom'`,該函數從未被呼叫(改前即如此,未改)。

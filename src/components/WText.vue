@@ -76,7 +76,7 @@ import WTextCore from './WTextCore.vue'
  * @vue-prop {Object} [paddingStyle={v:0,h:0}] 輸入內寬距離物件，可用鍵值為v、h、left、right、top、bottom，v代表同時設定top與bottom，h代表設定left與right，若有重複設定時後面鍵值會覆蓋前面，各鍵值為寬度數字，單位為px，預設{v:0,h:0}
  * @vue-prop {Number} [borderRadius=30] 輸入框圓角度數字，單位為px，預設30
  * @vue-prop {Boolean} [shadow=false] 輸入是否為陰影模式，預設false
- * @vue-prop {String} [type='any'] 輸入文字框類型字串，可選'any'、'isnum'、'isint'等詳見verifyValue函數，預設'any'
+ * @vue-prop {String} [type='any'] 輸入文字框類型字串，決定輸入值之檢核方式，可選'any'(字串或有限數值)、'isstr'(字串)、'isnum'(有效數字)、'isp0num'(含0正數)、'isn0num'(含0負數)、'isint'(整數)、'ispint'(不含0正整數)、'isp0int'(含0正整數)、'isnint'(不含0負整數)、'isn0int'(含0負整數)、'custom'(由funVerify檢核)，預設'any'；數字類收有限數值或十進位數字字串(可含正負號、小數點、科學記號與前後空白)，不收Infinity、'0x10'等其他進位寫法與溢位或下溢之字串，整數類另須為安全整數(絕對值不超過2^53-1)且轉換不失真；有效時值原樣保留(數字字串不轉為數字)，無效時值改為''('any'、'isstr')或0(數字類)並給錯誤訊息，不在清單內之type則值為null
  * @vue-prop {Function} [funVerify=null] 輸入客製化校驗數值函數，回傳物件須包含鍵value為校驗後正確值、鍵err代表是否有錯誤布林值、鍵errmsg代表有錯誤時之錯誤訊息字串，預設null
  * @vue-prop {String|Number} value 輸入文字框值
  * @vue-prop {String} [textFontSize='1rem'] 輸入文字大小字串，預設'1rem'

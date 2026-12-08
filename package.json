@@ -1,11 +1,11 @@
 {
   "name": "w-component-vue",
-  "version": "2.5.93",
+  "version": "2.5.94",
   "description": "Vue2通用UI元件庫:按鈕、輸入、彈窗、清單、樹與版面等",
   "main": "dist/w-component-vue.umd.js",
   "dependencies": {
     "@mdi/js": "^7.4.47",
-    "wsemi": "^1.9.107"
+    "wsemi": "^1.9.108"
   },
   "devDependencies": {
     "@vue/cli-plugin-babel": "^5.0.8",
@@ -19,9 +19,9 @@
     "eslint-plugin-promise": "^6.1.1",
     "eslint-plugin-vue": "^9.10.0",
     "vue": "^2.7.16",
-    "w-package-tools": "^1.1.37",
-    "w-playwright": "^1.0.12",
-    "w-screenctl": "^1.0.89"
+    "w-package-tools": "^1.1.39",
+    "w-playwright": "^1.0.13",
+    "w-screenctl": "^1.0.90"
   },
   "scripts": {
     "serve": "vue-cli-service serve",

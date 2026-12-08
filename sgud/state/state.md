@@ -2,9 +2,10 @@
 
 本檔記當前已開發功能之最新狀態(各功能做到哪裡、對應之規則帳本條目與測試檔、已知缺口與待辦、最近一次驗證或發布之版本),只記現況、不寫過程(過程見 `sgud/exp/experience.md`)。與 `sgud/rule/rulebook.md` 比對即知尚未做到者。
 
-- 套件版本:2.5.88(`package.json`,已發布;未發布、未 commit 之變更見下「待發布之變更」)
-- 相依:`wsemi` ^1.9.99(自有套件,從 Verdaccio 取得;已安裝 1.9.99,2026-12-04 cv866 由 ^1.9.97 升版;dayjs 由 wsemi 提供,本套件不宣告)、dev:`w-package-tools` ^1.1.34、`w-playwright` ^1.0.9(測試啟動 Chromium 之唯一途徑,2026-11-13 起;`w-package-tools-e2e` 已移除)、`w-screenctl` ^1.0.84;本套件不宣告 `playwright`／`playwright-core`
-- 最近一次驗證:2026-12-04 cv866(排程第 866 項,星期改 wsemi `getDayOfWeek`)——改前全套 263 passing,改後全套 `npm test`(`quiet-run --lock`)**280 passing／0 failing／0 pending**(+ `unit-timedayWeekday` 11 案、`e2e-timeday` 由 15 增為 21 案);改前元件對新測試單元 9 綠 2 紅、e2e 19 綠 2 紅;變異 13 種各至少 1 案轉紅(另 1 種等價);新舊元件彈窗逐像素 320 組相同(超出 0000~9999 之月份矮 6px);以複本建置 `dist` 後 `npm pack` 解開,真瀏覽器載入 UMD 之 89 個元件與現行 `dist` 相同;外審 sol(high)9 條;既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `cv866-修正報告.md`
+- 套件版本:2.5.93(`package.json`;未 commit 之變更見下「待發布之變更」)
+- 相依:`wsemi` ^1.9.108(自有套件,從 Verdaccio 取得;已安裝 1.9.108,2026-12-08 wc1208 由 ^1.9.107 升版;dayjs 由 wsemi 提供,本套件不宣告)、dev:`w-package-tools` ^1.1.37、`w-playwright` ^1.0.12(測試啟動 Chromium 之唯一途徑,2026-11-13 起;`w-package-tools-e2e` 已移除)、`w-screenctl` ^1.0.89;本套件不宣告 `playwright`／`playwright-core`
+- 最近一次驗證:2026-12-08 wc1208(排程第 920 項,輸入框值檢測改用 wsemi `chkValue`)——改前全套 223 passing／3 failing(3 檔打包失敗:wsemi 1.9.108 已無 `verifyValue`),改後全套 `npm test`(`quiet-run --lock`)兩次皆 **337 passing／0 failing／0 pending**(+ `unit-verifyInputValue` 42 案、`e2e-textVerify` 15 案);改前實作對新測試單元 33 綠 9 紅、e2e 11 綠 4 紅(紅者皆為「判定變嚴」案);逐格對拍 680 格相同 590、變嚴 90;變異 157 個殺 154,存活 3 個等價;`toolg/gDistApp.mjs`、`gDistRollupComps.mjs` 建置成功並以真瀏覽器載入 UMD 驗兩組件後還原產物;既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `wc1208-修正報告.md`
+- 前一輪驗證:2026-12-04 cv866(排程第 866 項,星期改 wsemi `getDayOfWeek`)——改前全套 263 passing,改後全套 `npm test`(`quiet-run --lock`)**280 passing／0 failing／0 pending**(+ `unit-timedayWeekday` 11 案、`e2e-timeday` 由 15 增為 21 案);改前元件對新測試單元 9 綠 2 紅、e2e 19 綠 2 紅;變異 13 種各至少 1 案轉紅(另 1 種等價);新舊元件彈窗逐像素 320 組相同(超出 0000~9999 之月份矮 6px);以複本建置 `dist` 後 `npm pack` 解開,真瀏覽器載入 UMD 之 89 個元件與現行 `dist` 相同;外審 sol(high)9 條;既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `cv866-修正報告.md`
 - 前一輪驗證:2026-12-04 rwcv(排程第 846 項,日曆核心改用 wsemi 日期函數)——改前全套 248 passing,改後全套 `npm test`(`quiet-run --lock`)**263 passing／0 failing／0 pending**(+ `e2e-timeday` 15 案);改前元件對新測試 9 綠 6 紅,13 種變異皆轉紅;新舊元件彈窗逐像素 90 張相同(正對照判異);以複本建置 `dist` 後 `npm pack` 解開,真瀏覽器載入 UMD 之 88 個元件與現行 dist 相同;`e2e-timeday` 連跑 10 次全綠;既有標準圖:本套件無標準圖,0 張改變。
 - 前一輪驗證:2026-11-14 wexp430(排程第 430 項第二批之下游調整)——全套 `npm test`(`quiet-run --lock`)**248 passing／0 failing／0 pending**(改前 235 案 + 新增 `e2e-explorerError` 13 案);新測試對修前(HEAD 之 `src`,`git archive` 副本)2 綠 11 紅,對 3 種變異(移除 `$emit`、恆輸出 `console.error`、`console.error` 改 `console.log`)各 6、6、5 案轉紅;eslint 對改動檔(`WExplorer.vue`、新測試檔與測試頁)0 error;既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `wexp430-修正報告.md`
 - 前一輪驗證:2026-11-13 pm-cv(排程第 442 項遷移輪)——全套 `npm test`(`quiet-run --lock`)**235 passing／0 failing／0 pending**(改前 232 案 + 新增 `unit-launchWiring` 3 案;修前基線只跑不啟動瀏覽器之 7 檔 91 passing);`unit-launchWiring` 對改前之 `e2e-setup.mjs` 3 案全紅、改後全綠,變異(移除 `autoInstall`、`headless: false`)各轉紅;R-PW-ONLY 盤點 `src`、`test`、`toolg` 與 `package.json` 命中 0;測試前後錯誤密碼次數皆 0(本套件只啟動 headless shell);既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `pm-cv-修正報告.md`
@@ -30,7 +31,16 @@
 | `WExplorer` 轉換 `items` 失敗(wsemi 1.9.60 `filepathToTree` 對無效項目、路徑重複、資料夾與檔案同名、路徑段含分隔符號拋錯)時以 `error` 事件交給父元件;父元件未監聽 `error` 時改以 `console.error` 輸出一行 | 生效(新增,2026-11-14 wexp430,排程第 430 項第二批;未發布) | 五、R-EXP-EMIT、R-EXP-CONSOLE、R-EXP-ASYNC、R-EXP-VALID、R-EXP-KEEP | `e2e-explorerError`(13 案) | 失敗時維持上一次成功轉換之畫面(不清空);`error` 事件亦涵蓋 `showTreeFirstFolder` 之拋錯(規則帳本 5.4) |
 | 日曆核心 `WTimedayCore`(WTimeday、WTimedayRange、WTimeminute、WTimeminuteRange 共用)之日期處理用 wsemi 日期函數 | 生效(rwcv 已隨 2.5.88 發布;cv866 星期改 `getDayOfWeek` 未發布) | 六、R-TD-WSEMI、R-TD-CAL、R-TD-EMIT、R-TD-TODAY、R-TD-RANGE | `e2e-timeday`(21 案)、`unit-timedayWeekday`(11 案) | ‹› 翻頁之 12↔1 進退年仍自算(主控 2026-12-04 裁示維持:改 `addMonth` 即無法保留翻出再翻回之互動);跨午夜後「今日」快取(改前即如此) |
 
+| 輸入框之值檢測(`WText`/`WTextCore` 之 `type`、`funVerify`;`WTextInt` 之含 0 正整數)改用 wsemi `chkValue`;詞彙、取值與訊息收於 `src/js/verifyInputValue.mjs` | 生效(2026-12-08 wc1208,排程第 920 項;未發布) | 七、R-IV-MAP、R-IV-VALID、R-IV-INVALID、R-IV-CUSTOM | `unit-verifyInputValue`、`e2e-textVerify` | 判定較舊版嚴(README〈Breaking changes〉);`WColorSelectInput` 之 `funVerify` 未接上(改前即如此,見 `sgud/feedback/feedback.md`) |
 | *Dyn 組件(依 GitHub master 版號以 jsDelivr `/npm/` 動態載入自有套件之 14 個 `w-*-dyn` 組件)與其載入機制 `importResExt` | **已移除,不留相容**(2026-11-01 cv-rmdyn,Gitea #43;使用者 2026-11-01 裁示;未發布) | (無規則帳本條目) | (無專屬測試;全套 235 案不變) | 使用端改用對應套件之非 Dyn 組件(對照表見報告);已發布之舊版(≤2.5.37)umd 仍含 *Dyn,由使用端停用 |
+
+## 待發布之變更(2026-12-08 wc1208,未 commit)
+
+- `package.json`:`wsemi` `^1.9.107` → `^1.9.108`(`package-lock.json` 同步 `wsemi` 1.9.108 及其相依 `diff2html` 3.5.0;`version` 未動)。wsemi 1.9.108 已移除 `verifyValue`,本套件本版之前之各版自原始碼(`src/`)被引用時打包失敗。
+- 新增 `src/js/verifyInputValue.mjs`(`type` 詞彙、取值與錯誤訊息之單一擁有者,判定用 wsemi `chkValue`;規則帳本七)。`src/components/WTextCore.vue`、`WTextIntCore.vue` 改呼叫之;`WText.vue`、`WTextInt.vue` 只改 JSDoc;`WTextareaCore.vue` 只刪註解掉之舊檢測區塊。
+- 行為:數字與整數類之判定變嚴(README〈Breaking changes〉);有效時發出之值與型別、無效時之取值與訊息、事件名稱與參數形狀不變。
+- 新增 `test/unit-verifyInputValue.test.mjs`(42 案)、`test/e2e-textVerify.test.mjs`(15 案)與測試頁 `test/tools/e2e-entry-textVerify.mjs`。
+- `toolg/`、`script.txt`、`dist/`、`docs/` 無改動(建置兩支腳本驗過後還原;`dist` 由發布流程產製)。
 
 ## 待發布之變更(2026-12-04 cv866,未 commit)
 

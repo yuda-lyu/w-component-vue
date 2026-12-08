@@ -43,7 +43,6 @@
 <script>
 import isnum from 'wsemi/src/isnum.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
-// import verifyValue from 'wsemi/src/verifyValue.mjs'
 import replace from 'wsemi/src/replace.mjs'
 import waitFun from 'wsemi/src/waitFun.mjs'
 import domIsRendered from 'wsemi/src/domIsRendered.mjs'
@@ -272,13 +271,6 @@ export default {
             // console.log('methods updateValue', ev)
 
             let vo = this
-
-            // //verifyValue, 因為input觸發是得到新輸入的字串(ev.data), 故要完整檢核得拿v-model變更後vo.valueTrans
-            // let r = verifyValue(vo.valueTrans, vo.type)
-
-            // //save
-            // vo.valueTrans = r.value
-            // vo.errmsg = r.errmsg
 
             //save
             vo.errmsg = ''

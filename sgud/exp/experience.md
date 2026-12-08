@@ -123,3 +123,11 @@
 - **`.vue` 之 computed 不必開瀏覽器也能窮舉**:以 webpack `target: 'node'` 打包元件、把 `./WPopup.vue$` alias 為 `false`(免 DOM 相依),以假 `this` 呼叫 `computed.calendarCells`;年份 0000~9999 共 120,000 個月單次不到 1 秒,可再以子行程 `env.TZ` 換多個主機時區重跑。
 - **新舊元件像素對拍要在升版前先打包舊版**:升 wsemi 後再用舊元件原始碼打包,舊元件會吃到新版 wsemi,不是「改前」;先打包 `old.js` 留著,改完再打包 `new.js` 比對。
 - **平行之瀏覽器測試檔共用 `test/_tmp` 父目錄有清理競爭**(外審指出):webpack 之 `mkdirp` 先建子目錄遇 `ENOENT` 再建父、再建子,他檔 `removeBundle` 之 `rmdirSync` 若插在中間即 `ENOENT`。`bundleEntry` 於打包前先 `mkdirSync` 輸出夾使父目錄非空。探針(子行程持續 `rmdirSync` 父目錄)修前 30/30 失敗、修後 0/30。
+
+## 2026-12-08 輸入框值檢測改用 wsemi `chkValue`(wc1208,排程第 920 項)
+
+- **上游移除函數時,「照上游對照表換呼叫」不等於行為不變**:`chkValue` 只回 `ok` 與轉換值,而元件對外之取值(有效時原字串)、無效取值、訊息、`type` 詞彙都是舊函數的行為。把這些收在本套件單一函數(規則帳本七),不取 `chkValue` 之 `v`(會把 `'12'` 轉成 `12`,改變 v-model 型別)。
+- **舊函數已被移除時仍可取得作對照**:`git archive <移除前之提交> src` 解到 `./tmp`,舊檔直接 import。同一份「寫死期望表」的單元測試改接舊函數跑一次:應只有刻意變嚴之案轉紅,即證明期望表等於舊行為(不是照新碼抄的)。
+- **元件層改前改後對照**:`git archive HEAD src` 之複本把引用改指舊檔,以 `E2E_SRC_DIR` 跑同一支 e2e;紅者應恰為刻意變嚴之案。
+- **鍵入值恆為字串**:`<input>` 之 v-model 給的是字串,數值型之判定差異(如 `'any'` 不收數值 Infinity)從鍵入到不了;數值只經 `WTextInt` 之加減鈕(取 `value` prop)進入檢測。
+- **升相依而不連網**:`package-lock.json` 依 `node_modules/.package-lock.json` 之條目手改(版本、integrity、dependencies),連帶之傳遞相依條目(本次 `diff2html`)一併改,否則 `npm ci` 以鎖檔不合失敗。

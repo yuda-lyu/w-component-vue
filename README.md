@@ -277,6 +277,11 @@ await page.locator('#myDialog [state="opened"]').waitFor()
 
 - Calendar of WTimeday, WTimedayRange, WTimeminute and WTimeminuteRange: the weekday of the first day of a month now comes from `getDayOfWeek` of [wsemi](https://www.npmjs.com/package/wsemi) (`wsemi` `^1.9.99` is required). Months from year 0000 to 9999 render exactly as before. Paging with `‹` `›` past year 0000 or 9999, where no day cells are shown, now renders no empty leading cells either, so in that case the popup is 6px lower than before when the first day of that month is not a Sunday.
 - Same components, from the `wsemi` upgrade: the "today" used for an empty or invalid `value` is formatted without `dayjs`, so a `dayjs` locale or plugin set by the application (for example `preParsePostFormat` with the Arabic locale) no longer turns it into localized digits and an empty calendar. This matters when the component source is imported and shares `dayjs` with the application.
+- WText and WTextInt: input values are now checked with `chkValue` of `wsemi` (`wsemi` `^1.9.108` is required, because `wsemi` 1.9.108 removed `verifyValue`). The `type` values, the emitted values (a valid numeric string is still emitted as a string), the fallback values and the error messages are unchanged, but some inputs that were accepted before are now rejected:
+  - `'isnum'`, `'isp0num'`, `'isn0num'`: `Infinity`, `'Infinity'`, hexadecimal, binary and octal strings such as `'0x10'`, and strings that overflow or underflow such as `'1e400'` and `'1e-400'`.
+  - `'isint'`, `'ispint'`, `'isp0int'`, `'isnint'`, `'isn0int'`: all of the above, plus values outside the safe integer range such as `'9007199254740993'` or `1e21`, and strings that lose their fraction when converted such as `'12.0000000000000000001'`.
+  - `'any'`: the numbers `Infinity` and `-Infinity` (typing is not affected).
+  - WTextInt resets a rejected input to 0 and emits `error`. Before, `'0x10'` became 16, and an integer outside the safe range was emitted with lost precision or clamped to `valueMax`. Pressing +/- on a `value` outside the safe integer range now also resets it to 0 (before, no event was emitted).
 
 ## Testing
 
