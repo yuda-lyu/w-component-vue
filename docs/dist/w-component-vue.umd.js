@@ -1,5 +1,5 @@
 /*!
- * w-component-vue v2.5.98
+ * w-component-vue v2.5.99
  * (c) 2018-2021 yuda-lyu(semisphere)
  * Released under the MIT License.
  */
