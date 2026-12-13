@@ -177,6 +177,7 @@
 | `WExplorer.vue`(`convertItems` 之錯誤處理) | `e2e-explorerError` |
 | `WTimedayCore.vue`(日曆核心;`WTimeday`、`WTimedayRange(Core)`、`WTimeminute(Core)`、`WTimeminuteRange(Core)` 共用)、`WTimeday.vue` | `e2e-timeday`、`unit-timedayWeekday` |
 | `src/js/verifyInputValue.mjs`、`WTextCore.vue`、`WTextIntCore.vue`、`WText.vue`、`WTextInt.vue` | `unit-verifyInputValue`、`e2e-textVerify` |
+| `src/js/isPropUnchanged.mjs`(尚無元件呼叫,無須跑 e2e) | `unit-isPropUnchanged` |
 
 ### 3.5 已知限制(文件化)
 
@@ -340,3 +341,44 @@
 
 - `funCustom` 為已撤銷之函數 Proxy 時,舊版 `verifyValue` 改拋固定訊息,現原樣拋引擎之 `TypeError`(該轉寫在 wsemi 內部模組,不引用;經元件 props 不會出現此形狀)。
 - `WColorSelectInput` 給 `WText` 傳 `funVerify` 但未給 `type='custom'`,該函數從未被呼叫(改前即如此,未改)。
+
+## 八、prop 新舊值之比對:`isPropUnchanged` 為公開之深層模組(單一擁有者)
+
+> 狀態:**生效**(2026-12-13;未發布)。來源:下游兩個圖表類套件各有一份位元組相同之複本,先收斂為本套件單一擁有者;本階段只新增模組與測試,**無任何元件呼叫它**,下游改接另案。相依:`wsemi`(`isobj`)與 `lodash-es`(`isEqual`,與 `WTree.vue` 同以 `lodash-es/isEqual.js` 匯入)。
+
+### 8.1 單一擁有者與站點全集
+
+- 擁有者:`src/js/isPropUnchanged.mjs`,`isPropUnchanged(nv, ov)` 回布林:`true`＝視為未變更(使用端可略過重繪),`false`＝視為已變更。供 Vue 2 `watch`(含 `deep: true`)之處理函數判定是否真有變更。
+- 用途之由來:Vue 2 之 deep watcher 於物件內部被就地異動時,處理函數收到之 `nv` 與 `ov` 是同一個參照;父層換成新物件時則是不同參照,其內容可能與舊者相同(如模板內之物件字面值,每次重繪皆產生新物件)。故同一參照之物件須判為已變更,不同參照之物件須比內容。
+- 呼叫站點(盤點:`rg -n "isPropUnchanged" src`):**無**(本套件內暫無元件使用);下游改接為後續階段,於本套件發布後進行。
+- 公開方式:`package.json` 無 `exports` 與 `files` 限制,`src/js/*.mjs` 隨包發布,使用端以 `w-component-vue/src/js/isPropUnchanged.mjs` 深層匯入(同 `domResize.mjs`)。`.jsdoc` 已涵蓋 `src/`,不另登錄。
+
+### 8.2 規則
+
+「物件」一律指 wsemi `isobj`(`Object.prototype.toString` 之標籤為 `[object Object]`):一般物件、類別實例與無原型物件為物件;陣列、`Date`、`Map`、`Set`、函數、包裝原始值、`RegExp`、`Error` 不是。
+
+| 規則 | 條件 | 回傳 |
+|---|---|---|
+| **R-PU-SAME-OBJ**(B1) | `nv === ov` 且為物件 | `false`(已變更:內部被就地異動) |
+| **R-PU-SAME-PRIM**(B2) | `nv === ov` 且非物件(含 `null`、`undefined`、`0` 與 `-0`、陣列等非物件之同一參照) | `true` |
+| **R-PU-DEEP**(B3) | 不同參照且兩者皆為物件 | `isEqual(nv, ov)`:相等 `true`(B3a)、不等 `false`(B3b) |
+| **R-PU-OTHER**(B4) | 其餘:原始值不同、`NaN` 對 `NaN`、物件對原始值或 `null`、物件對陣列、不同參照之非物件 | `false` |
+
+- 物件之判定固定為 `isobj`,不加 `Array.isArray` 等額外型別;疑慮見 8.4,不在程式內改。
+
+### 8.3 規則 → 測試
+
+| 規則 | 測試 | 內容 |
+|---|---|---|
+| R-PU-SAME-OBJ、R-PU-SAME-PRIM、R-PU-DEEP、R-PU-OTHER | `unit-isPropUnchanged`(37 案) | 檔頭寫明行為表(B1～B4);每案以 `//格:` 註明對應之格。含:同一參照之物件(含就地 `push` 後)、原始值池(含 `NaN`、`undefined`、`null`、`bigint`、`symbol`)、不同參照之相等與不等物件(巢狀、陣列、鍵順序、`NaN`、`0` 與 `-0`、`Date`、函數、類別實例與無原型物件)、21 個等價類之 441 對物件池、原始值等價類逐對、物件對原始值、非物件型別(陣列、`Date`、`Map`、`Set`、函數)、偽造 `Symbol.toStringTag` 之陣列(`isobj` 為真而 `isEqual` 視為陣列)、下游既有 9 案逐案搬入 |
+| 接線(行為經 Vue 2 實際觸發) | 同上,`接線: Vue2 deep watcher之新舊值` 2 案 | 以 `new Vue` 之 deep watcher 實測:`push` 時 `nv === ov` 且回 `false`;換成內容不同之新物件回 `false`;換成內容相同之新物件回 `true`;原始值 prop 變更回 `false` |
+
+- 分辨力驗證:測試內多處以前提斷言守住鑑別力(如 `isobj`、`isEqual` 之結果、池中各類之筆數下限),前提不成立即令測試失敗。
+- 有效性證明(2026-12-13 實測):①新測試對新模組與下游兩份舊複本皆 37/37 綠;②逐對比對新模組與兩份舊複本於笛卡兒積輸入 3192 筆(同一參照與不同參照兩種模式),差異 0,比對工具先以 8 個單點變異驗過皆能判為不同;③機械變異(`src/js/isPropUnchanged.mjs` 14 個)殺 14、存活 0;另 8 個手作變異皆被新測試殺死;④單元測試全套 233 案 0 失敗。未跑 e2e:本模組無元件呼叫,e2e 之被測物未受影響。
+
+### 8.4 已知限制(文件化,不修)
+
+- 頂層為**陣列**(及 `Date`、`Map`、`Set`、函數)之 prop 不屬 `isobj` 之物件:同一參照回 `true`(視為未變更),故於 deep watcher 下,陣列被就地 `push` 時處理函數會誤判為未變更而略過;不同參照而內容相同者回 `false`(視為已變更)。目前已知之下游呼叫端只傳物件與原始值,不受影響;若日後要傳陣列 prop,須另案決定(例如把 `Array.isArray` 視為物件),不在本階段改。
+- `NaN` 對 `NaN`:兩者不全等(`NaN !== NaN`),故回 `false`(已變更);要視為未變更者,使用端自行處理。
+- `isEqual` 對無原型物件、一般物件與類別實例之判定不具遞移性(無原型物件與成員相同之一般物件、類別實例皆判相等,而一般物件與類別實例判不等);等價類測試池因此不含無原型物件,另以專案案例單獨釘住。
+- 不同參照之物件為深度比對,成本隨物件大小增加;使用端若傳入極大之物件(如整份資料點陣列於物件內),須自行評估。

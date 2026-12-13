@@ -2,9 +2,10 @@
 
 本檔記當前已開發功能之最新狀態(各功能做到哪裡、對應之規則帳本條目與測試檔、已知缺口與待辦、最近一次驗證或發布之版本),只記現況、不寫過程(過程見 `sgud/exp/experience.md`)。與 `sgud/rule/rulebook.md` 比對即知尚未做到者。
 
-- 套件版本:2.5.93(`package.json`;未 commit 之變更見下「待發布之變更」)
-- 相依:`wsemi` ^1.9.108(自有套件,從 Verdaccio 取得;已安裝 1.9.108,2026-12-08 wc1208 由 ^1.9.107 升版;dayjs 由 wsemi 提供,本套件不宣告)、dev:`w-package-tools` ^1.1.37、`w-playwright` ^1.0.12(測試啟動 Chromium 之唯一途徑,2026-11-13 起;`w-package-tools-e2e` 已移除)、`w-screenctl` ^1.0.89;本套件不宣告 `playwright`／`playwright-core`
-- 最近一次驗證:2026-12-08 wc1208(排程第 920 項,輸入框值檢測改用 wsemi `chkValue`)——改前全套 223 passing／3 failing(3 檔打包失敗:wsemi 1.9.108 已無 `verifyValue`),改後全套 `npm test`(`quiet-run --lock`)兩次皆 **337 passing／0 failing／0 pending**(+ `unit-verifyInputValue` 42 案、`e2e-textVerify` 15 案);改前實作對新測試單元 33 綠 9 紅、e2e 11 綠 4 紅(紅者皆為「判定變嚴」案);逐格對拍 680 格相同 590、變嚴 90;變異 157 個殺 154,存活 3 個等價;`toolg/gDistApp.mjs`、`gDistRollupComps.mjs` 建置成功並以真瀏覽器載入 UMD 驗兩組件後還原產物;既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `wc1208-修正報告.md`
+- 套件版本:2.5.99(`package.json`;未 commit 之變更見下「待發布之變更」)
+- 相依:`wsemi` ^1.9.113(自有套件,從 Verdaccio 取得;已安裝 1.9.113;dayjs 與 `lodash-es` 由 wsemi 提供,本套件不宣告,`WTree.vue` 與 `src/js/isPropUnchanged.mjs` 皆以 `lodash-es/isEqual.js` 匯入)、dev:`w-package-tools` ^1.1.37、`w-playwright` ^1.0.12(測試啟動 Chromium 之唯一途徑,2026-11-13 起;`w-package-tools-e2e` 已移除)、`w-screenctl` ^1.0.89;本套件不宣告 `playwright`／`playwright-core`
+- 最近一次驗證:2026-12-13 cpv1141(新增公開深層模組 `src/js/isPropUnchanged.mjs`,下游圖表類套件兩份相同複本收斂之第一階段)——單元測試全套(`test/all.test.mjs` 與全部 `test/unit-*.test.mjs`,`quiet-run --lock`)**233 passing／0 failing**(含新增 `unit-isPropUnchanged` 37 案);新測試對新模組與兩份舊複本皆 37/37;新模組與兩份舊複本於笛卡兒積輸入 3192 筆逐對比對差異 0(比對工具先以 8 個單點變異驗過皆判為不同);機械變異 14 個殺 14、存活 0,另 8 個手作變異皆被新測試殺死;未跑 e2e(無元件呼叫本模組,規則帳本 8.3);既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `cpv1141-修正報告.md`
+- 前一輪驗證:2026-12-08 wc1208(排程第 920 項,輸入框值檢測改用 wsemi `chkValue`)——改前全套 223 passing／3 failing(3 檔打包失敗:wsemi 1.9.108 已無 `verifyValue`),改後全套 `npm test`(`quiet-run --lock`)兩次皆 **337 passing／0 failing／0 pending**(+ `unit-verifyInputValue` 42 案、`e2e-textVerify` 15 案);改前實作對新測試單元 33 綠 9 紅、e2e 11 綠 4 紅(紅者皆為「判定變嚴」案);逐格對拍 680 格相同 590、變嚴 90;變異 157 個殺 154,存活 3 個等價;`toolg/gDistApp.mjs`、`gDistRollupComps.mjs` 建置成功並以真瀏覽器載入 UMD 驗兩組件後還原產物;既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `wc1208-修正報告.md`
 - 前一輪驗證:2026-12-04 cv866(排程第 866 項,星期改 wsemi `getDayOfWeek`)——改前全套 263 passing,改後全套 `npm test`(`quiet-run --lock`)**280 passing／0 failing／0 pending**(+ `unit-timedayWeekday` 11 案、`e2e-timeday` 由 15 增為 21 案);改前元件對新測試單元 9 綠 2 紅、e2e 19 綠 2 紅;變異 13 種各至少 1 案轉紅(另 1 種等價);新舊元件彈窗逐像素 320 組相同(超出 0000~9999 之月份矮 6px);以複本建置 `dist` 後 `npm pack` 解開,真瀏覽器載入 UMD 之 89 個元件與現行 `dist` 相同;外審 sol(high)9 條;既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `cv866-修正報告.md`
 - 前一輪驗證:2026-12-04 rwcv(排程第 846 項,日曆核心改用 wsemi 日期函數)——改前全套 248 passing,改後全套 `npm test`(`quiet-run --lock`)**263 passing／0 failing／0 pending**(+ `e2e-timeday` 15 案);改前元件對新測試 9 綠 6 紅,13 種變異皆轉紅;新舊元件彈窗逐像素 90 張相同(正對照判異);以複本建置 `dist` 後 `npm pack` 解開,真瀏覽器載入 UMD 之 88 個元件與現行 dist 相同;`e2e-timeday` 連跑 10 次全綠;既有標準圖:本套件無標準圖,0 張改變。
 - 前一輪驗證:2026-11-14 wexp430(排程第 430 項第二批之下游調整)——全套 `npm test`(`quiet-run --lock`)**248 passing／0 failing／0 pending**(改前 235 案 + 新增 `e2e-explorerError` 13 案);新測試對修前(HEAD 之 `src`,`git archive` 副本)2 綠 11 紅,對 3 種變異(移除 `$emit`、恆輸出 `console.error`、`console.error` 改 `console.log`)各 6、6、5 案轉紅;eslint 對改動檔(`WExplorer.vue`、新測試檔與測試頁)0 error;既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `wexp430-修正報告.md`
@@ -32,7 +33,15 @@
 | 日曆核心 `WTimedayCore`(WTimeday、WTimedayRange、WTimeminute、WTimeminuteRange 共用)之日期處理用 wsemi 日期函數 | 生效(rwcv 已隨 2.5.88 發布;cv866 星期改 `getDayOfWeek` 未發布) | 六、R-TD-WSEMI、R-TD-CAL、R-TD-EMIT、R-TD-TODAY、R-TD-RANGE | `e2e-timeday`(21 案)、`unit-timedayWeekday`(11 案) | ‹› 翻頁之 12↔1 進退年仍自算(主控 2026-12-04 裁示維持:改 `addMonth` 即無法保留翻出再翻回之互動);跨午夜後「今日」快取(改前即如此) |
 
 | 輸入框之值檢測(`WText`/`WTextCore` 之 `type`、`funVerify`;`WTextInt` 之含 0 正整數)改用 wsemi `chkValue`;詞彙、取值與訊息收於 `src/js/verifyInputValue.mjs` | 生效(2026-12-08 wc1208,排程第 920 項;未發布) | 七、R-IV-MAP、R-IV-VALID、R-IV-INVALID、R-IV-CUSTOM | `unit-verifyInputValue`、`e2e-textVerify` | 判定較舊版嚴(README〈Breaking changes〉);`WColorSelectInput` 之 `funVerify` 未接上(改前即如此,見 `sgud/feedback/feedback.md`) |
+| prop 新舊值之比對 `isPropUnchanged(nv, ov)`(Vue 2 watch 判定是否真有變更:同一參照之物件為已變更、同一參照之原始值為未變更、不同參照之兩物件以 `isEqual` 比內容、其餘為已變更),為公開之深層模組 `src/js/isPropUnchanged.mjs` | 生效(新增,2026-12-13 cpv1141;未發布) | 八、R-PU-SAME-OBJ、R-PU-SAME-PRIM、R-PU-DEEP、R-PU-OTHER | `unit-isPropUnchanged`(37 案) | 本套件內尚無元件呼叫;下游兩個圖表類套件之複本待本套件發布後改接並刪除(第二階段,另案);頂層為陣列之 prop 不屬 `isobj` 之物件(規則帳本 8.4) |
 | *Dyn 組件(依 GitHub master 版號以 jsDelivr `/npm/` 動態載入自有套件之 14 個 `w-*-dyn` 組件)與其載入機制 `importResExt` | **已移除,不留相容**(2026-11-01 cv-rmdyn,Gitea #43;使用者 2026-11-01 裁示;未發布) | (無規則帳本條目) | (無專屬測試;全套 235 案不變) | 使用端改用對應套件之非 Dyn 組件(對照表見報告);已發布之舊版(≤2.5.37)umd 仍含 *Dyn,由使用端停用 |
+
+## 待發布之變更(2026-12-13 cpv1141,未 commit)
+
+- 新增 `src/js/isPropUnchanged.mjs`(prop 新舊值比對之單一擁有者,函數本體與下游兩份複本相同,JSDoc 合併為通用說明;規則帳本八)與 `test/unit-isPropUnchanged.test.mjs`(37 案)。本套件內無任何元件、模組呼叫它,現有行為不變。
+- `package.json`、`package-lock.json` 之 `wsemi` 升至 ^1.9.113 為本輪前即存在之未提交變更,非本輪所改。
+- `toolg/`、`script.txt`、`dist/`、`docs/`、`README.md` 無改動(README 無深層模組清單;`dist`、`docs` 由發布流程產製)。
+- 下游改接(第二階段)須待本套件含此模組之版本發布、且下游提高其 `w-component-vue` 相依範圍後進行。
 
 ## 待發布之變更(2026-12-08 wc1208,未 commit)
 
