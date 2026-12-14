@@ -85,8 +85,10 @@
 <script>
 import get from 'lodash-es/get.js'
 import isEqual from 'lodash-es/isEqual.js'
+import isNumber from 'lodash-es/isNumber.js'
 // import cloneDeep from 'lodash-es/cloneDeep.js'
 import waitFun from 'wsemi/src/waitFun.mjs'
+import genID from 'wsemi/src/genID.mjs'
 import debounce from 'wsemi/src/debounce.mjs'
 import domResize from '../js/domResize.mjs'
 import domMutation from '../js/domMutation.mjs'
@@ -218,8 +220,8 @@ export default {
             let divShell = get(vo, '$refs.divShell')
             if (divShell) {
 
-                //emit scrollTop
-                vo.$emit('update:scrollTop', divShell.scrollTop)
+                //emit scrollTop, 有待套用之scrollTop且與目前不同時不發出, 見emitScrollTopByResize
+                vo.emitScrollTopByResize(divShell)
 
             }
 
@@ -250,8 +252,8 @@ export default {
             let divShell = get(vo, '$refs.divShell')
             if (divShell) {
 
-                //emit scrollTop
-                vo.$emit('update:scrollTop', divShell.scrollTop)
+                //emit scrollTop, 有待套用之scrollTop且與目前不同時不發出, 見emitScrollTopByResize
+                vo.emitScrollTopByResize(divShell)
 
             }
 
@@ -389,10 +391,52 @@ export default {
 
         // },
 
+        emitScrollTopByResize: function(divShell) {
+            // console.log('methods emitScrollTopByResize', divShell.scrollTop)
+
+            let vo = this
+
+            //待套用之scrollTop(見updateScrollTop)與目前divShell之scrollTop不同時, 目前值尚非父層給定者, 不可當成捲動值發出(首次渲染時divShell與divBar尚未存在, 給定值須等待才能套用, 其間resizePanel與resizeShell會以未套用之目前值回寫父層, 蓋掉給定值), 並記錄有遮蔽, 待套用後見clearScrollTopWait
+            let w = vo.___scrollTopWait___
+            if (isNumber(w) && w !== divShell.scrollTop) {
+                vo.___scrollTopHeld___ = true
+                return
+            }
+
+            //emit
+            vo.$emit('update:scrollTop', divShell.scrollTop)
+
+        },
+
+        clearScrollTopWait: function(scrollTop, changed) {
+            // console.log('methods clearScrollTopWait', scrollTop, changed)
+
+            let vo = this
+
+            //clear, 待套用之scrollTop不再持有, 並取出遮蔽記錄
+            let held = vo.___scrollTopHeld___
+            vo.___scrollTopWait___ = null
+            vo.___scrollTopHeld___ = false
+
+            //有發出被遮蔽且scrollTop未改變(如內容不可捲動, 套用後被夾限而與原值相同, 不會有捲動事件)又與給定值不同時, 補發目前值使父層與實際一致(修前由被遮蔽之發出達成); scrollTop有改變者之後會有捲動事件, 不補發
+            let divShell = vo.$refs.divShell
+            if (held && !changed && divShell && divShell.scrollTop !== scrollTop) {
+                vo.$emit('update:scrollTop', divShell.scrollTop)
+            }
+
+        },
+
         updateScrollTop: function(scrollTop) {
             // console.log('methods updateScrollTop', scrollTop)
 
             let vo = this
+
+            //此次更新之代號, 於await之前取得並記於實例(刻意不宣告於data使其為非響應式), 供await之後比對; 首次渲染時divShell與divBar尚未存在須等待, 期間較晚之更新(如掛載後隨即改scrollTop)已先完成, 較早之更新後到不得覆寫(以最後一次為準)
+            let tagScrollTop = genID()
+            vo.___tagScrollTopNow___ = tagScrollTop
+
+            //待套用之scrollTop, 記於實例(非響應式), 僅最後一次之更新持有, 套用後清除, 供emitScrollTopByResize判斷
+            vo.___scrollTopWait___ = scrollTop
 
             async function core() {
 
@@ -401,13 +445,24 @@ export default {
                     return vo.$refs.divShell !== undefined && vo.$refs.divBar !== undefined
                 }, { timeInterval: 20 })
 
+                //check, 已被較晚之更新取代則放棄(以最後一次為準), 不改scrollTop亦不改待套用之scrollTop
+                if (vo.___tagScrollTopNow___ !== tagScrollTop) {
+                    return
+                }
+
                 //update scrollTop
+                let before = null
                 if (vo.$refs.divShell) { //於async中組件切換時還是有可能消失
+                    before = vo.$refs.divShell.scrollTop
                     vo.$refs.divShell.scrollTop = scrollTop
                 }
                 if (vo.$refs.divBar) { //於async中組件切換時還是有可能消失
                     vo.$refs.divBar.scrollTop = scrollTop
                 }
+
+                //clear, 已套用
+                let changed = vo.$refs.divShell ? vo.$refs.divShell.scrollTop !== before : false
+                vo.clearScrollTopWait(scrollTop, changed)
 
             }
 
@@ -415,6 +470,12 @@ export default {
             core()
                 .catch((err) => {
                     console.log(err)
+
+                    //clear, 等待失敗(如逾時)時不再持有待套用值, 僅最後一次之更新清除
+                    if (vo.___tagScrollTopNow___ === tagScrollTop) {
+                        vo.clearScrollTopWait(scrollTop, false)
+                    }
+
                 })
 
         },
