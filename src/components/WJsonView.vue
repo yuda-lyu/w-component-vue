@@ -87,6 +87,7 @@ import isfun from 'wsemi/src/isfun.mjs'
 // import sep from 'wsemi/src/sep.mjs'
 // import convertToTree from 'wsemi/src/convertToTree.mjs'
 // import genID from 'wsemi/src/genID.mjs'
+import genID from 'wsemi/src/genID.mjs'
 // import genPm from 'wsemi/src/genPm.mjs'
 // import delay from 'wsemi/src/delay.mjs'
 import waitFun from 'wsemi/src/waitFun.mjs'
@@ -364,6 +365,10 @@ export default {
 
             let vo = this
 
+            //此次設定之代號, 於await之前取得並記於實例(刻意不宣告於data使其為非響應式), 供await之後比對; data經Worker轉換之耗時隨資料量而異, 較早之設定可能較晚完成, 較早之設定後到不得覆寫較晚一次之結果
+            let tagSet = genID()
+            vo.___tagSetDataNow___ = tagSet
+
             async function core() {
 
                 //lock
@@ -385,6 +390,11 @@ export default {
 
                 //parseData, convertToTree轉出預設有root
                 let tree = await vo.parseData(data)
+
+                //check, 已被較晚之設定取代則放棄(以最後一次為準), 不再寫入tree
+                if (vo.___tagSetDataNow___ !== tagSet) {
+                    return
+                }
                 // console.log('parseData tree', cloneDeep(tree))
 
                 // //save
@@ -396,9 +406,19 @@ export default {
                     return vo.$refs.wt !== undefined
                 }, { timeInterval: 20 })
 
+                //check, 已被較晚之設定取代則放棄(以最後一次為準), 不設定tree
+                if (vo.___tagSetDataNow___ !== tagSet) {
+                    return
+                }
+
                 //setData
                 if (vo.$refs.wt) { //於async中組件切換時還是有可能消失
                     await vo.$refs.wt.setData(tree)
+                }
+
+                //check, 設定tree期間已被較晚之設定取代則放棄(後續處理由較晚之設定進行)
+                if (vo.___tagSetDataNow___ !== tagSet) {
+                    return
                 }
 
                 //getLineNumberWidth
@@ -413,8 +433,10 @@ export default {
                 })
                 .finally(() => {
 
-                    //unlock
-                    vo.lockFromSetData = false
+                    //unlock, 已被較晚之設定取代者不解鎖, 由較晚之設定完成時解鎖
+                    if (vo.___tagSetDataNow___ === tagSet) {
+                        vo.lockFromSetData = false
+                    }
 
                 })
 

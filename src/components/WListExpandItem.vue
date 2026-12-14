@@ -82,6 +82,7 @@ import get from 'lodash-es/get.js'
 import isNumber from 'lodash-es/isNumber.js'
 import replace from 'wsemi/src/replace.mjs'
 import waitFun from 'wsemi/src/waitFun.mjs'
+import genID from 'wsemi/src/genID.mjs'
 import domIsRendered from 'wsemi/src/domIsRendered.mjs'
 import domRipple from '../js/domRipple.mjs'
 import domResize from '../js/domResize.mjs'
@@ -429,6 +430,10 @@ export default {
         updateHeightContent: function() {
             let vo = this
 
+            //此次更新之代號, 於await之前取得並記於實例(刻意不宣告於data使其為非響應式), 供await之後比對; 首次渲染時$el尚未存在須等待, 期間較晚之更新(如掛載後隨即改active)已先完成, 較早之更新後到不得覆寫
+            let tagHeight = genID()
+            vo.___tagHeightNow___ = tagHeight
+
             async function core() {
 
                 //於WPanelScrolly內容區使用顯隱動畫時, 因瀏覽器之內容區高度會先更新完畢, 而transition動畫結束時間較慢, 導致WPanelScrolly內容區無法算得實際高度而導致出現遮蔽情況
@@ -461,6 +466,11 @@ export default {
                         }, { timeInterval: 10 })
                         // console.log('waitFun finish', vo.text)
 
+                    }
+
+                    //check, 已被較晚之更新取代則放棄(以最後一次為準), 不改heightContent
+                    if (vo.___tagHeightNow___ !== tagHeight) {
+                        return
                     }
 
                     //setHeightContent

@@ -2,9 +2,10 @@
 
 本檔記當前已開發功能之最新狀態(各功能做到哪裡、對應之規則帳本條目與測試檔、已知缺口與待辦、最近一次驗證或發布之版本),只記現況、不寫過程(過程見 `sgud/exp/experience.md`)。與 `sgud/rule/rulebook.md` 比對即知尚未做到者。
 
-- 套件版本:2.5.99(`package.json`;未 commit 之變更見下「待發布之變更」)
-- 相依:`wsemi` ^1.9.113(自有套件,從 Verdaccio 取得;已安裝 1.9.113;dayjs 與 `lodash-es` 由 wsemi 提供,本套件不宣告,`WTree.vue` 與 `src/js/isPropUnchanged.mjs` 皆以 `lodash-es/isEqual.js` 匯入)、dev:`w-package-tools` ^1.1.37、`w-playwright` ^1.0.12(測試啟動 Chromium 之唯一途徑,2026-11-13 起;`w-package-tools-e2e` 已移除)、`w-screenctl` ^1.0.89;本套件不宣告 `playwright`／`playwright-core`
-- 最近一次驗證:2026-12-13 cpv1141(新增公開深層模組 `src/js/isPropUnchanged.mjs`,下游圖表類套件兩份相同複本收斂之第一階段)——單元測試全套(`test/all.test.mjs` 與全部 `test/unit-*.test.mjs`,`quiet-run --lock`)**233 passing／0 failing**(含新增 `unit-isPropUnchanged` 37 案);新測試對新模組與兩份舊複本皆 37/37;新模組與兩份舊複本於笛卡兒積輸入 3192 筆逐對比對差異 0(比對工具先以 8 個單點變異驗過皆判為不同);機械變異 14 個殺 14、存活 0,另 8 個手作變異皆被新測試殺死;未跑 e2e(無元件呼叫本模組,規則帳本 8.3);既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `cpv1141-修正報告.md`
+- 套件版本:2.5.103(`package.json`;已於 2026-12-14 13:37(+08)發布至私有倉庫,該版由提交 `f89ef26a98` 建置,故此前已提交之各輪皆已發布;首發版本未逐一核對)。未 commit 之變更僅有「待發布之變更(2026-12-14 cv333)」
+- 相依:`wsemi` ^1.9.113(自有套件,從 Verdaccio 取得;已安裝 1.9.113;dayjs 與 `lodash-es` 由 wsemi 提供,本套件不宣告,`WTree.vue` 與 `src/js/isPropUnchanged.mjs` 皆以 `lodash-es/isEqual.js` 匯入)、dev:`w-package-tools` ^1.1.40、`w-playwright` ^1.0.15(測試啟動 Chromium 之唯一途徑,2026-11-13 起;`w-package-tools-e2e` 已移除)、`w-screenctl` ^1.0.99(皆為 2026-12-14 已安裝版);本套件不宣告 `playwright`／`playwright-core`
+- 最近一次驗證:2026-12-14 cv333(`WDrawer` 重疊切換以最後一次為準,同類站點盤點與修正;規則帳本九)——全套 `npm test`(`quiet-run --lock`)**406 passing／0 failing／0 pending**(改前基線 374 案 + 新增 32 案:`e2e-drawerOverlap` 8、`e2e-expandItemOverlap` 4、`e2e-listVerticalOverlap` 5、`e2e-treeDataOverlap` 15);eslint 對 5 個改動之 `src` 檔、4 個新測試檔與 4 個測試頁 0 error;重疊案對修前複本為紅、對修後為綠,順序正常與單次回歸案兩者皆綠(見規則帳本 9.3);代號比對之 14 個手作變異(`mutcheck --custom`,每站點各道比對之刪除與反轉,另 `WJsonView` 解鎖改無條件)第一輪殺 5/14,補 5 案後第二輪**殺 13/14、存活 1(`WJsonView` 第一道比對,終態等價)、逾時 0**;字元級差異核對 5 個 `src` 檔與 `README.md`,僅 `WJsonView.vue` 一處縮排(`finally` 內新增 `if` 之內縮);既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `cv333-修正報告.md`
+- 前一輪驗證:2026-12-13 cpv1141(新增公開深層模組 `src/js/isPropUnchanged.mjs`,下游圖表類套件兩份相同複本收斂之第一階段)——單元測試全套(`test/all.test.mjs` 與全部 `test/unit-*.test.mjs`,`quiet-run --lock`)**233 passing／0 failing**(含新增 `unit-isPropUnchanged` 37 案);新測試對新模組與兩份舊複本皆 37/37;新模組與兩份舊複本於笛卡兒積輸入 3192 筆逐對比對差異 0(比對工具先以 8 個單點變異驗過皆判為不同);機械變異 14 個殺 14、存活 0,另 8 個手作變異皆被新測試殺死;未跑 e2e(無元件呼叫本模組,規則帳本 8.3);既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `cpv1141-修正報告.md`
 - 前一輪驗證:2026-12-08 wc1208(排程第 920 項,輸入框值檢測改用 wsemi `chkValue`)——改前全套 223 passing／3 failing(3 檔打包失敗:wsemi 1.9.108 已無 `verifyValue`),改後全套 `npm test`(`quiet-run --lock`)兩次皆 **337 passing／0 failing／0 pending**(+ `unit-verifyInputValue` 42 案、`e2e-textVerify` 15 案);改前實作對新測試單元 33 綠 9 紅、e2e 11 綠 4 紅(紅者皆為「判定變嚴」案);逐格對拍 680 格相同 590、變嚴 90;變異 157 個殺 154,存活 3 個等價;`toolg/gDistApp.mjs`、`gDistRollupComps.mjs` 建置成功並以真瀏覽器載入 UMD 驗兩組件後還原產物;既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `wc1208-修正報告.md`
 - 前一輪驗證:2026-12-04 cv866(排程第 866 項,星期改 wsemi `getDayOfWeek`)——改前全套 263 passing,改後全套 `npm test`(`quiet-run --lock`)**280 passing／0 failing／0 pending**(+ `unit-timedayWeekday` 11 案、`e2e-timeday` 由 15 增為 21 案);改前元件對新測試單元 9 綠 2 紅、e2e 19 綠 2 紅;變異 13 種各至少 1 案轉紅(另 1 種等價);新舊元件彈窗逐像素 320 組相同(超出 0000~9999 之月份矮 6px);以複本建置 `dist` 後 `npm pack` 解開,真瀏覽器載入 UMD 之 89 個元件與現行 `dist` 相同;外審 sol(high)9 條;既有標準圖:本套件無標準圖,0 張改變。報告 主控任務紀錄之 `cv866-修正報告.md`
 - 前一輪驗證:2026-12-04 rwcv(排程第 846 項,日曆核心改用 wsemi 日期函數)——改前全套 248 passing,改後全套 `npm test`(`quiet-run --lock`)**263 passing／0 failing／0 pending**(+ `e2e-timeday` 15 案);改前元件對新測試 9 綠 6 紅,13 種變異皆轉紅;新舊元件彈窗逐像素 90 張相同(正對照判異);以複本建置 `dist` 後 `npm pack` 解開,真瀏覽器載入 UMD 之 88 個元件與現行 dist 相同;`e2e-timeday` 連跑 10 次全綠;既有標準圖:本套件無標準圖,0 張改變。
@@ -26,24 +27,32 @@
 | 偵測類指令 `v-domresize`、`v-dommutation`、`v-domstable`、`v-domvisible` 之共同生命週期與指令值解析 | 生效 | (指令契約見各檔 JSDoc) | `unit-createDetectDirective`、`unit-createVnodeEmitter`、`unit-parseDetectValue`、`unit-domResize`、`e2e-domDirectives`、`e2e-hiddenMeasure` | 無 |
 | `v-domresize` 之觀察回調 `onTrace`(轉交 wsemi `domDetect`;回調拋錯完全靜默:`createDetectDirective` 之 `quietKeys`) | 生效(新增,2026-10-29) | 二、R-T2 | `unit-domResize`「domResize onTrace」、`unit-createDetectDirective`(`quietKeys` 案) | 其餘三個偵測類指令未轉交 `onTrace`:可擴充,未做(見「已知缺口」第 1 項) |
 | 計時器相關之測試以事件同步 | 部分 | 二、R-T1～R-T6 | `unit-domResize`(11 案)、`unit-buildScripts`(占用 5 案)、`unit-workerFuncs`(每案) | `e2e-*` 檔之等待站點(含 `e2e-hover` 2 案)屬批 E,未處理 |
-| 有過場動畫之組件於 DOM 提供可偵測之 `state` 屬性:WDialog〔`hidden`/`opening`/`opened`/`resizing`〕、WTooltip 的 `.WPopperFix`〔`hidden`/`opening`/`opened`;WPopup、WTextSelect、WTextSuggest、WTimeday、WColorSelect、WSlider 提示等一併〕、WListExpandItem〔`collapsed`/`expanding`/`expanded`/`collapsing`〕、WGroupTags 與 WGroupDragdrop〔`idle`/`moving`〕;共用 `src/js/createTransitionState.mjs` | 生效(新增,2026-10-31 cv29;未發布) | 三、R-S1～R-S6 | `unit-createTransitionState`、`e2e-transitionState` | 見「已知缺口」第 4～6 項;WDialog 與浮層關閉無過場,不使用 `hiding`(待使用者裁示是否要加關閉過場) |
-| `buildPopper` 之 `state` 歸屬:由 `buildPopper` 擁有(建構時即 `hidden`),提供取值 `ev.getState()` 與變更訊號(`ev.on('state')`、`vo.$emit('state')`);呼叫端宣告 `state` 時同步寫入並於建構時校正,未宣告不拋錯;`_keys` 不含 `state` | 生效(新增,2026-11-01 cv37,Gitea #37;未發布) | 三、R-S6 | `unit-buildPopper`(另 `e2e-transitionState` 浮層案為組件層回歸) | 建議 4(`buildPopper` 直接於 `.WPopperFix` 設屬性)不採,理由見 R-S6;下游 w-vditor-vue `WVditorVue.vue:338` 之註解「BuildPopper要求vo須預先宣告state」於本版發布後過時(該套件只讀,留待其主責更新;其宣告與綁定仍有效) |
-| 測試用 Chromium 之啟動一律經 w-playwright(`launchBrowser` 為唯一出口,`autoInstall: true`,只啟動 headless shell) | 生效(新增,2026-11-13 pm-cv,排程第 442 項;未發布) | 四、R-PW-ONLY、R-PW-AUTO、R-PW-WIRING、R-PW-HEADLESS | `unit-launchWiring`(另 7 個瀏覽器測試檔經此出口) | Linux 缺系統相依不自動安裝(規則帳本 4.4) |
-| `WExplorer` 轉換 `items` 失敗(wsemi 1.9.60 `filepathToTree` 對無效項目、路徑重複、資料夾與檔案同名、路徑段含分隔符號拋錯)時以 `error` 事件交給父元件;父元件未監聽 `error` 時改以 `console.error` 輸出一行 | 生效(新增,2026-11-14 wexp430,排程第 430 項第二批;未發布) | 五、R-EXP-EMIT、R-EXP-CONSOLE、R-EXP-ASYNC、R-EXP-VALID、R-EXP-KEEP | `e2e-explorerError`(13 案) | 失敗時維持上一次成功轉換之畫面(不清空);`error` 事件亦涵蓋 `showTreeFirstFolder` 之拋錯(規則帳本 5.4) |
-| 日曆核心 `WTimedayCore`(WTimeday、WTimedayRange、WTimeminute、WTimeminuteRange 共用)之日期處理用 wsemi 日期函數 | 生效(rwcv 已隨 2.5.88 發布;cv866 星期改 `getDayOfWeek` 未發布) | 六、R-TD-WSEMI、R-TD-CAL、R-TD-EMIT、R-TD-TODAY、R-TD-RANGE | `e2e-timeday`(21 案)、`unit-timedayWeekday`(11 案) | ‹› 翻頁之 12↔1 進退年仍自算(主控 2026-12-04 裁示維持:改 `addMonth` 即無法保留翻出再翻回之互動);跨午夜後「今日」快取(改前即如此) |
+| 有過場動畫之組件於 DOM 提供可偵測之 `state` 屬性:WDialog〔`hidden`/`opening`/`opened`/`resizing`〕、WTooltip 的 `.WPopperFix`〔`hidden`/`opening`/`opened`;WPopup、WTextSelect、WTextSuggest、WTimeday、WColorSelect、WSlider 提示等一併〕、WListExpandItem〔`collapsed`/`expanding`/`expanded`/`collapsing`〕、WGroupTags 與 WGroupDragdrop〔`idle`/`moving`〕;共用 `src/js/createTransitionState.mjs` | 生效(新增,2026-10-31 cv29;已發布) | 三、R-S1～R-S6 | `unit-createTransitionState`、`e2e-transitionState` | 見「已知缺口」第 4～6 項;WDialog 與浮層關閉無過場,不使用 `hiding`(待使用者裁示是否要加關閉過場) |
+| `buildPopper` 之 `state` 歸屬:由 `buildPopper` 擁有(建構時即 `hidden`),提供取值 `ev.getState()` 與變更訊號(`ev.on('state')`、`vo.$emit('state')`);呼叫端宣告 `state` 時同步寫入並於建構時校正,未宣告不拋錯;`_keys` 不含 `state` | 生效(新增,2026-11-01 cv37,Gitea #37;已發布) | 三、R-S6 | `unit-buildPopper`(另 `e2e-transitionState` 浮層案為組件層回歸) | 建議 4(`buildPopper` 直接於 `.WPopperFix` 設屬性)不採,理由見 R-S6;下游 w-vditor-vue `WVditorVue.vue:338` 之註解「BuildPopper要求vo須預先宣告state」於本版發布後過時(該套件只讀,留待其主責更新;其宣告與綁定仍有效) |
+| 測試用 Chromium 之啟動一律經 w-playwright(`launchBrowser` 為唯一出口,`autoInstall: true`,只啟動 headless shell) | 生效(新增,2026-11-13 pm-cv,排程第 442 項;已發布) | 四、R-PW-ONLY、R-PW-AUTO、R-PW-WIRING、R-PW-HEADLESS | `unit-launchWiring`(另 7 個瀏覽器測試檔經此出口) | Linux 缺系統相依不自動安裝(規則帳本 4.4) |
+| `WExplorer` 轉換 `items` 失敗(wsemi 1.9.60 `filepathToTree` 對無效項目、路徑重複、資料夾與檔案同名、路徑段含分隔符號拋錯)時以 `error` 事件交給父元件;父元件未監聽 `error` 時改以 `console.error` 輸出一行 | 生效(新增,2026-11-14 wexp430,排程第 430 項第二批;已發布) | 五、R-EXP-EMIT、R-EXP-CONSOLE、R-EXP-ASYNC、R-EXP-VALID、R-EXP-KEEP | `e2e-explorerError`(13 案) | 失敗時維持上一次成功轉換之畫面(不清空);`error` 事件亦涵蓋 `showTreeFirstFolder` 之拋錯(規則帳本 5.4) |
+| 日曆核心 `WTimedayCore`(WTimeday、WTimedayRange、WTimeminute、WTimeminuteRange 共用)之日期處理用 wsemi 日期函數 | 生效(rwcv 隨 2.5.88 發布;cv866 星期改 `getDayOfWeek` 已發布) | 六、R-TD-WSEMI、R-TD-CAL、R-TD-EMIT、R-TD-TODAY、R-TD-RANGE | `e2e-timeday`(21 案)、`unit-timedayWeekday`(11 案) | ‹› 翻頁之 12↔1 進退年仍自算(主控 2026-12-04 裁示維持:改 `addMonth` 即無法保留翻出再翻回之互動);跨午夜後「今日」快取(改前即如此) |
+| 輸入框之值檢測(`WText`/`WTextCore` 之 `type`、`funVerify`;`WTextInt` 之含 0 正整數)改用 wsemi `chkValue`;詞彙、取值與訊息收於 `src/js/verifyInputValue.mjs` | 生效(2026-12-08 wc1208,排程第 920 項;已發布) | 七、R-IV-MAP、R-IV-VALID、R-IV-INVALID、R-IV-CUSTOM | `unit-verifyInputValue`、`e2e-textVerify` | 判定較舊版嚴(README〈Breaking changes〉);`WColorSelectInput` 之 `funVerify` 未接上(改前即如此,見 `sgud/feedback/feedback.md`) |
+| prop 新舊值之比對 `isPropUnchanged(nv, ov)`(Vue 2 watch 判定是否真有變更:同一參照之物件為已變更、同一參照之原始值為未變更、不同參照之兩物件以 `isEqual` 比內容、其餘為已變更),為公開之深層模組 `src/js/isPropUnchanged.mjs` | 生效(新增,2026-12-13 cpv1141;已發布) | 八、R-PU-SAME-OBJ、R-PU-SAME-PRIM、R-PU-DEEP、R-PU-OTHER | `unit-isPropUnchanged`(37 案) | 本套件內尚無元件呼叫;含此模組之版本已發布;下游兩個圖表類套件之複本改接並刪除(第二階段)另案;頂層為陣列之 prop 不屬 `isobj` 之物件(規則帳本 8.4) |
+| 重疊切換或更新以最後一次為準(async 狀態函式於第一個 await 之前取代號、每個 await 之後比對,被取代即放棄且不改任何狀態):`WDrawer.toggleValue`、`WListExpandItem.updateHeightContent`、`WListVertical.updateUseItems`、`WTree.setData`、`WJsonView.setData`;無重疊時行為不變 | 生效(新增,2026-12-14 cv333;**未發布**,含於「待發布之變更」) | 九、R-LW-TAG、R-LW-QUIET、R-LW-SINGLE、R-LW-UNLOCK、R-LW-TEST | `e2e-drawerOverlap`(8 案)、`e2e-expandItemOverlap`(4 案)、`e2e-listVerticalOverlap`(5 案)、`e2e-treeDataOverlap`(15 案) | `WPanelScrollyCore.updateScrollTop` 同類且可重現,**未修,待裁示**(規則帳本 9.4,首次渲染自發 emit 須先抑制);疑似同類未重現:`WTree` `updateSelections`、`checkItems`,`WColorSelect.openEyeDropper`;`WDrawer` 之 `settleState`/`tagStateNow` 未動(已知缺口第 5 項);`WTree.setData`、`WJsonView.setData` 遇無效資料仍取代前一次之代號(規則帳本 9.4) |
+| *Dyn 組件(依 GitHub master 版號以 jsDelivr `/npm/` 動態載入自有套件之 14 個 `w-*-dyn` 組件)與其載入機制 `importResExt` | **已移除,不留相容**(2026-11-01 cv-rmdyn,Gitea #43;使用者 2026-11-01 裁示;已發布) | (無規則帳本條目) | (無專屬測試;全套 235 案不變) | 使用端改用對應套件之非 Dyn 組件(對照表見報告);已發布之舊版(≤2.5.37)umd 仍含 *Dyn,由使用端停用 |
 
-| 輸入框之值檢測(`WText`/`WTextCore` 之 `type`、`funVerify`;`WTextInt` 之含 0 正整數)改用 wsemi `chkValue`;詞彙、取值與訊息收於 `src/js/verifyInputValue.mjs` | 生效(2026-12-08 wc1208,排程第 920 項;未發布) | 七、R-IV-MAP、R-IV-VALID、R-IV-INVALID、R-IV-CUSTOM | `unit-verifyInputValue`、`e2e-textVerify` | 判定較舊版嚴(README〈Breaking changes〉);`WColorSelectInput` 之 `funVerify` 未接上(改前即如此,見 `sgud/feedback/feedback.md`) |
-| prop 新舊值之比對 `isPropUnchanged(nv, ov)`(Vue 2 watch 判定是否真有變更:同一參照之物件為已變更、同一參照之原始值為未變更、不同參照之兩物件以 `isEqual` 比內容、其餘為已變更),為公開之深層模組 `src/js/isPropUnchanged.mjs` | 生效(新增,2026-12-13 cpv1141;未發布) | 八、R-PU-SAME-OBJ、R-PU-SAME-PRIM、R-PU-DEEP、R-PU-OTHER | `unit-isPropUnchanged`(37 案) | 本套件內尚無元件呼叫;下游兩個圖表類套件之複本待本套件發布後改接並刪除(第二階段,另案);頂層為陣列之 prop 不屬 `isobj` 之物件(規則帳本 8.4) |
-| *Dyn 組件(依 GitHub master 版號以 jsDelivr `/npm/` 動態載入自有套件之 14 個 `w-*-dyn` 組件)與其載入機制 `importResExt` | **已移除,不留相容**(2026-11-01 cv-rmdyn,Gitea #43;使用者 2026-11-01 裁示;未發布) | (無規則帳本條目) | (無專屬測試;全套 235 案不變) | 使用端改用對應套件之非 Dyn 組件(對照表見報告);已發布之舊版(≤2.5.37)umd 仍含 *Dyn,由使用端停用 |
+## 待發布之變更(2026-12-14 cv333,未 commit)
 
-## 待發布之變更(2026-12-13 cpv1141,未 commit)
+- 重疊切換以最後一次為準(規則帳本九):`src/components/WDrawer.vue`(`toggleValue`,代號欄位 `___tagToggleNow___`,與 `settleState` 用之 `tagStateNow` 分離)、`WListExpandItem.vue`(`updateHeightContent`)、`WListVertical.vue`(`updateUseItems`)、`WTree.vue`(`setData`)、`WJsonView.vue`(`setData`;`finally` 只讓最後一次解鎖 `lockFromSetData`)。無重疊時行為不變;`toggleValue` 之呼叫端(`changeValue`、`autoSwitchToHide`、`autoSwitchToShow`、`ckToggle`)無改動。
+- 新增 `test/e2e-drawerOverlap.test.mjs`、`e2e-expandItemOverlap.test.mjs`、`e2e-listVerticalOverlap.test.mjs`、`e2e-treeDataOverlap.test.mjs` 與對應之測試頁 `test/tools/e2e-entry-*Overlap.mjs`(共 32 案)。
+- `README.md` 補一句(`WDrawer` 重疊切換以最後一次為準);`sgud/` 之規則帳本(九)、經驗、回饋與本檔更新。
+- `package.json`、`script.txt`、`toolg/`、`docs/`、`dist/` 無改動;根目錄之建議書 `建議w-component-vue修正.md` 保留,由主控於發布前處理。
+- 未做(待裁示):`WPanelScrollyCore.updateScrollTop` 同類且可重現(規則帳本 9.4)。
+
+## 已發布之變更(2026-12-13 cpv1141,已 commit,含於 2.5.103 或更早)
 
 - 新增 `src/js/isPropUnchanged.mjs`(prop 新舊值比對之單一擁有者,函數本體與下游兩份複本相同,JSDoc 合併為通用說明;規則帳本八)與 `test/unit-isPropUnchanged.test.mjs`(37 案)。本套件內無任何元件、模組呼叫它,現有行為不變。
 - `package.json`、`package-lock.json` 之 `wsemi` 升至 ^1.9.113 為本輪前即存在之未提交變更,非本輪所改。
 - `toolg/`、`script.txt`、`dist/`、`docs/`、`README.md` 無改動(README 無深層模組清單;`dist`、`docs` 由發布流程產製)。
 - 下游改接(第二階段)須待本套件含此模組之版本發布、且下游提高其 `w-component-vue` 相依範圍後進行。
 
-## 待發布之變更(2026-12-08 wc1208,未 commit)
+## 已發布之變更(2026-12-08 wc1208,已 commit,含於 2.5.103 或更早)
 
 - `package.json`:`wsemi` `^1.9.107` → `^1.9.108`(`package-lock.json` 同步 `wsemi` 1.9.108 及其相依 `diff2html` 3.5.0;`version` 未動)。wsemi 1.9.108 已移除 `verifyValue`,本套件本版之前之各版自原始碼(`src/`)被引用時打包失敗。
 - 新增 `src/js/verifyInputValue.mjs`(`type` 詞彙、取值與錯誤訊息之單一擁有者,判定用 wsemi `chkValue`;規則帳本七)。`src/components/WTextCore.vue`、`WTextIntCore.vue` 改呼叫之;`WText.vue`、`WTextInt.vue` 只改 JSDoc;`WTextareaCore.vue` 只刪註解掉之舊檢測區塊。
@@ -51,7 +60,7 @@
 - 新增 `test/unit-verifyInputValue.test.mjs`(42 案)、`test/e2e-textVerify.test.mjs`(15 案)與測試頁 `test/tools/e2e-entry-textVerify.mjs`。
 - `toolg/`、`script.txt`、`dist/`、`docs/` 無改動(建置兩支腳本驗過後還原;`dist` 由發布流程產製)。
 
-## 待發布之變更(2026-12-04 cv866,未 commit)
+## 已發布之變更(2026-12-04 cv866,已 commit,含於 2.5.103 或更早)
 
 - `package.json`:`wsemi` `^1.9.97` → `^1.9.99`(`package-lock.json` 同步;其 `version` 欄位由 npm 自 2.5.87 同步為 2.5.88,`package.json` 之 `version` 未動;`package.json` 結尾因 npm 多一個換行)。
 - `src/components/WTimedayCore.vue`:每月第一天之星期改用 wsemi `getDayOfWeek`,刪除自寫之 `setUTCFullYear` + `getUTCDay` 取法與其註解(規則帳本六)。0000~9999 之畫面與 2.5.88 相同;超出範圍之月份不再輸出透明前方空格(彈窗矮 6px)。
@@ -75,8 +84,10 @@
 4. `state` 屬性未涵蓋:建議書範圍外且含 `transition: all 0.3s`、屬性改變時會改變版面之組件(`WPanelAvatar`、`WPanelBulge`、`WGroupBaggage` 等,未逐一盤點);WDialog 強制模式點擊外部之振動提示動畫(規則帳本 R-S5)。
 5. `WDrawer` 自帶一份落定實作(`settleState`),未收斂至 `createTransitionState`;收斂須驗證其既有行為不變,不在 cv29 範圍。
 6. WGroupTags/WGroupDragdrop 之 e2e 以頁面按鈕改 `value` 代替真拖放換序(兩者走同一條 `changeKeys` 路徑);逾時後備之 `marginMs=300`、`capMs=3000` 為經驗值。
+7. (2026-12-14 cv333)`WPanelScrollyCore.updateScrollTop` 同屬「重疊更新以最後一次為準」之類別且可重現(較早呼叫後到覆寫較晚者),**未修,待裁示**:元件首次渲染自發 `update:scrollTop`(0)先於套用初始值,修前靠遲到之舊值使初始值生效,同款修正會使「初始 `scrollTop` 且不再改」之單次行為由綠轉紅,須先抑制首次渲染之自發 emit(規則帳本 9.4)。
+8. (2026-12-14 cv333)`WTree.setData`、`WJsonView.setData` 遇資料非陣列或物件時,仍於進入時取代前一次之代號(較早者放棄、本次回錯誤訊息);要不取代須先判型別再取代號,未做(規則帳本 9.4)。
 
-## 待發布之變更(2026-11-14 wexp430,未 commit)
+## 已發布之變更(2026-11-14 wexp430,已 commit,含於 2.5.103 或更早)
 
 - `package.json`:`wsemi` `^1.9.59` → `^1.9.60`(`package-lock.json` 同步;`package.json` 結尾因 npm 多一個換行,`version` 未動)。
 - `src/components/WExplorer.vue`:`convertItems` 之 `.catch` 由 `console.log(err)` 改為 `vo.$emit('error', err)`,且 `vo.$listeners.error` 不存在時另以 `console.error` 輸出一行 `WExplorer: <message>`;JSDoc 補 `@vue-event {Error} error`。資料有效時畫面與行為不變。
@@ -84,7 +95,7 @@
 - `toolg/`、`script.txt`、`dist/`、`docs/`、`src/AppZoneWExplorer.vue` 無改動;既有標準圖:本套件無標準圖,0 張改變。
 - 使用端(以 `@error` 接收者):`error` 事件為新增,未接收者行為由「靜默」變為 `console.error` 一行。
 
-## 待發布之變更(2026-11-13 pm-cv,未 commit)
+## 已發布之變更(2026-11-13 pm-cv,已 commit,含於 2.5.103 或更早)
 
 - 測試用瀏覽器改經 w-playwright(規則帳本四:R-PW-ONLY、R-PW-AUTO、R-PW-WIRING、R-PW-HEADLESS):`test/tools/e2e-setup.mjs` 之 `launchBrowser` 由 `w-package-tools-e2e/src/launchChromium.mjs` 改為 `wpw.launchChromium({ headless: true, autoInstall: true })`(7 個測試檔皆經此出口);`package.json` 新增 devDependency `w-playwright` ^1.0.1(`package-lock.json` 同步;其 `version` 欄位由 npm 自 2.5.50 同步為 2.5.51,`package.json` 之 `version` 未動)。
 - 新增 `test/unit-launchWiring.test.mjs`(3 案)與子行程 `test/tools/runLaunchBrowserMissing.mjs`。
@@ -92,7 +103,7 @@
 - `src/`、`toolg/`、`script.txt`、`dist/`、`docs/` 無改動;對外 API 無變更(dist 不含 playwright)。既有標準圖:本套件無標準圖,0 張改變。
 - `w-package-tools-e2e`(devDependency)已無使用處,主控 2026-11-13 裁示移除(`npm uninstall`)。
 
-## 待發布之變更(2026-11-02 cv267,未 commit)
+## 已發布之變更(2026-11-02 cv267,已 commit,含於 2.5.103 或更早)
 
 - 依 dspec〈自有套件之發布與建置腳本〉(使用者 2026-11-02 裁示)將 `toolg/` 改回標準寫法:移除 `toolg/cleanFolderStrict.mjs`(2026-10-14 修正輪自創之包裝);`toolg/cleanFolder.mjs` 改為 `cleanFolder('dist')`、`cleanFolder('docs')`(自 `w-package-tools/src/cleanFolder.mjs` 匯入);`toolg/gExtractHtml.mjs` 改自 `w-package-tools/src/cleanFolder.mjs` 匯入 `cleanFolder`(清 test-html、test-action)。`src/`、`package.json`、`script.txt`、`CLAUDE.md` 無改動。
 - `test/unit-buildScripts.test.mjs`:原直驅 `cleanFolderStrict` 之 6 案撤除,改為以副本並指定 cwd 執行 `toolg/cleanFolder.mjs`(第 4 列 6 案:可清空、不存在建立、dist 為檔案、docs 為檔案、dist 持續占用〔重試且失敗不只一次、耗時 ≥ 2700 ms〕、暫時占用於重試期間解除);原「目標不存在且上層為檔案」案不保留(toolg 目標皆 cwd 相對路徑,造不出;由上游自身測試負責)。`unit-buildScripts` 31 → 28 案,全套 235 → 232 案。
@@ -100,7 +111,7 @@
 - 既有標準圖:本套件無標準圖(`test/pics` 不存在),0 張改變。
 - 已知前提:工作樹之 `toolg/gDocExams.mjs`(主控未提交之批次改動,呼叫 `genDocsExams`)須 w-package-tools 升至含 `src/genDocsExams.mjs` 之版本才可執行(已安裝 1.1.21 無此檔)。
 
-## 待發布之變更(2026-11-01 cv-rmdyn,未 commit)
+## 已發布之變更(2026-11-01 cv-rmdyn,已 commit,含於 2.5.103 或更早)
 
 - 移除 14 個 `src/components/*Dyn.vue`(`WAggridVueDyn`、`WCkeditorVueDyn`、`WEchartsVueDyn`、`WHighchartsVueDyn`、`WHighstockVueDyn`、`WImageCascadingDyn`、`WImageViewerDyn`、`WLeafletVueDyn`、`WMaplibreglVueDyn`、`WQuillVueDyn`、`WTableDyn`、`WThreejsVueDyn`、`WTinymceVueDyn`、`WVditorDyn`)、`src/js/importResExt.mjs`、孤兒 `src/js/getVue.mjs`(僅被 Dyn 組件引用)、12 個示範頁 `src/AppZone*Dyn.vue`。
 - `src/App.vue`:移除上列示範頁之 import、template 掛載、components 註冊與整組 `dynamic` 選單群(選單項 84 → 72);`?cmp=` 註解範例改 `w-tree`。
@@ -109,21 +120,21 @@
 - 既有標準圖:本套件無標準圖(`test/pics` 不存在),0 張改變。
 - 建議書(Gitea #43)由主控處理。
 
-## 待發布之變更(2026-11-01 cv37,未 commit)
+## 已發布之變更(2026-11-01 cv37,已 commit,含於 2.5.103 或更早)
 
 - `src/js/buildPopper.mjs`:新增 JSDoc;`state` 改由 `buildPopper` 擁有(內部變數,建構時 `hidden`),`_keys` 移除 `'state'`;新增 `ev.getState()`、變更訊號(`ev.emit('state', s)` 與 `vo.$emit('state', s)`,值有變更時發,建構初值不發,`ev.emit` 外包 try/catch);`vo` 已宣告 `state`(`haskey`)時建構時與每次變更同步寫入 `vo.state`,未宣告略過、不拋錯。`.WPopperFix[state]` 之語彙與時機不變。
 - `src/components/WTooltip.vue`:僅 `data` 內 `state` 之註解(行為不變;仍宣告 `state` 供 `:state` 綁定)。
 - `test/`:新增 `unit-buildPopper.test.mjs`、`tools/e2e-entry-buildPopper.mjs`;既有標準圖:本套件無標準圖,0 張改變。
 - 建議書 `建議w-component-vue調整.md`(Gitea #37)由主控於發布前刪除。
 
-## 待發布之變更(2026-10-31 cv29,未 commit)
+## 已發布之變更(2026-10-31 cv29,已 commit,含於 2.5.103 或更早)
 
 - 新增 `src/js/createTransitionState.mjs`(過場狀態追蹤器);`WDialog.vue`、`WTooltip.vue`(及 `WPopup.vue` 之 JSDoc)、`src/js/buildPopper.mjs`、`WListExpandItem.vue`、`WGroupTags.vue`、`WGroupDragdrop.vue` 新增 `state` 屬性(只新增屬性,外觀、動畫時間、互動不變;值與轉換時點見規則帳本三)。(cv29 時 `buildPopper` 之 `vo` 須宣告 `state`,已於 cv37 改由 `buildPopper` 擁有,見上節。)
 - `README.md` 新增「State attribute of components with transitions」一節。
 - `test/`:新增 `unit-createTransitionState.test.mjs`、`e2e-transitionState.test.mjs`、`tools/e2e-entry-transitionState.mjs`、`tools/e2e-entry-createTransitionState.mjs`;`tools/e2e-setup.mjs` 之 `bundleEntry` 新增 `opt.srcDir`(別名 `@src`),`openPage` 新增 `opt.clock`;既有標準圖:本套件無標準圖(`test/pics` 不存在),0 張改變。
 - 建議書 `建議w-component-vue調整.md`(Gitea #29)由主控於發布前刪除。
 
-## 待發布之變更(2026-10-29,未 commit)
+## 已發布之變更(2026-10-29,已 commit,含於 2.5.103 或更早)
 
 - `src/js/domResize.mjs`:`keys` 增 `onTrace`,`quietKeys: ['onTrace']`,JSDoc 補述(未給時行為同前,無破壞性變更;`onTrace` 拋錯完全靜默)。
 - `src/js/createDetectDirective.mjs`:新增選用參數 `quietKeys`(預設空,其他三個偵測類指令行為不變):列於其中之函數設定鍵,拋錯時不 `console.error` 提示,仍交回偵測器。

@@ -382,3 +382,60 @@
 - `NaN` 對 `NaN`:兩者不全等(`NaN !== NaN`),故回 `false`(已變更);要視為未變更者,使用端自行處理。
 - `isEqual` 對無原型物件、一般物件與類別實例之判定不具遞移性(無原型物件與成員相同之一般物件、類別實例皆判相等,而一般物件與類別實例判不等);等價類測試池因此不含無原型物件,另以專案案例單獨釘住。
 - 不同參照之物件為深度比對,成本隨物件大小增加;使用端若傳入極大之物件(如整份資料點陣列於物件內),須自行評估。
+
+## 九、重疊切換或更新以最後一次為準:async 狀態函式於 await 之後比對代號
+
+> 狀態:**生效**(2026-12-14;未發布)。起因:`WDrawer` 於掛載後隨即改 `value`(`true` 隨即 `false`),首次渲染時 `toggleValue` 須等 `$el`,較早之 `true` 後到而覆寫較晚之 `false`,終態為開啟(浮動遮罩在、抽屜在可視範圍)。同類盤點後,另有 4 處同形且可重現者一併以同款最小修正(9.1)。**未修之同類站點**(`WPanelScrollyCore`)見 9.4。
+
+### 9.1 站點全集與盤點指令
+
+判準(站點之定義):**async 之切換或狀態函式,於 await、計時器或 Promise 回呼之後寫入「決定終態之欄位」,且可被較晚之呼叫重入**。各站點各自在元件內實作(無共用輔助函數:欄位名、await 位置與放棄後之處置各異),寫法一致:
+
+- 函式開頭、第一個 await 之前:`let tagXxx = genID()`(`wsemi/src/genID.mjs`),`vo.___tagXxxNow___ = tagXxx`。欄位**不宣告於 `data`**(非響應式,與 `WDrawer` 之 `___afloatFromAuto___` 同款),與元件既有之判定欄位分離。
+- 每個 await 之後、寫入決定性狀態之前:`if (vo.___tagXxxNow___ !== tagXxx) { return }`。被取代之呼叫**不設任何旗標、不清計時器、不改任何狀態**,由較晚之呼叫負責到底。
+
+| 站點 | 代號欄位 | 放棄比對之位置 | 測試檔(案數) |
+|---|---|---|---|
+| `src/components/WDrawer.vue` `toggleValue` | `___tagToggleNow___` | `waitFun($el)` 之後 | `e2e-drawerOverlap`(8) |
+| `src/components/WListExpandItem.vue` `updateHeightContent` | `___tagHeightNow___` | `waitFun($el)` 之後(寫入 `heightContent` 前) | `e2e-expandItemOverlap`(4) |
+| `src/components/WListVertical.vue` `updateUseItems` | `___tagUseItemsNow___` | `funFilter` 回 Promise 並 `await` 之後 | `e2e-listVerticalOverlap`(5) |
+| `src/components/WTree.vue` `setData` | `___tagSetDataNow___` | `getRowsFromData`、`waitFun(wdl)`、`wdl.setRows` 各之後 | `e2e-treeDataOverlap`(WTree 7) |
+| `src/components/WJsonView.vue` `setData` | `___tagSetDataNow___` | `parseData`、`waitFun(wt)`、`wt.setData` 各之後;`finally` 只讓最後一次解鎖 `lockFromSetData` | `e2e-treeDataOverlap`(WJsonView 8) |
+
+盤點指令(新增 async 狀態寫入站點或改動上列函式前先跑,逐筆判是否同類):
+
+- 代號站點全集:`git grep -nE "___tag\w+Now___" -- src`(須與上表逐列相符)。
+- await 站點:`git grep -nE "\bawait\b" -- src/components src/js`(2026-12-14 計 13 檔、48 行)。
+- 計時器與 Promise 回呼站點:`git grep -nE "setTimeout\(|\.then\(" -- src/components src/js`(2026-12-14 計 12 檔含 `setTimeout`、7 檔含 `.then(`)。
+- 同類站點判定:該站點之決定性欄位是否「於 await 後以較早呼叫之輸入寫入」;若寫入值取自 await 後之即時狀態(`live` 讀取),或呼叫為各自須生效之命令(每次皆要做),或已有明確之最後一次為準機制,皆非同類。
+
+### 9.2 規則
+
+| 規則 | 內容 |
+|---|---|
+| **R-LW-TAG** | 同類站點(9.1 判準)須於第一個 await 之前取代號、記於非響應式實例欄位,每個 await 之後比對,被取代即放棄。 |
+| **R-LW-QUIET** | 被取代之呼叫放棄時不設旗標、不清計時器、不改狀態(不得為「善後」而寫入欄位);代號欄位與既有判定欄位(如 `WDrawer` 之 `tagStateNow`,供 `settleState` 比對)分離,不共用。 |
+| **R-LW-SINGLE** | 無重疊時行為不變:單次呼叫、順序正常之重疊(較晚者先完成者另計)結果與修前相同。 |
+| **R-LW-UNLOCK** | 呼叫持有鎖(如 `WJsonView` 之 `lockFromSetData`)者,只由「最後一次」解鎖;被取代者不得提前解鎖。 |
+| **R-LW-TEST** | 每個同類站點須有「較早者較晚完成」之重疊案(修前紅)、「較早者先完成(順序正常)」案與單次呼叫回歸案(修前亦綠);等待以事件或狀態同步,不以固定延時。 |
+
+### 9.3 規則 → 測試
+
+| 規則 | 測試 | 內容 |
+|---|---|---|
+| R-LW-TAG、R-LW-QUIET、R-LW-TEST(`WDrawer`) | `e2e-drawerOverlap`(8 案) | 重疊:掛載 `value=true`(浮動與非浮動)後於 `$nextTick` 改 `false`,終態 `hidden`、抽屜不在可視範圍、無浮動遮罩;依序改 `false` 再 `true` 以最後一次為準;反向(`false` → `true`)。單次:真按鈕開關、`autoSwitchToHide`、`autoSwitchToShow`、初始 `value=true`(掛載時待決之切換不被放棄)。以 `state` 屬性事件序列同步 |
+| R-LW-TAG、R-LW-TEST(`WListExpandItem`) | `e2e-expandItemOverlap`(4 案) | 重疊:掛載 `active=true` 後 `$nextTick` 改 `false`,終態 `collapsed`、內容區高度 0(不得殘留展開高度);反向。單次:初始 `active=true`、點標題列展開再收合 |
+| R-LW-TAG、R-LW-TEST(`WListVertical`) | `e2e-listVerticalOverlap`(5 案) | 以測試持有之 Promise 控制 `funFilter` 完成先後:`query` 由 `x` 改 `b`,較早者較晚完成,清單為 `b` 之結果且不再為 `x` 發出後續過濾呼叫;順序正常;單次非同步過濾與內建關鍵字過濾 |
+| R-LW-TAG、R-LW-UNLOCK、R-LW-TEST(`WTree`、`WJsonView`) | `e2e-treeDataOverlap`(共 15 案:各元件 7 案加 `WJsonView` 上鎖 1 案) | 以 Worker 建立數、已回覆數與最後活動時間判靜止:大量資料(較慢)先設、單一節點(較快)後設,面板與內部 rows(`getRows`)皆為單一節點;反向(順序正常);單次小、單次大;大量資料靜止後再設單一節點。**逐道比對專屬案**(由 mutcheck 存活者補入):①較早者轉換完成後停在等待面板元件(以暫時拿掉 `$refs.wdl` 或 `$refs.wt` 使其輪詢),較晚者取代,放開後較早者不得寫入面板(包裝 `wdl.setRows`、`wt.setData` 計次與資料量);②較早者寫入面板之當下(包裝內同步改 data)被取代,較早者不得執行寫入後之後續處理(`defaultToggleItems`、`getLineNumberWidth` 只由較晚者執行一次);③`WJsonView`:較早者(已被取代)先完成時,較晚者寫入其內 WTree 之前須維持上鎖(逐畫面記錄 `lockFromSetData`) |
+
+- 重疊案之修前紅(2026-12-14 實測,修前複本):`WDrawer` 狀態序列 `hidden → hiding → opening → opened` 且抽屜在可視範圍、遮罩在;`WListExpandItem` 內容區高度 120 且 inline `height: 120px`;`WListVertical` 清單 `apple, banana`(應為 `banana`);`WTree`、`WJsonView` 面板顯示遲到之大量資料。順序正常與單次案修前亦綠(證明只有重疊之行為改變)。
+- 代號比對之逐項變異(`--custom` 手寫,各站點刪除與反轉比對)見 `sgud/state/state.md` 最近一次驗證。
+
+### 9.4 已知限制(文件化,待裁示者另列)
+
+- **`WPanelScrollyCore.updateScrollTop` 同類且可重現,未修**:`waitFun(divShell、divBar)` 之後以閉包內之舊 `scrollTop` 寫入,較早呼叫後到可覆寫較晚者(實測發出序列 `[200, 200, 200, 0, 0]` 終值 0)。但同款最小修正會使單次行為改變:元件首次渲染時**自發** `update:scrollTop`(0,尚未套用父層之初始值),修前靠遲到之舊值(初始 200)寫回才使初始 `scrollTop` 生效;改為最後一次為準,元件自己之 0 即蓋掉初始 200(回歸案「初始 `scrollTop=200` 且不再改」由綠轉紅)。須先抑制首次渲染之自發 emit 才可改,屬較大之行為變更,待裁示;探針與紅燈證據於本輪另存,不入庫。
+- **`WDrawer` 之 `settleState` 與雙呼叫路徑**:`autoSwitchToHide`、`autoSwitchToShow`、`ckToggle` 先呼叫 `toggleValue` 再發 `input`,父層回寫 `value` 後 `changeValue` 又呼叫一次(同值);兩次重疊時較早者被放棄、較晚者到底,終態與修前相同,僅少一次重複之階段計時。`settleState` 與 `tagStateNow` 之判定未動(狀態缺口 5 仍在)。
+- `WTree.setData`、`WJsonView.setData`:資料非陣列或物件時,該次呼叫仍於進入時取代前一次之代號(較早者放棄、本次回錯誤訊息);要改為不取代,須先判型別再取代號,未做。
+- `WDrawer` 之 computed `changeValue` 內含副作用(呼叫 `toggleValue`、寫 `valueTrans`),本輪不重構,僅提案。
+- 非同類站點(2026-12-14 逐筆判讀,理由):`WDynamicList` `setRows`(已有鎖加 `rowsTemp` 之最後一次為準)、`processItems`(`fun` 同步改共用 items,以呼叫序為準)、`refreshCore`(等延遲先進先出,await 後讀即時狀態);`WTree` `filterItems`(`filterRunning` 加 `filterPending` 重跑最新狀態,已為最後一次為準)、`toggleItemByFun`、`operateItem`(各次呼叫皆為須生效之命令);`WExplorer` 之 `cb` 回 Promise 後觸發點擊(命令);`WColorPickHue.plotBackground`(await 後讀即時 props 重繪,可重入且冪等);`WImageLazy`(讀即時 `url` 並 `clearTimeout`);`WTextSuggestCore.triggerAll`、`WDialog` 振動與 `buildPopper` 之裝飾性計時、`WExplorer` 之延遲 emit(計時固定、先進先出,不決定終態);`createTransitionState`(自帶代號)。
+- 疑似同類但未重現(只列出,未動):`WTree` `updateSelections` 與 `checkItems` 於 `await wdl.processItems` 之後寫 `selectionsTrans`(快照於 `fun` 內依呼叫序建立;`processItems` 內 `refreshCore` 之等延遲為先進先出,實務上較早者先完成,未造出較早者後到之探針);`WColorSelect.openEyeDropper` 於 Promise 回呼寫 `valueNew`(取色視窗為瀏覽器所有,未驗證能否同時開兩個,無法於測試環境造出重疊)。日後要補探針,先以 9.1 之盤點指令確認站點仍在。

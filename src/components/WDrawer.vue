@@ -652,10 +652,19 @@ export default {
 
             let vo = this
 
+            //此次切換之代號, 於await之前取得並記於實例(刻意不宣告於data使其為非響應式, 與___afloatFromAuto___同), 供await之後比對; 首次渲染時$el尚未存在須等待, 期間較晚之切換(如掛載後隨即改value)已先完成, 較早之切換後到不得覆寫
+            let tagToggle = genID()
+            vo.___tagToggleNow___ = tagToggle
+
             //wait $el
             await waitFun(() => {
                 return vo.$el !== undefined
             }, { attemptNum: 800, timeInterval: 250 })
+
+            //check, 已被較晚之切換取代則放棄(以最後一次為準), 不設任何旗標、不清計時器、不改state
+            if (vo.___tagToggleNow___ !== tagToggle) {
+                return
+            }
 
             //clearTimeout
             clearTimeout(vo.timerAni1Basic)

@@ -118,6 +118,7 @@ import isEle from 'wsemi/src/isEle.mjs'
 import isobj from 'wsemi/src/isobj.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
+import genID from 'wsemi/src/genID.mjs'
 import ispm from 'wsemi/src/ispm.mjs'
 import sep from 'wsemi/src/sep.mjs'
 import cstr from 'wsemi/src/cstr.mjs'
@@ -392,6 +393,10 @@ export default {
 
             let vo = this
 
+            //此次過濾之代號, 於await之前取得並記於實例(刻意不宣告於data使其為非響應式), 供await之後比對; async之funFilter可能使較早之過濾較晚完成, 較早之過濾後到不得覆寫較晚一次之結果
+            let tagUse = genID()
+            vo.___tagUseItemsNow___ = tagUse
+
             async function core() {
 
                 //useItems
@@ -416,6 +421,11 @@ export default {
                             //check
                             if (ispm(b)) {
                                 b = await b
+
+                                //check, 已被較晚之過濾取代則放棄(以最後一次為準), 不再呼叫funFilter亦不寫入useItems
+                                if (vo.___tagUseItemsNow___ !== tagUse) {
+                                    return
+                                }
                             }
 
                         }

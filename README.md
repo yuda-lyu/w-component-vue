@@ -252,6 +252,7 @@ Components with transition animations expose a `state` attribute in the DOM (sam
 
 When `state` changes:
 
+- **WDrawer**: `value` becomes true -> `opening` -> `opened`; false -> `hiding` -> `hidden`. When `value` changes again before an earlier change has taken effect (for example set to true on mount and to false right after), overlapping changes follow the last one: the final state and the overlay match the last `value`.
 - **WDialog**: `show` becomes true -> `opening` (overlay and panel transitions, about 0.3s) -> `opened`. After opened, a change of `fullscreen`, `minWidth`, `maxWidth`, `ratioHeightMax` or `autoFullscreenWhenNarrow` that resizes the panel -> `resizing` (100ms size transition) -> `opened`. Closing has no transition: `opened` or `resizing` goes straight to `hidden` (`hiding` is not used). The shake animation of a modal dialog (click outside) is not reflected in `state`.
 - **Popper (`.WPopperFix`)**: shown -> `opening` (inner content fades and slides in during `transitionTime`, default 200ms; `.WPopperFix` itself does not move) -> `opened`. Hidden -> `hidden` immediately (no `hiding`).
 - **WListExpandItem**: `active` becomes true -> `expanding` -> `expanded`; false -> `collapsing` -> `collapsed` (height and opacity transition, 0.5s). The initial render has no transition: `expanded` or `collapsed` according to `active`.
