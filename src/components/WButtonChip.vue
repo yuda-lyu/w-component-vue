@@ -18,6 +18,7 @@
                 :textColor="tooltipTextColor"
                 :backgroundColor="tooltipBackgroundColor"
                 :editable="hasTooltop"
+                :triggerTabindex="null"
             >
 
                 <template v-slot:trigger>

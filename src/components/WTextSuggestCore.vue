@@ -9,6 +9,7 @@
         :placementDistY="placementDistY"
         :labelContent="labelContent"
         :editable="editable"
+        :triggerTabindex="mode==='select'?0:null"
         :value="showPanelTrans"
         @input="(v)=>{updateShowPanel(v,'WPopup')}"
         :changeValueFromPopup="changeValueFromPopup"

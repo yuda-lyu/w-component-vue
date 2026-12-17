@@ -102,11 +102,11 @@ describe(NAME, function() {
         assert.deepStrictEqual(await page.evaluate(() => window.voWrites), ['hidden'])
     })
 
-    it('介面: 回傳物件原有函數鍵不減, 另有getState', async function() {
+    it('介面: 回傳物件原有函數鍵不減, 另有getState與觸發區事件函數', async function() {
         let { page } = await openCase({ declare: 'none' })
         let info = await page.evaluate(() => window.info())
-        //規格: 只新增getState, 其餘介面不變
-        assert.deepStrictEqual(info.fnKeys.sort(), ['getState', 'mounted', 'destroy', 'showPopper', 'hidePopper', 'updatePopper', 'displayPopper', 'updateValue', 'triggerEvent', 'evShow', 'evHide'].sort())
+        //規格: 原有介面不變, 新增getState、觸發區事件函數(evEnter等, 觸控、鍵盤操作用, 詳buildPopper說明)與evEditableOff(editable轉false時收回顯示中者)
+        assert.deepStrictEqual(info.fnKeys.sort(), ['getState', 'mounted', 'destroy', 'showPopper', 'hidePopper', 'updatePopper', 'displayPopper', 'updateValue', 'triggerEvent', 'evShow', 'evHide', 'evEnter', 'evLeave', 'evPointerdown', 'evPointerup', 'evFocusin', 'evFocusout', 'evKeydown', 'evEditableOff'].sort())
     })
 
     it('變更訊號: 建構時不發出(僅getState取初值)', async function() {

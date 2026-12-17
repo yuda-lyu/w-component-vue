@@ -23,7 +23,7 @@
 
             <div
                 :style="`margin-left:${iconShiftOuter}px; margin-right:${iconShiftInner}px; user-select:none; ${editable?'cursor:pointer;':''} outline:none;`"
-                tabindex="0"
+                :tabindex="hasLeftIconTooltop?null:0"
                 @keyup.enter="clickIcon('left')"
                 @click="clickIcon('left')"
                 v-if="leftIcon"
@@ -69,7 +69,7 @@
 
             <div
                 :style="`margin-right:${iconShiftOuter}px; margin-left:${iconShiftInner}px; user-select:none; ${editable?'cursor:pointer;':''} outline:none;`"
-                tabindex="0"
+                :tabindex="hasRightIconTooltop?null:0"
                 @keyup.enter="clickIcon('right')"
                 @click="clickIcon('right')"
                 v-if="rightIcon"

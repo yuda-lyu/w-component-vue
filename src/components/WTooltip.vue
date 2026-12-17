@@ -5,13 +5,23 @@
         :changeValueTrans="changeValueTrans"
     >
 
+        <!-- 觸發層: tabindex由triggerTabindex決定(預設0, 給null則不帶tabindex), editable為false時一律不帶; 輪廓僅鍵盤焦點(:focus-visible)顯示, 滑鼠點擊取得焦點不顯示 -->
+        <!-- 指標事件以pointerenter/pointerleave為主(依pointerType區分觸控), 另保留mouseenter/mouseleave供無pointerType之相容事件, 真滑鼠時兩者皆會觸發, 由buildPopper略過已被指標事件處理過之相容事件 -->
         <div
             ref="divTrigger"
-            style="outline:none;"
-            tabindex="0"
+            class="WTooltipTrigger"
+            :tabindex="useTriggerTabindex"
             @click="evShow('popup','click')"
-            @mouseenter="evShow('tooltip','mouseenter')"
-            @mouseleave="evHide('tooltip','mouseleave')"
+            @pointerenter="evEnter"
+            @pointerleave="evLeave"
+            @mouseenter="evEnter"
+            @mouseleave="evLeave"
+            @pointerdown="evPointerdown"
+            @pointerup="evPointerup"
+            @pointercancel="evPointerup"
+            @focusin="evFocusin"
+            @focusout="evFocusout"
+            @keydown="evKeydown"
         >
 
             <slot name="trigger"></slot>
@@ -107,7 +117,11 @@ function funRemoveTrigger(mode, mmkey) {
  * @vue-prop {String} [shadowStyle=''] 輸入提示窗或彈窗陰影顏色字串，預設值詳見props
  * @vue-prop {Number} [transitionTime=200] 輸入提示窗或彈窗淡入出現時間數字，單位為ms，預設200
  * @vue-prop {String} [labelContent=null] 輸入針對teleport至body內之內容div所給予之wtlp屬性值字串，供查找使用，預設null
- * @vue-prop {Boolean} [editable=true] 輸入是否為編輯模式布林值，預設true
+ * @vue-prop {Boolean} [editable=true] 輸入是否為編輯模式布林值，預設true。為false時不顯示提示窗與彈窗，觸發層亦不帶tabindex(不佔Tab停駐點，同原生disabled之控制項；不論triggerTabindex為何)，由true轉false時已顯示之提示窗或彈窗隨即收回(發出input(false)與hide事件)，由false轉true時恢復tabindex、不自動顯示
+ * @vue-prop {Number} [triggerTabindex=0] 輸入觸發層(包住trigger插槽之div)之tabindex整數，預設0(可用Tab鍵聚焦；提示窗於鍵盤聚焦時顯示，彈窗於聚焦時按Enter或空白鍵開啟)。給null則觸發層不帶tabindex，用於trigger插槽內已有可聚焦元素(如按鈕、輸入框)時避免同一控制項出現兩個Tab停駐點。非整數時視同0。editable為false時一律不帶tabindex
+ * @vue-prop {Boolean} [touchLongPress=false] 輸入mode為'tooltip'時，觸控裝置是否以長按顯示提示窗布林值，預設false(觸控點擊與觸控捲動不顯示提示窗)。啟用後按住觸發層達touchLongPressTime顯示，放開後經touchHideTime隱藏，亦會於下一次任何pointerdown或捲動時隱藏，按住期間暫停觸發層之文字選取。限制：觸發層內為連結時，長按亦會跳出瀏覽器之連結選單，本組件不處理
+ * @vue-prop {Number} [touchLongPressTime=700] 輸入觸控長按判定時間數字，單位為ms，預設700，僅touchLongPress為true時有效
+ * @vue-prop {Number} [touchHideTime=1500] 輸入觸控長按顯示之提示窗於放開後之隱藏時間數字，單位為ms，預設1500，僅touchLongPress為true時有效
  */
 export default {
     directives: {
@@ -214,6 +228,22 @@ export default {
             type: Boolean,
             default: true,
         },
+        triggerTabindex: {
+            type: Number,
+            default: 0, //給null則觸發層不帶tabindex
+        },
+        touchLongPress: {
+            type: Boolean,
+            default: false,
+        },
+        touchLongPressTime: {
+            type: Number,
+            default: 700,
+        },
+        touchHideTime: {
+            type: Number,
+            default: 1500,
+        },
     },
     data: function() {
         return {
@@ -270,6 +300,21 @@ export default {
 
         //destroy
         vo.bp.destroy()
+
+    },
+    watch: {
+
+        editable: function(v) {
+            //console.log('watch editable', v)
+
+            let vo = this
+
+            //editable轉false時收回顯示中之提示窗或彈窗, 轉true時不自動顯示(tabindex由useTriggerTabindex恢復)
+            if (!v && vo.bp) {
+                vo.bp.evEditableOff('editable')
+            }
+
+        },
 
     },
     computed: {
@@ -330,6 +375,26 @@ export default {
             let vo = this
             let zind = vo.cmpZIndex + vo.zind
             return zind
+        },
+
+        useTriggerTabindex: function() {
+            let vo = this
+
+            //不可編輯時不顯示提示窗與彈窗, 觸發層不佔Tab停駐點(鍵盤停在其上不會有任何反應)
+            if (!vo.editable) {
+                return null
+            }
+
+            //明確給null時觸發層不帶tabindex
+            if (vo.triggerTabindex === null) {
+                return null
+            }
+
+            //整數照用, 其餘(含NaN與小數)回預設0
+            if (Number.isInteger(vo.triggerTabindex)) {
+                return vo.triggerTabindex
+            }
+            return 0
         },
 
         useDisplayType: function() {
@@ -466,6 +531,62 @@ export default {
             }
         },
 
+        evEnter: function(e) {
+            let vo = this
+            let f = get(vo, 'bp.evEnter')
+            if (isfun(f)) {
+                vo.bp.evEnter(e)
+            }
+        },
+
+        evLeave: function(e) {
+            let vo = this
+            let f = get(vo, 'bp.evLeave')
+            if (isfun(f)) {
+                vo.bp.evLeave(e)
+            }
+        },
+
+        evPointerdown: function(e) {
+            let vo = this
+            let f = get(vo, 'bp.evPointerdown')
+            if (isfun(f)) {
+                vo.bp.evPointerdown(e)
+            }
+        },
+
+        evPointerup: function(e) {
+            let vo = this
+            let f = get(vo, 'bp.evPointerup')
+            if (isfun(f)) {
+                vo.bp.evPointerup(e)
+            }
+        },
+
+        evFocusin: function(e) {
+            let vo = this
+            let f = get(vo, 'bp.evFocusin')
+            if (isfun(f)) {
+                vo.bp.evFocusin(e)
+            }
+        },
+
+        evFocusout: function(e) {
+            let vo = this
+            let f = get(vo, 'bp.evFocusout')
+            if (isfun(f)) {
+                vo.bp.evFocusout(e)
+            }
+        },
+
+        evKeydown: function(e) {
+            let vo = this
+            let f = get(vo, 'bp.evKeydown')
+            if (isfun(f)) {
+                vo.bp.evKeydown(e)
+            }
+        },
+
         updatePopper: function(msg, from) {
             let vo = this
             let f = get(vo, 'bp.updatePopper')
@@ -487,6 +608,14 @@ export default {
 </script>
 
 <style scoped>
+/* 觸發層輪廓: 預設不顯示(同原inline outline:none, 不支援:focus-visible之瀏覽器亦維持不顯示), 僅鍵盤焦點時以套件焦點色(blue darken-1)顯示, 滑鼠點擊取得焦點不顯示 */
+.WTooltipTrigger {
+    outline: none;
+}
+.WTooltipTrigger:focus-visible {
+    outline: 2px solid #1e88e5;
+    outline-offset: 1px;
+}
 .WPopperFix[data-popper-reference-hidden] {
     visibility: hidden;
     pointer-events: none;

@@ -14,10 +14,100 @@ import computeStyles from '@popperjs/core/lib/modifiers/computeStyles'
 import createTransitionState from './createTransitionState.mjs'
 
 
+//最後一次指標類型(mouse, pen, touch), 全部實例共用, 以引用計數掛載window捕獲階段監聽(由指標事件本身更新, 供無pointerType之滑鼠相容事件與捲動判斷參考)
+//  wheel事件無pointerType, 但僅由滑鼠滾輪或觸控板產生(觸控螢幕之捲動不產生wheel), 故視為滑鼠, 供混合裝置於觸控後改用滾輪捲動時回復滑鼠判斷
+let lastPointerType = 'mouse'
+let pointerTrackerCount = 0
+let pointerTrackerTypes = ['pointerdown', 'pointermove', 'pointerover', 'wheel']
+let updatePointerType = (e) => {
+    if (get(e, 'type', '') === 'wheel') {
+        lastPointerType = 'mouse'
+        return
+    }
+    let pt = get(e, 'pointerType', '')
+    if (pt === 'touch' || pt === 'mouse' || pt === 'pen') {
+        lastPointerType = pt
+    }
+}
+let acquirePointerTracker = () => {
+    pointerTrackerCount++
+    if (pointerTrackerCount === 1) {
+        each(pointerTrackerTypes, (type) => {
+            window.addEventListener(type, updatePointerType, { capture: true, passive: true })
+        })
+    }
+}
+let releasePointerTracker = () => {
+    pointerTrackerCount = Math.max(pointerTrackerCount - 1, 0)
+    if (pointerTrackerCount === 0) {
+        each(pointerTrackerTypes, (type) => {
+            window.removeEventListener(type, updatePointerType, true)
+        })
+        lastPointerType = 'mouse'
+    }
+}
+
+//Esc鍵登錄, 全部實例共用單一window keydown監聽, 先關閉全部已顯示提示窗, 無提示窗時才關閉最上層彈窗, 不阻止事件預設行為與傳遞
+let escItems = []
+let windowKeydownEsc = (e) => {
+
+    //check, 僅處理Esc, 已被他處處理(defaultPrevented)或輸入法組字中時不處理
+    if (e.key !== 'Escape' && e.key !== 'Esc') {
+        return
+    }
+    if (e.defaultPrevented || e.isComposing) {
+        return
+    }
+
+    //tooltip, 有已顯示之提示窗時只關閉提示窗
+    let tips = escItems.filter((o) => {
+        return o.isShown('tooltip')
+    })
+    if (tips.length > 0) {
+        each(tips, (o) => {
+            o.escHide('tooltip')
+        })
+        return
+    }
+
+    //popup, 無提示窗時只關閉最上層彈窗
+    let pops = escItems.filter((o) => {
+        return o.isShown('popup') && o.isTop()
+    })
+    each(pops, (o) => {
+        o.escHide('popup')
+    })
+
+}
+let acquireEsc = (item) => {
+    escItems.push(item)
+    if (escItems.length === 1) {
+        window.addEventListener('keydown', windowKeydownEsc, false)
+    }
+}
+let releaseEsc = (item) => {
+    let i = escItems.indexOf(item)
+    if (i >= 0) {
+        escItems.splice(i, 1)
+    }
+    if (escItems.length === 0) {
+        window.removeEventListener('keydown', windowKeydownEsc, false)
+    }
+}
+
+
 /**
  * 建立彈出層(提示窗或彈窗)控制器, 以vo(Vue組件實例)為載體, 驅動popper.js定位與顯示隱藏, 回傳事件物件供組件呼叫與監聽
  *
  * vo須預先宣告mode, mmkey, keyShow所指鍵, triggerWidth, placement, placementDistX, placementDistY, transitionTime, isolated, editable, contentStyle, 缺少時拋錯, 另須提供$emit與$nextTick
+ * vo可選宣告touchLongPress(觸控長按顯示提示窗是否啟用, 預設false)、touchLongPressTime(長按判定時間ms, 預設700)與touchHideTime(放開後隱藏時間ms, 預設1500), 未宣告時採預設值, 不拋錯
+ *
+ * 觸發區事件(由組件於觸發區元素綁定, 皆為evXxx函數, 提示窗與彈窗之差異以vo.mode區分):
+ *   evEnter/evLeave: pointerenter與pointerleave(或相容之mouseenter與mouseleave), 觸控(pointerType為touch)時不顯示也不隱藏, 滑鼠與手寫筆照舊
+ *   evPointerdown/evPointerup: 觸控長按顯示提示窗(須touchLongPress為true), pointerup與pointercancel皆交由evPointerup
+ *   evFocusin/evFocusout: 提示窗於焦點進入觸發區且符合:focus-visible時顯示, 焦點離開觸發區時隱藏
+ *   evKeydown: 彈窗於觸發區元素本身取得焦點時按Enter或空白鍵開啟, 事件來自觸發區內其他元素時不處理(其click會冒泡開啟)
+ *   Esc鍵: 本函數自行於window監聽, 先關閉已顯示之提示窗, 無提示窗時關閉最上層彈窗
  *
  * state(hidden, opening, opened)由本函數擁有, 初值與每次變更皆由本函數決定, vo宣告與否皆可運作:
  *   hidden: 未顯示, 建構後即為hidden
@@ -35,7 +125,7 @@ import createTransitionState from './createTransitionState.mjs'
  * @param {String} keyShow 輸入vo內代表是否顯示之鍵字串
  * @param {String} evNameValue 輸入顯示狀態改變時發出之事件名字串
  * @param {Object} [opt={}] 輸入設定物件, 可用鍵為funAddTrigger、funCheckTrigger、funRemoveTrigger(組件內巢狀顯示之遞層取消機制用函數)與modeHide(點擊外部關閉模式, 可選'click'與'mousedown', 預設'click')
- * @returns {Object} 回傳事件物件(evem), 可用on、off監聽placement-change、resize、show、hide、evNameValue與state事件, 另有函數mounted、destroy、showPopper、hidePopper、updatePopper、displayPopper、updateValue、triggerEvent、evShow、evHide與getState(回傳當前state字串)
+ * @returns {Object} 回傳事件物件(evem), 可用on、off監聽placement-change、resize、show、hide、evNameValue與state事件, 另有函數mounted、destroy、showPopper、hidePopper、updatePopper、displayPopper、updateValue、triggerEvent、evShow、evHide、getState(回傳當前state字串)、evEnter、evLeave、evPointerdown、evPointerup、evFocusin、evFocusout與evKeydown
  */
 function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValue, opt = {}) {
 
@@ -133,9 +223,45 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
         popperShow: false,
         popperInstance: null,
         removeTriggerTimer: null,
+        hover: false, //滑鼠或手寫筆是否位於觸發區內(觸控不計)
+        hoverByPointer: false, //hover最近一次是否由指標事件(帶pointerType)設定, 供略過其後重複之滑鼠相容事件
+        focusVisible: false, //觸發區內是否有符合:focus-visible之焦點(鍵盤操作)
+        escDismissed: false, //提示窗是否被Esc關閉, 直到游標與焦點皆離開觸發區才再允許顯示
+        touchShown: false, //提示窗是否由觸控長按顯示
+        touchPressTimer: null, //觸控長按計時器
+        touchHideTimer: null, //觸控放開後隱藏計時器
+        noSelectSaved: null, //長按期間暫停文字選取前之觸發區樣式值
+        tracked: false, //是否已掛載window監聽與登錄(mounted後為true)
     }
 
     let mounted = () => {
+
+        //pointer type tracker
+        acquirePointerTracker()
+        _vo.tracked = true
+
+        //windowPointerdown, 捕獲階段, 觸控長按顯示之提示窗於下一次任何pointerdown時隱藏(點擊於內容區內除外)
+        _vo.windowPointerdown = (e) => {
+
+            //check
+            if (!_vo.touchShown) {
+                return
+            }
+
+            //divContent
+            let divContent = funGetDivContent()
+            if (isEle(divContent) && divContent.contains(e.target)) {
+                return
+            }
+
+            //hide
+            hideTouchShown('windowPointerdown')
+
+        }
+        window.addEventListener('pointerdown', _vo.windowPointerdown, true)
+
+        //Esc
+        acquireEsc(escItem)
 
         //windowMousemove
         _vo.windowMousemove = (e) => {
@@ -243,6 +369,14 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
                 return
             }
 
+            //觸控, 最後一次指標為觸控時不以游標座標重判(座標為點擊當下之相容滑鼠座標, 會誤顯示點擊處之提示窗), 僅隱藏已顯示之提示窗, 鍵盤焦點所致之顯示不隱藏(Tab切換會連帶捲動)
+            if (lastPointerType === 'touch') {
+                if (vo[keyShow] && !_vo.focusVisible) {
+                    hideTouchShown('windowScroll')
+                }
+                return
+            }
+
             //cursorTriggerInner, 滑鼠游標是否點擊於觸發區內
             if (divTrigger) {
                 _vo.cursorTriggerInner = domIsClientXYIn(_vo.mouseClientX, _vo.mouseClientY, divTrigger)
@@ -252,6 +386,9 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
                 _vo.cursorTriggerInner = false
                 // console.log('force _vo.cursorTriggerInner', _vo.cursorTriggerInner)
             }
+
+            //hover, 與游標位置同步(捲動使觸發區移至游標下或移離游標時, 不一定有enter與leave事件)
+            _vo.hover = _vo.cursorTriggerInner
 
             if (_vo.cursorTriggerInner) {
                 //滑鼠位於於觸發區
@@ -266,8 +403,13 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
                     //當前為隱藏
                     // console.log(vo.mmkey, 'scroll顯示')
 
-                    //evShow
-                    evShow('tooltip', 'windowScroll')
+                    //已被Esc關閉者不再顯示, 直到游標與焦點皆離開
+                    if (!_vo.escDismissed) {
+
+                        //evShow
+                        evShow('tooltip', 'windowScroll')
+
+                    }
 
                 }
 
@@ -275,12 +417,22 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
             else {
                 //滑鼠非位於於觸發區
 
+                //游標與焦點皆不在觸發區時, 解除Esc關閉之抑制
+                if (!_vo.focusVisible) {
+                    _vo.escDismissed = false
+                }
+
                 if (vo[keyShow]) {
                     //當前為顯示
                     // console.log(vo.mmkey, 'scroll隱藏')
 
-                    //evHide
-                    evHide('tooltip', 'windowScroll')
+                    //鍵盤焦點所致之顯示不隱藏
+                    if (!_vo.focusVisible) {
+
+                        //evHide
+                        evHide('tooltip', 'windowScroll')
+
+                    }
 
                 }
                 else {
@@ -304,6 +456,18 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
         window.removeEventListener('mousedown', _vo.windowMousedown, false)
         window.removeEventListener('mouseup', _vo.windowMouseup, false)
         window.removeEventListener('scroll', _vo.windowScroll, false)
+        window.removeEventListener('pointerdown', _vo.windowPointerdown, true)
+
+        //Esc, pointer type tracker, 僅於mounted過時釋放, 避免引用計數失衡
+        if (_vo.tracked) {
+            _vo.tracked = false
+            releaseEsc(escItem)
+            releasePointerTracker()
+        }
+
+        //觸控長按之計時器與暫停選取
+        clearTouchTimers()
+        restoreSelect()
 
         // //hidePopper, 不論click或hover一律隱藏
         // hidePopper('beforeDestroy')
@@ -523,6 +687,8 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
 
                 hidePopper('displayPopper')
                 _vo.popperShow = false
+                _vo.touchShown = false
+                clearTouchHideTimer()
                 ts.stop('hidden')
                 vo.$emit('hide')
                 ev.emit('hide')
@@ -620,6 +786,304 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
 
     }
 
+    //getNum, 取vo上可選之非負有限數字設定, 未給或不合法時採預設值
+    let getNum = (key, def) => {
+        let v = get(vo, key, null)
+        if (typeof v === 'number' && Number.isFinite(v) && v >= 0) {
+            return v
+        }
+        return def
+    }
+
+    //getPointerType, 取事件之指標類型: 指標事件取其pointerType, 無pointerType之滑鼠相容事件(觸控後補發之mouseenter等)依最後一次指標類型, 手寫筆視同滑鼠
+    let getPointerType = (e) => {
+        let pt = get(e, 'pointerType', '')
+        if (pt === 'touch' || pt === 'mouse' || pt === 'pen') {
+            lastPointerType = pt
+            return pt === 'touch' ? 'touch' : 'mouse'
+        }
+        return lastPointerType === 'touch' ? 'touch' : 'mouse'
+    }
+
+    //hasPointerType, 事件是否帶有效pointerType(指標事件), 無者為滑鼠相容事件(mouseenter等)
+    let hasPointerType = (e) => {
+        let pt = get(e, 'pointerType', '')
+        return pt === 'touch' || pt === 'mouse' || pt === 'pen'
+    }
+
+    let clearTouchPressTimer = () => {
+        if (_vo.touchPressTimer !== null) {
+            clearTimeout(_vo.touchPressTimer)
+            _vo.touchPressTimer = null
+        }
+    }
+
+    let clearTouchHideTimer = () => {
+        if (_vo.touchHideTimer !== null) {
+            clearTimeout(_vo.touchHideTimer)
+            _vo.touchHideTimer = null
+        }
+    }
+
+    let clearTouchTimers = () => {
+        clearTouchPressTimer()
+        clearTouchHideTimer()
+    }
+
+    //長按期間暫停觸發區之文字選取與iOS長按選單, 放開後還原
+    let selectProps = ['user-select', '-webkit-user-select', '-webkit-touch-callout']
+
+    let setNoSelect = () => {
+        let divTrigger = funGetDivTrigger()
+        if (!isEle(divTrigger) || _vo.noSelectSaved !== null) {
+            return
+        }
+
+        //先全部記錄再設定: user-select與-webkit-user-select於Chromium互為別名, 逐一記錄並設定會把設定後之none記為原值
+        let saved = {}
+        each(selectProps, (p) => {
+            saved[p] = divTrigger.style.getPropertyValue(p)
+        })
+        _vo.noSelectSaved = saved
+        each(selectProps, (p) => {
+            divTrigger.style.setProperty(p, 'none')
+        })
+
+    }
+
+    let restoreSelect = () => {
+        let divTrigger = funGetDivTrigger()
+        if (_vo.noSelectSaved === null) {
+            return
+        }
+        if (isEle(divTrigger)) {
+            each(selectProps, (p) => {
+                if (_vo.noSelectSaved[p] === '') {
+                    divTrigger.style.removeProperty(p)
+                }
+                else {
+                    divTrigger.style.setProperty(p, _vo.noSelectSaved[p])
+                }
+            })
+        }
+        _vo.noSelectSaved = null
+    }
+
+    //hideTouchShown, 隱藏提示窗並清除觸控長按狀態
+    let hideTouchShown = (from) => {
+        clearTouchHideTimer()
+        _vo.touchShown = false
+        evHide('tooltip', from)
+    }
+
+    //evEditableOff, editable由true轉false時由元件呼叫(watch): 收回顯示中之提示窗或彈窗並清除觸控長按狀態,
+    //  updateValue、triggerEvent與evHide於不可編輯時皆直接跳出, 顯示中者不會自行收回(焦點在觸發區而其tabindex被移除時, Chromium於其後一幀才送出focusout, 他引擎未驗, 故下列狀態清除不依賴它);
+    //  顯示狀態改回false後須發出input事件, 否則非isolated之外部值仍為true, 之後再顯示時外部值不變而無法再次顯示; 轉為true時不自動顯示
+    let evEditableOff = (from) => {
+        if (vo.editable) {
+            return
+        }
+        clearTouchTimers()
+        restoreSelect()
+
+        //鍵盤焦點之狀態一併清除(同evFocusout之收尾): focusout於tabindex移除後才送出(或不送出), 其前殘留之focusVisible會使游標離開不隱藏、殘留之escDismissed(Esc之抑制)使其後聚焦不顯示
+        _vo.focusVisible = false
+        if (!_vo.hover) {
+            _vo.escDismissed = false
+        }
+
+        if (!vo[keyShow]) {
+            return
+        }
+        vo[keyShow] = false
+        displayPopper(from)
+        vo.$nextTick(() => {
+            vo.$emit(evNameValue, false)
+            ev.emit(evNameValue, false)
+        })
+    }
+
+    //focusTrigger, 將焦點交回觸發區(觸發區本身不可聚焦時改交給其內第一個可聚焦元素)
+    let focusTrigger = () => {
+        let divTrigger = funGetDivTrigger()
+        if (!isEle(divTrigger)) {
+            return
+        }
+        divTrigger.focus({ preventScroll: true })
+        if (document.activeElement === divTrigger) {
+            return
+        }
+        let el = divTrigger.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
+        if (isEle(el)) {
+            el.focus({ preventScroll: true })
+        }
+    }
+
+    //evEnter, pointerenter與mouseenter, 觸控時不顯示, 已被Esc關閉者不再顯示
+    //  真滑鼠進入時瀏覽器先送pointerenter再補送無pointerType之mouseenter, 樣板兩者皆綁定; 已由指標事件處理過者略過其後之相容事件,
+    //  否則非isolated模式下(顯示狀態待外部寫回, 同一工作內未更新)會重複發出input事件
+    let evEnter = (e) => {
+        if (getPointerType(e) === 'touch') {
+            return
+        }
+        let byPointer = hasPointerType(e)
+        if (!byPointer && _vo.hover && _vo.hoverByPointer) {
+            return
+        }
+        _vo.hover = true
+        _vo.hoverByPointer = byPointer
+        if (_vo.escDismissed) {
+            return
+        }
+        evShow('tooltip', 'pointerenter')
+    }
+
+    //evLeave, pointerleave與mouseleave, 觸控時不隱藏, 觸發區內仍有鍵盤焦點時維持顯示, 已由指標事件處理過者略過其後之相容事件(同evEnter)
+    let evLeave = (e) => {
+        if (getPointerType(e) === 'touch') {
+            return
+        }
+        let byPointer = hasPointerType(e)
+        if (!byPointer && !_vo.hover && _vo.hoverByPointer) {
+            return
+        }
+        _vo.hover = false
+        _vo.hoverByPointer = byPointer
+        if (_vo.focusVisible) {
+            return
+        }
+        _vo.escDismissed = false
+        evHide('tooltip', 'pointerleave')
+    }
+
+    //evPointerdown, 觸控長按顯示提示窗(須啟用touchLongPress), 按住期間暫停文字選取
+    let evPointerdown = (e) => {
+        if (getPointerType(e) !== 'touch') {
+            return
+        }
+        if (vo.mode !== 'tooltip' || !vo.editable || !get(vo, 'touchLongPress', false)) {
+            return
+        }
+        clearTouchTimers()
+        setNoSelect()
+        _vo.touchPressTimer = setTimeout(() => {
+            _vo.touchPressTimer = null
+            _vo.touchShown = true
+            evShow('tooltip', 'longpress')
+        }, getNum('touchLongPressTime', 700))
+    }
+
+    //evPointerup, pointerup與pointercancel, 未達長按時間則取消, 已由長按顯示者於放開後延時隱藏
+    let evPointerup = (e) => {
+        if (getPointerType(e) !== 'touch') {
+            return
+        }
+        clearTouchPressTimer()
+        restoreSelect()
+        if (_vo.touchShown) {
+            clearTouchHideTimer()
+            _vo.touchHideTimer = setTimeout(() => {
+                _vo.touchHideTimer = null
+                hideTouchShown('touchHide')
+            }, getNum('touchHideTime', 1500))
+        }
+    }
+
+    //evFocusin, 提示窗於焦點進入觸發區且符合:focus-visible(鍵盤操作)時顯示, 滑鼠點擊取得焦點者不顯示
+    let evFocusin = (e) => {
+        if (vo.mode !== 'tooltip') {
+            return
+        }
+        let b = false
+        try {
+            b = e.target.matches(':focus-visible')
+        }
+        catch (err) {
+            b = false //不支援:focus-visible之瀏覽器不以焦點顯示
+        }
+        if (!b) {
+            return
+        }
+        _vo.focusVisible = true
+        if (_vo.escDismissed) {
+            return
+        }
+        evShow('tooltip', 'focusin')
+    }
+
+    //evFocusout, 焦點離開觸發區時隱藏提示窗, 焦點於觸發區內移動時不處理, 游標仍在觸發區內時維持顯示
+    let evFocusout = (e) => {
+        if (vo.mode !== 'tooltip') {
+            return
+        }
+        let divTrigger = funGetDivTrigger()
+        let rt = get(e, 'relatedTarget', null)
+        if (isEle(divTrigger) && isEle(rt) && divTrigger.contains(rt)) {
+            return
+        }
+        _vo.focusVisible = false
+        if (_vo.hover) {
+            return
+        }
+        _vo.escDismissed = false
+        evHide('tooltip', 'focusout')
+    }
+
+    //evKeydown, 彈窗於觸發區本身取得焦點時按Enter或空白鍵開啟, 事件來自觸發區內其他元素者不處理(按鈕等之click會冒泡至觸發區開啟, 避免重複)
+    let evKeydown = (e) => {
+        if (vo.mode !== 'popup') {
+            return
+        }
+        if (e.target !== funGetDivTrigger()) {
+            return
+        }
+        if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) {
+            return
+        }
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+            if (e.key !== 'Enter') {
+                e.preventDefault() //空白鍵預設行為為捲動頁面
+            }
+            evShow('popup', 'keydown')
+        }
+    }
+
+    //escItem, Esc鍵登錄項
+    let escItem = {
+        isShown: (mode) => {
+            return vo.mode === mode && !!vo.editable && !!vo[keyShow]
+        },
+        isTop: () => {
+            return checkTriggerEff()
+        },
+        escHide: (mode) => {
+            if (mode === 'tooltip') {
+
+                //游標或焦點仍在觸發區內時, 抑制再次顯示直到皆離開
+                if (_vo.hover || _vo.focusVisible) {
+                    _vo.escDismissed = true
+                }
+
+                //hide
+                hideTouchShown('escape')
+
+            }
+            else {
+
+                //焦點位於彈窗內容區內時, 先交回觸發區, 避免內容移除後焦點遺失
+                let divContent = funGetDivContent()
+                let ae = document.activeElement
+                if (isEle(divContent) && isEle(ae) && divContent.contains(ae)) {
+                    focusTrigger()
+                }
+
+                //hide
+                evHide('popup', 'escape')
+
+            }
+        },
+    }
+
     //save
     ev.mounted = mounted
     ev.destroy = destroy
@@ -632,6 +1096,14 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
     ev.evShow = evShow
     ev.evHide = evHide
     ev.getState = getState
+    ev.evEnter = evEnter
+    ev.evLeave = evLeave
+    ev.evPointerdown = evPointerdown
+    ev.evPointerup = evPointerup
+    ev.evFocusin = evFocusin
+    ev.evFocusout = evFocusout
+    ev.evKeydown = evKeydown
+    ev.evEditableOff = evEditableOff
 
     return ev
 }

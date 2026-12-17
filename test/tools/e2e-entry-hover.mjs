@@ -121,10 +121,12 @@ window.mountCase = function(cfg) {
 
 
 //getHoverLayer, 取按鈕層(WButtonCircle內帶tabindex之按鈕容器), dlg取WDialog標題列之儲存鈕
+//提示觸發層已不帶tabindex(triggerTabindex=null, 避免兩個Tab停駐點), 故按鈕層為其內唯一帶tabindex=0者; 取最內層者以相容觸發層仍帶tabindex之舊版(修前版對照用)
 function getHoverLayer() {
     let vm = window.vm
     let btn = findVm(vm, (v) => v.$props && v.$props.promiseUnlock !== undefined && v.$props.icon !== undefined && (vm.cfg.cmp !== 'dlg' || v.$props.tooltip === 'Save'))
-    return btn.$el.querySelector('[tabindex="0"] [tabindex="0"]')
+    let layers = btn.$el.querySelectorAll('[tabindex="0"]')
+    return layers[layers.length - 1]
 }
 
 
