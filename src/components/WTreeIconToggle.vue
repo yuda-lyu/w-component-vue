@@ -2,10 +2,13 @@
     <div :style="`display:inline-block; width:${iconSize}px; height:${iconSize}px; overflow:hidden;`">
         <div :style="`transform:scale(${useScale}); transform-origin:0% 0%;`">
 
+            <!-- 鍵盤: Enter(keyup)與空白鍵(keydown)皆可點擊; 焦點輪廓僅鍵盤焦點(:focus-visible)顯示, 故不可於style設outline -->
             <div
-                :style="`position:relative; display:inline-block; width:${defIconSize}px; height:${defIconSize}px; user-select:none; ${editable?'cursor:pointer;':''} outline:none;`"
+                class="WTreeIconToggleBtn"
+                :style="`position:relative; display:inline-block; width:${defIconSize}px; height:${defIconSize}px; user-select:none; ${editable?'cursor:pointer;':''}`"
                 tabindex="0"
                 @keyup.enter="emitClick"
+                @keydown="evKeydown"
                 @click="emitClick"
             >
 
@@ -65,6 +68,7 @@
 <script>
 import get from 'lodash-es/get.js'
 import convertColor from '../js/convertColor.mjs'
+import evKeydownActivate from '../js/evKeydownActivate.mjs'
 
 
 /**
@@ -195,6 +199,10 @@ export default {
 
         },
 
+        evKeydown: function(e) {
+            evKeydownActivate(e, this.emitClick)
+        },
+
         emitClick: function(v) {
             //非編輯模式不觸發click, 同WTreeIconCheckbox
             if (!this.editable) {
@@ -208,6 +216,16 @@ export default {
 </script>
 
 <style scoped>
+/* 焦點輪廓: 預設不顯示, 僅鍵盤焦點時以套件焦點色(blue darken-1)沿圓形顯示; 外層overflow:hidden故內縮 */
+.WTreeIconToggleBtn {
+    outline: 2px none #1e88e5;
+    outline-offset: -2px;
+    border-radius: 50%;
+}
+.WTreeIconToggleBtn:focus-visible {
+    outline: 2px solid #1e88e5;
+    outline-offset: -2px;
+}
 /* 游標樣式繼承按鈕層(僅編輯模式為pointer), 此處不另給, 否則非編輯模式時移入三角形仍顯示pointer */
 .caretRight {
     user-select: none;

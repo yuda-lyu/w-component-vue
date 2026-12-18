@@ -21,10 +21,14 @@
             @mouseleave="mouseleave"
         >
 
+            <!-- 圖示停駐點: 有提示者為提示觸發區, 否則為此層; editable為false者不佔停駐點(滑鼠移入之提示照常) -->
+            <!-- 鍵盤: Enter(keyup)與空白鍵(keydown)皆可點擊; 焦點輪廓僅鍵盤焦點(:focus-visible)顯示, 故不可於style設outline -->
             <div
-                :style="`margin-left:${iconShiftOuter}px; margin-right:${iconShiftInner}px; user-select:none; ${editable?'cursor:pointer;':''} outline:none;`"
-                :tabindex="hasLeftIconTooltop?null:0"
+                class="WShellEllipseIcon"
+                :style="`margin-left:${iconShiftOuter}px; margin-right:${iconShiftInner}px; user-select:none; ${editable?'cursor:pointer;':''}`"
+                :tabindex="(hasLeftIconTooltop||!editable)?null:0"
                 @keyup.enter="clickIcon('left')"
+                @keydown="evKeydownIcon($event,'left')"
                 @click="clickIcon('left')"
                 v-if="leftIcon"
             >
@@ -38,6 +42,7 @@
                     :textColor="tooltipTextColor"
                     :backgroundColor="tooltipBackgroundColor"
                     :editable="hasLeftIconTooltop"
+                    :triggerTabindex="editable?0:null"
                 >
 
                     <template v-slot:trigger>
@@ -68,9 +73,11 @@
             </div>
 
             <div
-                :style="`margin-right:${iconShiftOuter}px; margin-left:${iconShiftInner}px; user-select:none; ${editable?'cursor:pointer;':''} outline:none;`"
-                :tabindex="hasRightIconTooltop?null:0"
+                class="WShellEllipseIcon"
+                :style="`margin-right:${iconShiftOuter}px; margin-left:${iconShiftInner}px; user-select:none; ${editable?'cursor:pointer;':''}`"
+                :tabindex="(hasRightIconTooltop||!editable)?null:0"
                 @keyup.enter="clickIcon('right')"
+                @keydown="evKeydownIcon($event,'right')"
                 @click="clickIcon('right')"
                 v-if="rightIcon"
             >
@@ -84,6 +91,7 @@
                     :textColor="tooltipTextColor"
                     :backgroundColor="tooltipBackgroundColor"
                     :editable="hasRightIconTooltop"
+                    :triggerTabindex="editable?0:null"
                 >
 
                     <template v-slot:trigger>
@@ -116,6 +124,7 @@
 import isestr from 'wsemi/src/isestr.mjs'
 import convertColor from '../js/convertColor.mjs'
 import parseSpace from '../js/parseSpace.mjs'
+import evKeydownActivate from '../js/evKeydownActivate.mjs'
 import WIcon from './WIcon.vue'
 import WTooltip from './WTooltip.vue'
 
@@ -459,6 +468,13 @@ export default {
     },
     methods: {
 
+        //evKeydownIcon, 焦點在圖示層或其內之提示觸發區時之空白鍵
+        evKeydownIcon: function (e, mode) {
+            evKeydownActivate(e, () => {
+                this.clickIcon(mode)
+            }, { anyTarget: true })
+        },
+
         clickIcon: function (mode) {
             //console.log('methods clickIcon', mode)
 
@@ -519,4 +535,13 @@ export default {
 </script>
 
 <style scoped>
+/* 無提示之圖示層焦點輪廓: 預設不顯示, 僅鍵盤焦點時以套件焦點色(blue darken-1)顯示, 同WTooltip之觸發層(有提示者由WTooltip顯示) */
+.WShellEllipseIcon {
+    outline: 2px none #1e88e5;
+    outline-offset: 1px;
+}
+.WShellEllipseIcon:focus-visible {
+    outline: 2px solid #1e88e5;
+    outline-offset: 1px;
+}
 </style>

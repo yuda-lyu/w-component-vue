@@ -19,19 +19,22 @@
                 v-for="(imgs,kimgs) in imageCols"
             >
 
+                <!-- 卡片為停駐點: Enter(keyup)與空白鍵(keydown)開啟圖片瀏覽; 焦點輪廓僅鍵盤焦點(:focus-visible)顯示 -->
                 <div
+                    class="WImageCascadingCard"
                     :class="`${first?'':'fadeIn'}`"
-                    :style="`margin:${kimg>0?space:0}px 0 0 0; width:${uesImageWidth}px; user-select:none; outline:none;`"
+                    :style="`margin:${kimg>0?space:0}px 0 0 0; width:${uesImageWidth}px; user-select:none;`"
                     tabindex="0"
                     :key="`kimg-${kimg}`"
                     v-for="(img,kimg) in imgs"
+                    @keyup.enter="(e)=>{evKeyupEnter(e,img)}"
+                    @keydown="(e)=>{evKeydownSpace(e,img)}"
                 >
 
                     <div :style="`display:flex;`">
                         <img
                             :style="useImageStyle"
                             :src="img.src"
-                            @keyup.enter="(e)=>{showImg(e,img)}"
                             @click="(e)=>{showImg(e,img)}"
                         >
                     </div>
@@ -85,6 +88,7 @@ import domRemove from 'wsemi/src/domRemove.mjs'
 import evem from 'wsemi/src/evem.mjs'
 import debounce from 'wsemi/src/debounce.mjs'
 import domResize from '../js/domResize.mjs'
+import evKeydownActivate, { isPlainKey } from '../js/evKeydownActivate.mjs'
 import WIconLoading from './WIconLoading.vue'
 
 
@@ -554,6 +558,26 @@ export default {
 
         },
 
+        //evKeyupEnter, 僅受理焦點在卡片本身之Enter(卡片內輸入框等不開啟), 略過修飾鍵與組字中
+        evKeyupEnter: function(e, img) {
+            if (e.target !== e.currentTarget || !isPlainKey(e)) {
+                return
+            }
+            this.showImgByCard(e.currentTarget, img)
+        },
+
+        evKeydownSpace: function(e, img) {
+            let card = e.currentTarget
+            evKeydownActivate(e, () => {
+                this.showImgByCard(card, img)
+            })
+        },
+
+        //showImgByCard, 鍵盤啟動時以卡片內之圖片開啟, 同滑鼠點圖片
+        showImgByCard: function(card, img) {
+            this.showImg({ currentTarget: card.querySelector('img') }, img)
+        },
+
         showImg: function(e, img) {
             // console.log('methods showImg', e, img)
 
@@ -594,6 +618,15 @@ export default {
 }
 .inp:focus {
     outline: none;
+}
+/* 卡片焦點輪廓: 預設不顯示, 僅鍵盤焦點時以套件焦點色(blue darken-1)顯示, 同WTooltip之觸發層 */
+.WImageCascadingCard {
+    outline: 2px none #1e88e5;
+    outline-offset: 1px;
+}
+.WImageCascadingCard:focus-visible {
+    outline: 2px solid #1e88e5;
+    outline-offset: 1px;
 }
 .fadeIn {
     animation: aniFadeIn 0.3s;

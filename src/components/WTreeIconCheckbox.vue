@@ -1,10 +1,13 @@
 <template>
     <div :style="`display:inline-block; width:${iconSize}px; height:${iconSize}px; overflow:hidden;`">
         <div :style="`transform:scale(${useScale}); transform-origin:0% 0%;`">
+            <!-- 鍵盤: Enter(keyup)與空白鍵(keydown)皆可點擊; 焦點輪廓僅鍵盤焦點(:focus-visible)顯示, 故不可於style設outline -->
             <div
-                :style="`position:relative; display:inline-block; width:${defIconSize}px; height:${defIconSize}px; user-select:none; ${editable?'cursor:pointer;':''} outline:none;`"
+                class="WTreeIconCheckboxBtn"
+                :style="`position:relative; display:inline-block; width:${defIconSize}px; height:${defIconSize}px; user-select:none; ${editable?'cursor:pointer;':''}`"
                 tabindex="0"
                 @keyup.enter="emitClick"
+                @keydown="evKeydown"
                 @click="emitClick"
             >
 
@@ -51,6 +54,7 @@
 
 <script>
 import convertColor from '../js/convertColor.mjs'
+import evKeydownActivate from '../js/evKeydownActivate.mjs'
 
 
 /**
@@ -166,6 +170,10 @@ export default {
     },
     methods: {
 
+        evKeydown: function(e) {
+            evKeydownActivate(e, this.emitClick)
+        },
+
         emitClick: function(v) {
             if (!this.editable) {
                 return
@@ -178,5 +186,14 @@ export default {
 </script>
 
 <style scoped>
+/* 焦點輪廓: 預設不顯示, 僅鍵盤焦點時以套件焦點色(blue darken-1)顯示, 同WTooltip之觸發層; 外層overflow:hidden故內縮顯示 */
+.WTreeIconCheckboxBtn {
+    outline: 2px none #1e88e5;
+    outline-offset: -2px;
+}
+.WTreeIconCheckboxBtn:focus-visible {
+    outline: 2px solid #1e88e5;
+    outline-offset: -2px;
+}
 </style>
 

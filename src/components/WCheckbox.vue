@@ -1,8 +1,11 @@
 <template>
+    <!-- 鍵盤: 空白鍵與Enter皆切換(keydown); 焦點輪廓僅鍵盤焦點(:focus-visible)顯示 -->
     <div
+        class="WCheckbox"
         :style="`display:inline-block; ${editable?'cursor:pointer;':''}`"
         tabindex="0"
         :changeParam="changeParam"
+        @keydown="evKeydown"
         @click="toogleValue"
         @mouseenter="hoverTrans=true;$emit('mouseenter',$event)"
         @mouseleave="hoverTrans=false;$emit('mouseleave',$event)"
@@ -44,6 +47,7 @@ import { mdiCheckboxMarked, mdiCheckboxBlankOutline } from '@mdi/js/mdi.js'
 import isbol from 'wsemi/src/isbol.mjs'
 import replace from 'wsemi/src/replace.mjs'
 import convertColor from '../js/convertColor.mjs'
+import evKeydownActivate from '../js/evKeydownActivate.mjs'
 import WIcon from './WIcon.vue'
 
 
@@ -260,6 +264,10 @@ export default {
     },
     methods: {
 
+        evKeydown: function (ev) {
+            evKeydownActivate(ev, this.toogleValue, { enter: true })
+        },
+
         toogleValue: function () {
             //console.log('methods toogleValue')
 
@@ -304,4 +312,13 @@ export default {
 </script>
 
 <style scoped>
+/* 焦點輪廓: 預設不顯示, 僅鍵盤焦點時以套件焦點色(blue darken-1)顯示, 同WTooltip之觸發層 */
+.WCheckbox {
+    outline: 2px none #1e88e5;
+    outline-offset: 1px;
+}
+.WCheckbox:focus-visible {
+    outline: 2px solid #1e88e5;
+    outline-offset: 1px;
+}
 </style>

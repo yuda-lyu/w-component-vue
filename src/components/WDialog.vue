@@ -45,8 +45,13 @@
 
                     <!-- 因toolbar陰影要顯示到content上, content給予background會遮蔽陰影, 須改由視窗本體提供content的background -->
                     <!-- 因使用user-select:none屏蔽快速點擊, 得於divPanel處恢復user-select:text提供選擇文字功能 -->
+                    <!-- 鍵盤: 開啟時移焦至本體內第一個可Tab元素(無則本體), Tab於本體內循環, Esc依可關閉條件關閉, 關閉時交回開啟者 -->
                     <div
                         ref="divPanel"
+                        class="WDialogPanel"
+                        role="dialog"
+                        aria-modal="true"
+                        :aria-label="title||null"
                         :style="`
                             transition:all 100ms ease-out;
                             ${panelStyleShow}
@@ -208,6 +213,7 @@
 
                                                 <template v-if="hasCloseBtn">
                                                     <WButtonCircle
+                                                        ref="btnClose"
                                                         style="padding-left:5px;"
                                                         :icon="mdiClose"
                                                         :shadow="false"
@@ -237,6 +243,7 @@
                             <!-- 內容區, 因content給予background會遮蔽toolbar的陰影, 故改由視窗本體提供content的background, 此處background不使用 -->
                             <div
                                 ref="divContent"
+                                class="WDialogContent"
                                 :style="`
                                     color:${useContentTextColor};
                                     ${useContentHeight}
@@ -301,6 +308,8 @@ import convertColor from '../js/convertColor.mjs'
 import domResize from '../js/domResize.mjs'
 import domZIndex from '../js/domZIndex.mjs'
 import createTransitionState from '../js/createTransitionState.mjs'
+import { createDialogKeyboardFocus } from '../js/popupKeyboardFocus.mjs'
+import { acquireEsc, releaseEsc } from '../js/buildPopper.mjs'
 import WButtonCircle from './WButtonCircle.vue'
 import WIcon from './WIcon.vue'
 
@@ -528,8 +537,28 @@ export default {
             getTargets: () => [get(vo, '$refs.divOverlay'), get(vo, '$refs.divPanel')],
             setState: (state) => {
                 vo.state = state
+                //開啟過場結束, 版面已定, 覆核自動聚焦之元素是否仍可見
+                if (state === 'opened') {
+                    vo.kbd.settle()
+                }
             },
         }))
+
+        //kbd, 焦點處理; 凍結以避免被轉為響應式
+        vo.kbd = Object.freeze(createDialogKeyboardFocus({
+            getShield: () => get(vo, '$refs.divShield'),
+            getPanel: () => get(vo, '$refs.divPanel'),
+            getContent: () => get(vo, '$refs.divContent'),
+            getZ: () => vo.useDialogZIndex,
+        }))
+
+        //escItem, Esc鍵登錄項(與提示窗、彈窗共用)
+        vo.escItem = Object.freeze({
+            isShown: (mode) => mode === 'dialog' && vo.kbd.isVisible(),
+            isTop: () => true,
+            getZ: () => vo.useDialogZIndex,
+            escHide: (mode, e) => vo.evEscape(e),
+        })
 
     },
     mounted: function() {
@@ -552,8 +581,20 @@ export default {
         //destroy
         vo.ts.destroy()
 
+        //顯示中被銷毀者仍須解除監聽並交回焦點
+        vo.closeKeyboard()
+
     },
     watch: {
+
+        showTrans: function(showTrans) {
+            if (showTrans) {
+                this.openKeyboard()
+            }
+            else {
+                this.closeKeyboard()
+            }
+        },
 
         changeSize: function() {
             //console.log('watch changeSize')
@@ -737,6 +778,42 @@ export default {
 
     },
     methods: {
+
+        openKeyboard: function() {
+            let vo = this
+            releaseEsc(vo.escItem) //避免重複登錄
+            acquireEsc(vo.escItem)
+            vo.kbd.open()
+        },
+
+        closeKeyboard: function() {
+            let vo = this
+            releaseEsc(vo.escItem)
+            vo.kbd.close()
+        },
+
+        //evEscape, 依既有可關閉條件: 有內建關閉鈕者同按下關閉鈕(含closeWithInterceptor); 無關閉鈕之非強制模式同點擊外部; 其餘不動作
+        evEscape: function(e) {
+            let vo = this
+
+            //check, 按住不放之重複事件不處理
+            if (e.repeat) {
+                return
+            }
+
+            //check, 圖片瀏覽器(viewerjs)顯示中由其處理
+            if ((e.target && e.target.closest && e.target.closest('.viewer-container')) || document.querySelector('.viewer-container.viewer-fixed:not(.viewer-hide)')) {
+                return
+            }
+
+            if (vo.$refs.btnClose) {
+                vo.clickClose(false)
+            }
+            else if (!vo.useIsModal) {
+                vo.closeNonModal()
+            }
+
+        },
 
         resizePanel: function(msg) {
             // console.log('methods resizePanel', msg)
@@ -1006,21 +1083,27 @@ export default {
                 }
                 else {
                     //非強制模式, 直接隱藏
-
-                    //$nextTick
-                    vo.$nextTick(() => {
-
-                        //hide
-                        vo.showTrans = false //一定要放在nextTick內, 避免emit出去會先觸發change
-
-                        //emit
-                        vo.$emit('update:show', vo.showTrans)
-
-                    })
-
+                    vo.closeNonModal()
                 }
 
             }
+
+        },
+
+        //closeNonModal, 非強制模式之直接隱藏(點擊外部或無關閉鈕時按Esc)
+        closeNonModal: function() {
+            let vo = this
+
+            //$nextTick
+            vo.$nextTick(() => {
+
+                //hide
+                vo.showTrans = false //一定要放在nextTick內, 避免emit出去會先觸發change
+
+                //emit
+                vo.$emit('update:show', vo.showTrans)
+
+            })
 
         },
 
@@ -1127,5 +1210,14 @@ export default {
 </script>
 
 <style scoped>
+/* 焦點移至彈窗本體或內容區時, 僅鍵盤焦點顯示套件焦點色輪廓(內縮) */
+.WDialogPanel, .WDialogContent {
+    outline: 2px none #1e88e5;
+    outline-offset: -2px;
+}
+.WDialogPanel:focus-visible, .WDialogContent:focus-visible {
+    outline: 2px solid #1e88e5;
+    outline-offset: -2px;
+}
 </style>
 

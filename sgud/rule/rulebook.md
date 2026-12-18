@@ -168,11 +168,12 @@
 | 改動範圍 | 須跑之測試檔 |
 |---|---|
 | `src/js/createTransitionState.mjs` | `unit-createTransitionState`、`e2e-transitionState` |
-| `src/js/buildPopper.mjs`、`WTooltip.vue`、`WPopup.vue` | `unit-buildPopper`、`unit-buildPopperTrigger`、`e2e-transitionState`、`e2e-hover`(WButtonCircle 提示框)、`e2e-tooltipTouch`、`e2e-tooltipKeyboard`(第十一節;觸發層之 `triggerTabindex`、事件綁定、Esc、觸控、外框) |
-| `src/js/popupKeyboardFocus.mjs`、`WPopup.vue`(鍵盤開啟之焦點) | `unit-popupKeyboardFocus`、`e2e-popupKeyboardFocus`、`e2e-tooltipKeyboard`(第十二節) |
+| `src/js/buildPopper.mjs`、`WTooltip.vue`、`WPopup.vue` | `unit-buildPopper`、`unit-buildPopperTrigger`、`e2e-transitionState`、`e2e-hover`(WButtonCircle 提示框)、`e2e-tooltipTouch`、`e2e-tooltipKeyboard`(第十一節;觸發層之 `triggerTabindex`、事件綁定、Esc、觸控、外框)、`e2e-dialogKeyboard`(`Esc` 註冊表與 WDialog 共用) |
+| `src/js/popupKeyboardFocus.mjs`、`WPopup.vue`(鍵盤開啟之焦點) | `unit-popupKeyboardFocus`、`e2e-popupKeyboardFocus`、`e2e-dialogKeyboard`(對話框焦點處理同檔)、`e2e-tooltipKeyboard`(第十二節) |
+| `src/js/evKeydownActivate.mjs`、`WCheckbox.vue`、`WImageCascading.vue`、`WImageViewer.vue`、`WButtonCircle.vue`、`WShellEllipse.vue`、`WTreeIconCheckbox.vue`、`WTreeIconToggle.vue`、`WTextSuggestCore.vue`(啟動鍵與焦點輪廓) | `unit-evKeydownActivate`、`e2e-keyboardActivation`、`e2e-buttonChipKeyboard`(共用啟動鍵模組;第十二節) |
 | `WButtonChip.vue`(停駐點、啟動鍵、焦點輪廓、拖曳) | `e2e-buttonChipKeyboard`、`e2e-tooltipKeyboard`、`e2e-transitionState`(WGroupTags 以 WButtonChip 組成;第十二節) |
 | 以 WTooltip、WPopup 為底之元件的 `triggerTabindex` 傳入(`WButtonCircle.vue`、`WButtonChip.vue`、`WTextSuggestCore.vue`)與 `WShellEllipse.vue` 之停駐點 | `e2e-tooltipKeyboard`(各組件 Tab 停駐點表與真 Tab 序)、`e2e-hover`、`e2e-tooltipTouch`(WButtonCircle 觸控) |
-| `WDialog.vue` | `e2e-transitionState`、`e2e-hover`(WDialog 標題列儲存鈕) |
+| `WDialog.vue` | `e2e-transitionState`、`e2e-hover`(WDialog 標題列儲存鈕)、`e2e-dialogKeyboard`(第十二節) |
 | `WListExpandItem.vue`、`WGroupTags.vue`、`WGroupDragdrop.vue` | `e2e-transitionState` |
 | 偵測類指令(`domResize`、`domMutation`、`domStable`、`domVisible`、`createDetectDirective`) | `e2e-domDirectives`、`e2e-hiddenMeasure`、相關 `unit-*` |
 | `test/tools/e2e-setup.mjs`(共用層) | 所有 `e2e-*` 與 `unit-createTransitionState`、`unit-buildPopper`、`unit-buildPopperTrigger`、`unit-popupKeyboardFocus`、`unit-workerFuncs`、`unit-timedayWeekday`、`unit-launchWiring`(啟動點改動時) |
@@ -531,8 +532,8 @@
 | 元件 | 觸發內容本身可聚焦? | 傳入 | 理由 | 停駐點(改前 → 改後) |
 |---|---|---|---|---|
 | WButtonCircle | 是(內層 `div[tabindex=0]`,`keyup.enter`) | `null` | 內層已是停點,觸發層再佔一個即雙停點 | 2 → 1 |
-| WButtonChip | 是(內層可點層 `tabindex=0`,關閉鈕同) | `null` | 同上;框層原有之 `tabindex=1` 已於第十二節移除 | 3 → 2(cv347);無關閉鈕者現為 1,有關閉鈕者 2(cv1353) |
-| WShellEllipse | 否(兩個圖示) | 預設 `0` | 有提示文字之圖示:觸發層為其單一停點,圖示外層 wrapper 不帶 `tabindex`(其 `keyup.enter` 仍留,事件自觸發層冒泡)。無提示文字之圖示:其提示窗 `editable` 為 false,依 R-TRG-EDITABLE 觸發層不佔停點,改由 wrapper 帶 `tabindex="0"` 為單一停點(`:tabindex="hasLeftIconTooltop?null:0"`、右同),否則可點之圖示將無法由鍵盤到達(wrapper 之 `@click`、`@keyup.enter` 觸發 `click-left`/`click-right`) | 4 → 2(兩圖示各 1;有無提示文字皆各 1) |
+| WButtonChip | 是(內層可點層 `tabindex=0`,關閉鈕同) | `null` | 同上;框層原有之 `tabindex=1` 已於第十二節移除 | 3 → 2(cv347);無關閉鈕者現為 1,有關閉鈕者 2(cv1353);`editable` 為 false 時可點層不佔停點(cv1361) |
+| WShellEllipse | 否(兩個圖示) | 傳 `editable?0:null`(cv1361) | 有提示文字之圖示:觸發層為其單一停點,圖示外層 wrapper 不帶 `tabindex`(其 `keyup.enter`、`keydown` 仍留,事件自觸發層冒泡)。無提示文字之圖示:其提示窗 `editable` 為 false,依 R-TRG-EDITABLE 觸發層不佔停點,改由 wrapper 帶 `tabindex="0"` 為單一停點,否則可點之圖示將無法由鍵盤到達。`WShellEllipse` 之 `editable` 為 false 時兩種圖示皆不佔停點(wrapper `:tabindex="(hasXIconTooltop\|\|!editable)?null:0"`、觸發層 `triggerTabindex` 傳 `null`),提示文字仍可由滑鼠移入顯示 | 4 → 2(兩圖示各 1;有無提示文字皆各 1);`editable` 為 false 時 0 |
 | WTextSuggestCore | select 模式否、suggest 模式是(輸入框) | select `0`、suggest `null` | select 模式觸發內容為唯讀顯示,需觸發層為停點;suggest 模式輸入框即停點 | WTextSelect 1 → 1;WTextSuggest 2 → 1 |
 | WProgressCircle、WColorSelect、WPopupEditText、WTimedayCore、WSegmentsVertical | 否 | 預設 `0` | 觸發內容不可聚焦,觸發層為唯一停點,鍵盤使用者可開啟彈窗(WSegmentsVertical 鍵盤只開啟彈窗,不執行其內層之 `@click`,見 11.4);WProgressCircle 無提示文字時 `editable` 為 false,依 R-TRG-EDITABLE 不佔停點(其本身無可操作內容);WColorSelect 傳入之 `editable` 為 false 時同 | 不變 |
 | WTree | 否 | 預設 `0` | 傳 `null` 只會移除鍵盤路徑;其內另有可聚焦元素為既有狀況,不在本輪範圍 | 不變 |
@@ -545,9 +546,9 @@
 |---|---|
 | **R-TRG-TABINDEX** | 觸發層 `tabindex` 由 `triggerTabindex`(Number)決定:預設 `0`(與改前相同);`null` 不輸出該屬性;整數照用(含 `-1`、正整數);其餘(非整數、`NaN`、字串、`undefined`)視為 `0`。`WPopup` 同名宣告並以 `$props` 轉傳。不得移除預設 `0`(使用者已裁示保留)。內部元件之傳入以 11.1 表為準,新增元件或改動元件時逐一判定。`editable` 為 false 時一律不輸出該屬性(優先於 `triggerTabindex`,見 R-TRG-EDITABLE)。 |
 | **R-TRG-EDITABLE** | `editable` 為 false 時觸發層不佔 Tab 停點、不留顯示(第 2 輪,2026-12-18;`WPopup` 轉傳 `editable`,同):①`WTooltip.vue` 之 `useTriggerTabindex` 於 `!vo.editable` 時回 `null`(不輸出 `tabindex`),優先於 `triggerTabindex`(含 `-1` 與正整數);轉 true 時依 R-TRG-TABINDEX 恢復,**不自動顯示**。②`WTooltip.vue` 之 watch `editable` 於轉 false 時呼叫 `ev.evEditableOff('editable')`:`updateValue`、`triggerEvent`、`evHide` 於不可編輯時皆直接跳出,顯示中者不會自行收回,故由 `evEditableOff` 直接把顯示狀態改回 false、經 `displayPopper` 隱藏(發出 `hide`),並於 `$nextTick` 發出 `input(false)`(`vo.$emit` 與 `ev.emit` 雙發;非 isolated 之外部值才能同步,否則外部值停在 true、日後不變而無法再顯示);同時清除觸控長按之計時與文字選取暫停、鍵盤焦點狀態(`focusVisible`;`escDismissed` 於游標不在觸發層時一併清除,游標仍在則保留,同 `focusout` 之收尾)——焦點留在已被移除 `tabindex` 之觸發層時,`focusout` 於其後一幀才送出(Chromium headless shell 以探針實測:`blur`、`focusout` 於移除後下一幀各送一次;他引擎未驗),不依賴它:送出前(或不送出之引擎)殘留之 `focusVisible` 會使游標離開不隱藏,殘留之 `escDismissed` 使其後聚焦不顯示。③焦點之去向由瀏覽器決定,不移動焦點。④`ev.evEditableOff` 為追加之方法,下游以自有 `vo` 呼叫者不受影響(R-TRG-COMPAT)。內部元件以 `:editable="hasTooltop"` 控制提示文字有無者(WButtonCircle、WButtonChip、WShellEllipse、WProgressCircle),無提示文字即不佔停點;WShellEllipse 之圖示可點,故無提示文字之圖示改由其 wrapper 帶 `tabindex="0"`(見 11.1 表)。 |
-| **R-TRG-KEY** | 彈窗模式:觸發層 `keydown` 之 `Enter`、空白鍵(`' '`、`'Spacebar'`)僅在 `event.target` 為觸發層本身(`funGetDivTrigger()`)時 `evShow('popup','keydown')` 開啟;空白鍵 `preventDefault`(避免捲動頁面),`Enter` 不 `preventDefault`;帶 `alt`、`ctrl`、`meta` 修飾鍵或輸入法組字中(`isComposing`)不處理。觸發層內之按鈕等照舊由其 `click` 冒泡開啟,不得重複開啟(`target` 非觸發層即不處理)。提示窗模式不處理 `keydown`。 |
+| **R-TRG-KEY** | 彈窗模式:觸發層 `keydown` 之 `Enter`、空白鍵(`' '`、`'Spacebar'`)僅在 `event.target` 為觸發層本身(`funGetDivTrigger()`)時 `evShow('popup','keydown')` 開啟;空白鍵 `preventDefault`(避免捲動頁面),`Enter` 不 `preventDefault`;帶 `alt`、`ctrl`、`meta` 修飾鍵或輸入法組字中(`isComposing`)不處理;按住之重複事件(`repeat`)仍 `preventDefault` 但不再開啟(cv1361:清單項目按住選取後焦點交回觸發層,重複事件會再次開啟)。觸發層內之按鈕等照舊由其 `click` 冒泡開啟,不得重複開啟(`target` 非觸發層即不處理)。提示窗模式不處理 `keydown`。 |
 | **R-TRG-FOCUS** | 提示窗模式:`focusin` 時僅在 `e.target.matches(':focus-visible')`(鍵盤操作;不支援之瀏覽器視為否)為真才顯示(記 `focusVisible`);滑鼠點擊取得焦點不顯示。`focusout` 時 `relatedTarget` 在觸發層內(焦點於觸發層內移動)不處理;否則清 `focusVisible`,游標仍在觸發層(`hover`)時維持顯示,否則隱藏。鍵盤焦點所致之顯示,不因捲動(`windowScroll`)或指標離開而隱藏。 |
-| **R-TRG-ESC** | `Esc` 由 `buildPopper` 之模組層單一 `window` `keydown`(冒泡階段)監聽處理,實例以引用計數登錄(首個實例掛上、最後一個銷毀時移除):①`key` 非 `'Escape'`、`'Esc'`,或 `defaultPrevented`,或 `isComposing` 即不處理;②有已顯示之提示窗者,**只關閉全部已顯示之提示窗**後返回;③否則只關閉「最上層」之彈窗(`checkTriggerEff()`,即遞層取消機制判定之最上層);焦點位於該彈窗內容區內時,**先把焦點交回觸發層**(觸發層本身不可聚焦者交給其內第一個可聚焦元素)再關閉。不 `preventDefault`、不 `stopPropagation`。Esc 關閉提示窗後,游標或焦點仍在觸發層上時不再自動重新顯示(`escDismissed`),游標與焦點皆離開後解除。 |
+| **R-TRG-ESC** | `Esc` 由 `buildPopper` 之模組層單一 `window` `keydown`(冒泡階段)監聽處理,實例以引用計數登錄(首個實例掛上、最後一個銷毀時移除):①`key` 非 `'Escape'`、`'Esc'`,或 `defaultPrevented`,或 `isComposing` 即不處理;②有已顯示之提示窗者,**只關閉全部已顯示之提示窗**後返回;③否則只關閉「最上層」之彈窗(`checkTriggerEff()`,即遞層取消機制判定之最上層);焦點位於該彈窗內容區內時,**先把焦點交回觸發層**(觸發層本身不可聚焦者交給其內第一個可聚焦元素)再關閉。有顯示中之 WDialog 時,②之後改為彈窗與 WDialog 依 z-index 只處理最上層一個(R-KB-DIALOG-ESC)。不 `preventDefault`、不 `stopPropagation`。Esc 關閉提示窗後,游標或焦點仍在觸發層上時不再自動重新顯示(`escDismissed`),游標與焦點皆離開後解除。 |
 | **R-TRG-OUTLINE** | 觸發層 `class="WTooltipTrigger"` 之 scoped CSS:`outline: none`;`:focus-visible` 時 `outline: 2px solid #1e88e5; outline-offset: 1px`(本套件焦點色,實量 `rgb(30, 136, 229)`)。滑鼠點擊取得焦點不出現外框,鍵盤聚焦出現。不再以內聯樣式設 `outline`(內聯會壓過 `:focus-visible`)。`outline: none` 於 Chromium 下不可觀察(其使用者代理樣式只對 `:focus-visible` 畫環),保留為不支援 `:focus-visible` 之舊瀏覽器(其使用者代理樣式對 `:focus` 畫環)之後備。 |
 | **R-TRG-TOUCH** | 觸控以**逐次指標事件之 `pointerType`** 判斷,不以 `matchMedia`:模組層以引用計數於 `window` 捕獲階段(passive)監聽 `pointerdown`、`pointermove`、`pointerover`、`wheel` 記「最後一次指標類型」(`mouse`、`pen`、`touch`;`wheel` 無 `pointerType`,僅由滾輪或觸控板產生〔觸控螢幕之捲動不產生〕,一律記為 `mouse`,供混合裝置於觸控後改用滾輪捲動時回復滑鼠判斷;最後一個實例銷毀時回 `mouse`)。觸發層 `pointerenter`/`pointerleave` 與 `mouseenter`/`mouseleave` 皆綁 `evEnter`/`evLeave`:有 `pointerType` 者以之為準(`pen` 視同 `mouse`),無者(觸控後瀏覽器補發之滑鼠相容事件)以最後一次指標類型為準;類型為 `touch` 時**不顯示也不隱藏**。`windowScroll` 於最後一次指標為 `touch` 時不依游標座標重判(座標為點擊當下之補發座標),僅隱藏已顯示之提示窗(`focusVisible` 者除外)後返回;為 `mouse`、`pen` 時維持原重判。彈窗之 click 開啟與點外面關閉不變。 |
 | **R-TRG-DEDUP** | 真滑鼠進入觸發層時,瀏覽器先送 `pointerenter` 再補送無 `pointerType` 之 `mouseenter`(離開同理),樣板兩者皆綁,故 `evEnter`/`evLeave` 須只處理一次:`_vo.hoverByPointer` 記 `hover` 最近一次是否由帶 `pointerType` 之事件設定;無 `pointerType` 之事件在「`hover` 已為目標值且由指標事件所設」時略過(`evEnter`:`hover` 為真時;`evLeave`:`hover` 為假時)。僅有相容事件者(無前導指標事件之合成滑鼠事件)與指標事件離開後單獨之相容事件照常處理。理由:非 isolated 組件之顯示狀態只在 `$nextTick` 發出 `input` 後由父層寫回,同一工作內 `vo[keyShow]` 未更新,`evShow`/`evHide` 之「已顯示不再顯示」守衛擋不住,同一次進入會發出兩次 `input(true)`。 |
@@ -589,11 +590,14 @@
 
 ## 十二、鍵盤可及性:停駐點、啟動鍵、焦點輪廓與彈窗焦點
 
-> 狀態:**生效**(2026-12-18 cv1353,Gitea #353 與排程第 1318 項①;晚於 2.5.108)。依據:WAI-ARIA APG 之 button 與 dialog 範式、WCAG 2.2 SC 2.4.3(焦點順序)與 2.4.7(焦點可見)。要求:滑鼠與觸控之點擊、關閉、拖曳排序、彈窗開啟與點外面關閉不得改變。
+> 狀態:**生效**(2026-12-18 cv1353,Gitea #353 與排程第 1318 項①;晚於 2.5.108。同日 cv1361 排程第 1361、1362 項補 12.4 全部項目、WDialog 對話框範式與自製控制項之啟動鍵共用模組;晚於 2.5.110)。依據:WAI-ARIA APG 之 button、checkbox 與 dialog 範式、WCAG 2.2 SC 2.1.1(鍵盤)、2.4.3(焦點順序)與 2.4.7(焦點可見)。要求:滑鼠與觸控之點擊、關閉、拖曳排序、彈窗開啟與點外面關閉不得改變(cv1361 明定之改變列於 `README.md` 〈Breaking changes〉)。
 
 ### 12.1 單一擁有者與站點全集
 
-- WButtonChip 之停駐點、空白鍵與焦點輪廓:`src/components/WButtonChip.vue`(可點層 `.WButtonChipBtn`、關閉鈕 `.WButtonChipClose`、方法 `evKeydownSpace`)。
+- 自製控制項之啟動鍵(空白鍵;`Enter` 由選項決定)與「未帶修飾鍵且非組字中」之判定:單一擁有者 `src/js/evKeydownActivate.mjs`(`evKeydownActivate`、`isPlainKey`)。使用者:WButtonChip、WButtonCircle、WCheckbox、WImageCascading、WImageViewer、WShellEllipse、WTextSuggestCore、WTreeIconCheckbox、WTreeIconToggle。新增自製可點控制項一律呼叫它,不另寫 `keydown` 判定。
+- 對話框之焦點處理:單一擁有者 `src/js/popupKeyboardFocus.mjs`(`createDialogKeyboardFocus`;Tab 循環 `cycleTab` 與彈窗共用),只由 `WDialog.vue` 使用(WConfirm 等以 WDialog 組成者一併生效)。
+- `Esc` 註冊表:單一擁有者 `src/js/buildPopper.mjs`(`acquireEsc`、`releaseEsc`),提示窗、彈窗(經 `buildPopper`)與 WDialog 共用。
+- WButtonChip 之停駐點、空白鍵與焦點輪廓:`src/components/WButtonChip.vue`(可點層 `.WButtonChipBtn`、關閉鈕 `.WButtonChipClose`、方法 `evKeydownSpace`、`evKeyupEnter`、`evClickLayer`)。
 - 鍵盤開啟彈窗之焦點處理:單一擁有者 `src/js/popupKeyboardFocus.mjs`(`createPopupKeyboardFocus`),只由 `WPopup.vue` 使用(事件送入:觸發層之 `keydown`、`keyup`、`click`、`pointerdown` 捕獲與彈窗之 `show`、`hide`)。以 WPopup 組成者一併生效:WColorSelect、WPopupEditText、WSegmentsVertical、WTextSuggestCore(WTextSelect、WTextSuggest、WTimeminuteCore)、WTimedayCore(WTimeday 與 WTimeminute 系列)、WTree。
 - 盤點指令(2026-12-18 實跑;新增停駐點或啟動鍵前先跑,命中 0 或遠多於所列者是指令寫錯):
 
@@ -601,9 +605,12 @@
 |---|---|---|
 | 正整數 tabindex(R-KB-ORDER) | `git grep -nE "tabindex=\"[1-9]" -- src` | 0 筆 |
 | 帶 `tabindex` 之元件 | `git grep -liE "tabindex" -- "src/components/W*.vue"` | 12 檔(WButtonChip、WButtonCircle、WCheckbox、WDialog、WImageCascading、WImageViewer、WPopup、WShellEllipse、WTextSuggestCore、WTooltip、WTreeIconCheckbox、WTreeIconToggle;WPopup 只有 `triggerTabindex` 轉傳與註解) |
-| 鍵盤事件綁定 | `git grep -nE "@(keydown\|keyup)" -- "src/components/W*.vue"` | 18 筆、13 檔(含無 `tabindex` 之 WIcon、WTextCore、WTextareaCore) |
-| 焦點輪廓 | `git grep -cE "focus-visible" -- "src/components/W*.vue"` | WButtonChip 3、WPopup 1、WTooltip 3 |
-| 彈窗焦點處理之使用點 | `git grep -n "createPopupKeyboardFocus" -- src` | 4 筆(定義與匯出於 `src/js/popupKeyboardFocus.mjs` 2、WPopup 之匯入與呼叫 2) |
+| 鍵盤事件綁定 | `git grep -nE "@(keydown\|keyup)" -- "src/components/W*.vue"` | 27 筆、14 檔(含無 `tabindex` 之 WIcon、WTextCore、WTextareaCore) |
+| 焦點輪廓 | `git grep -cE "focus-visible" -- "src/components/W*.vue"` | 12 檔:WButtonChip 3、WButtonCircle 4、WCheckbox 2、WDialog 1、WImageCascading 2、WImageViewer 2、WPopup 1、WShellEllipse 2、WTextSuggestCore 2、WTooltip 3、WTreeIconCheckbox 2、WTreeIconToggle 2 |
+| 啟動鍵模組之呼叫點(R-KB-ACTIVATE) | `git grep -n "evKeydownActivate(" -- src` | 10 筆(定義 1、呼叫 9:上列使用者各 1) |
+| 彈窗焦點處理之使用點 | `git grep -n "createPopupKeyboardFocus" -- src` | 5 筆(`src/js/popupKeyboardFocus.mjs` 3:模組頂註解、定義、匯出;`WPopup.vue` 2:匯入與呼叫) |
+| 對話框焦點處理之使用點 | `git grep -n "createDialogKeyboardFocus" -- src` | 5 筆(`src/js/popupKeyboardFocus.mjs` 3:模組頂註解、定義、匯出;`WDialog.vue` 2) |
+| `Esc` 註冊點 | `git grep -nE "acquireEsc\(\|releaseEsc\(" -- src` | 5 筆(`WDialog.vue` 3、`buildPopper.mjs` 2) |
 
 ### 12.2 規則
 
@@ -615,6 +622,14 @@
 | **R-KB-POPUP-OPEN** | 只有**鍵盤開啟**者移焦:觸發層內以 `Enter`、空白鍵(`keydown` 目標非文字輸入處)或鍵盤產生之 `click`(`detail` 為 0、`isTrusted` 為真且焦點在觸發層內;程式呼叫 `click()` 者不算)啟動,而彈窗於該鍵仍按住時或放開後 1000 毫秒內顯示者。移焦延至啟動鍵放開後,使新焦點元素不收到該鍵之 `keyup`。內容於顯示事件前已自行取得焦點者(如組件掛載時 `focus({ preventScroll: true })`)仍屬鍵盤開啟,保留其焦點。移至內容第一個可由 Tab 到達之元素(依瀏覽器之 Tab 順序);內容已自行取得焦點、或使用者已移往他處者不移;於 `transitionTime + 100` 毫秒內無可聚焦元素者移至內容容器(設 `tabindex="-1"` 與 `.WPopupContentFocus` 輪廓)。滑鼠、觸控與程式(`value`)開啟者不移焦。 |
 | **R-KB-POPUP-TRAP** | 鍵盤開啟者,`Tab`、`Shift+Tab` 於內容內循環;內容無可停駐處時 `Tab` 留在容器。同組 radio(同 `name` 且同 `form`)視為一個停駐點(已勾選者,無勾選者取第一個,同瀏覽器之行為);內容含正整數 `tabindex` 者每次 `Tab` 皆由處理器依內容之順序循環(瀏覽器之順序為全頁正整數先走完,邊界攔截圈不住)。 |
 | **R-KB-POPUP-RETURN** | 鍵盤開啟者於關閉時(`Esc`、點外面、內容自行關閉、`value` 改 false)焦點交回觸發層;焦點已移往觸發層與內容以外者(如點擊外部可聚焦元素)不搶。交回目標是觸發層本身(觸發層不可聚焦時為其內第一個可聚焦元素),不是開啟時觸發層內之某個按鈕。 |
+| **R-KB-ACTIVATE** | 自製可點控制項:`Enter` 與空白鍵皆啟動。空白鍵走 `keydown`,經 `evKeydownActivate`:只處理焦點所在元素本身之事件(`anyTarget` 者除外,WShellEllipse 之提示觸發區位於圖示層內);帶 `alt`、`ctrl`、`meta` 或輸入法組字中不處理;`preventDefault`(不捲動);按住之重複事件不再啟動;停用時不啟動而仍阻止捲動(由各元件之啟動函數守衛)。`Enter` 依各元件既有寫法(`keyup.enter`;WCheckbox 改前無任何鍵盤操作,與空白鍵同走 `keydown`)。**WCheckbox 以 `Enter` 亦切換**:原生 checkbox 只以空白鍵切換,其 `Enter` 為表單送出;本元件非表單控制項、無送出語意,且套件內同性質之 WTreeIconCheckbox 以 `Enter` 切換,取一致。WImageCascading 之 `Enter` 綁於停駐之卡片(不綁於不可聚焦之 `img`)。 |
+| **R-KB-FOCUSVIS** | 焦點之視覺只在鍵盤焦點(`:focus-visible`)出現:套件焦點色輪廓 `2px solid #1e88e5`,被裁切者內縮(`outline-offset: -2px`:WTreeIconCheckbox、WTreeIconToggle、WTextSuggestCore 之項目、WDialog 本體與內容區),其餘 `1px`;基底寫 `outline: 2px none #1e88e5`(避免 `transition: all` 之閃爍),內聯樣式不得設 `outline`。以底色或圖示色表示焦點者(WButtonCircle 之 `*Focus` 屬性、WTextSuggestCore 之項目)保留其色並加輪廓,亦只在鍵盤焦點套用(依 skill 之同類一致原則:套件內 WButtonChip、WTooltip、WPopup 皆為鍵盤焦點限定;且 WDialog 滑鼠開啟即移焦,若沿用任意焦點會使儲存鈕以焦點色呈現)。本條之基底寫法及於上列元件;WTooltip 觸發層(`.WTooltipTrigger`,R-TRG-*)基底為 `outline: none`、只於 `:focus-visible` 給輪廓,呈現相同。 |
+| **R-KB-DIALOG-OPEN** | WDialog 開啟(不限滑鼠、鍵盤或程式)即移焦:本體(`.WDialogPanel`)內第一個可 Tab 元素;無可 Tab 元素於 300 毫秒內仍無者、或觸控裝置(`pointer: coarse`)上第一個為文字輸入框者移至本體(`tabindex="-1"`,鍵盤開啟者顯示焦點輪廓);第一個可 Tab 元素不在可視範圍內者移至內容捲動區(`.WDialogContent`,同樣 `tabindex="-1"` 與輪廓,方向鍵可捲動閱讀;該元素不在內容區者,如標題列超出視窗,移至本體),其後 `Tab` 移至第一個可 Tab 元素並捲入視野;內容已自行取得焦點、或程式/使用者已移往他處者不搶。移焦不捲動內容或頁面。「可視範圍」＝該元素之中心點位於屏蔽層(＝視窗可視區)內,且位於兩者之間每個裁切容器(`overflowX`／`overflowY` 非 `visible`,含本體與內容捲動容器)之矩形內;不計元素間遮蔽。彈窗可寬或高於視窗(如 `minWidth` 大於視窗寬而 `autoFullscreenWhenNarrow` 為 false),故外框用屏蔽層而非本體。移焦當下判一次,開啟過場落定(`state` 為 `opened`)時對自動聚焦且仍持焦點者覆核一次(此時內容高度上限等版面已定),不在範圍者改聚焦內容區或本體(同上);其後之尺寸或版面改變不再移焦。目的:長內容下方之按鈕不因開啟即取得焦點而被 `Enter` 啟動於視野之外(WAI-ARIA APG dialog 範式:長內容宜先聚焦內容起點)。開啟時仍按住之 `Enter`/空白鍵(重複與放開事件)不作用於彈窗內。本體帶 `role="dialog"`、`aria-modal="true"`,有 `title` 者帶 `aria-label`。無開啟者(開啟當下焦點在 `body`)且本頁尚無任何鍵盤操作者(如載入即顯示)移至本體並指定 `focusVisible: false`:瀏覽器於此時之程式移焦視為鍵盤聚焦,移至首個按鈕會於無人操作下顯示其輪廓與提示窗,且移出游標後提示窗不消失(`e2e-hover` WDialog 儲存鈕案曾因此轉紅)。 |
+| **R-KB-DIALOG-TRAP** | `Tab`、`Shift+Tab` 於最上層 WDialog 本體內循環(焦點在本體、屏蔽層或 `body` 時介入;在本體外之浮層者不介入);WDialog 間以 z-index 判最上層。 |
+| **R-KB-DIALOG-ESC** | `Esc` 依既有可關閉條件:有內建關閉鈕(`hasCloseBtn`)者同按下關閉鈕(含 `closeWithInterceptor`、`click-close`),無關閉鈕之非強制模式同點擊外部(只 `update:show`),強制模式且無關閉鈕者(含 WConfirm)不動作;按住之重複事件不處理;提示窗先於對話框(R-TRG-ESC②);彈窗與 WDialog 依 z-index 只處理最上層;圖片瀏覽器(viewerjs)顯示中或事件來自其內時不處理。 |
+| **R-KB-DIALOG-RETURN** | 關閉(任何方式,含 `v-if` 拆除)後,焦點落在 `body` 時交回開啟者(開啟當下之焦點元素);任一 `Enter` 或空白鍵仍按住者(含對話框開啟前即已按住;按鍵狀態由模組層追蹤,視窗失焦即清除)待全部放開或視窗失焦後才交回,免開啟者收到放開或重複事件而再次啟動。交回未完成前又開啟之對話框(開啟當下焦點在 `body`,如以一對話框之按鈕關閉自身並開啟另一個)承接其開啟者候選,最後關閉時回到原開啟者。開啟者位於另一對話框內者一併記其開啟者候選(逐層往上),交回時取首個仍顯示者(開啟者已移除或隱藏,如位於已關閉之另一對話框內);焦點已移往他處者不搶。交回不捲動頁面。 |
+| **R-KB-CHIPSLOT** | WButtonChip 可點層:`Enter`(`keyup`)只處理焦點在本層、未帶 `alt`/`ctrl`/`meta` 且非組字中者;`click` 之事件路徑上有控制項(`selControl`:連結、按鈕、表單控制項、`label`、`summary`、媒體控制列、帶 `tabindex`、`contenteditable`、常見 ARIA 角色)者不視為點擊 chip,提示觸發區(`.WTooltipTrigger`)除外。 |
+| **R-KB-CHIPCLOSE** | 關閉鈕之啟動條件同可點層(`clickBtn`):`editable`、非 `isProging`、非 `loadingTrans`;`editable` 為 false 時可點層不帶 `tabindex`。 |
 
 ### 12.3 規則 → 測試
 
@@ -622,24 +637,27 @@
 |---|---|
 | R-KB-ORDER、R-KB-CHIPKEY、R-KB-CHIPOUTLINE、拖曳與滑鼠不變 | `e2e-buttonChipKeyboard`(頁首起之 Tab 序、無正整數 tabindex、`Enter` 與空白鍵〔含停用、按住、修飾鍵、輸入法組字中、slot 輸入框〕、輪廓與關閉鈕白色內環、WGroupTags 之滑鼠與觸控拖曳、滑鼠與鍵盤移除)、`e2e-tooltipKeyboard`(內部組件停駐點) |
 | R-KB-POPUP-* | `e2e-popupKeyboardFocus`(真鍵盤開啟、Tab 循環、`Esc` 與點外面交回、內容自行關閉、巢狀、WTextSelect、WPopupEditText、WTextSuggest 之輸入框、輔助技術之虛擬點擊、啟動鍵未開啟後以滑鼠右鍵開啟(不產生 `click`)、滑鼠／觸控／程式不變)、`unit-popupKeyboardFocus`(判定邊界:按住與 1000 毫秒、`detail`、修飾鍵、重試上限、Tab 順序) |
+| R-KB-ACTIVATE、R-KB-FOCUSVIS | `unit-evKeydownActivate`(判定之邊界)、`e2e-keyboardActivation`(WCheckbox、WImageCascading、WImageViewer、WButtonCircle、WShellEllipse、WTreeIconCheckbox、WTreeIconToggle、WTextSelect 之清單項目;各:Tab 停駐、`Enter`/空白鍵、停用、按住、修飾鍵與組字中、輪廓僅鍵盤焦點、滑鼠行為不變)、`e2e-buttonChipKeyboard`(WButtonChip) |
+| R-KB-DIALOG-* | `e2e-dialogKeyboard`(開啟移焦、第一個可 Tab 元素不在可視範圍內〔長內容、各邊界、版面後定、只覆核開啟當次〕、按住啟動鍵、`v-if` 掛載、內容自行聚焦、無可聚焦元素、Tab 循環、遮罩與空白處點擊後 Tab、各種 `Esc`、內外層與彈窗/圖片瀏覽器之層級、交回焦點、觸控裝置、滑鼠行為不變、WConfirm) |
+| R-KB-CHIPSLOT、R-KB-CHIPCLOSE | `e2e-buttonChipKeyboard`(`loading與prog中之關閉鈕`、`slot內控制項與可點層之Enter守衛`、`editable` 為 false 之停駐點) |
 
-### 12.4 盤點所得之不一致(cv1353;未列為規則,待主控裁示,本套件未改)
+### 12.4 盤點所得之不一致(cv1353 盤點;cv1361 全部處理完畢)
 
-逐檔實測(Chromium),行號為撰寫時之值:
+「現況」為改前(2.5.110)實測(Chromium);「處置」行號為撰寫時之值:
 
-| 檔 | 現況 | 建議 |
-|---|---|---|
-| `WCheckbox.vue:4` | `tabindex="0"`,`Enter` 與空白鍵皆無反應(無任何鍵盤操作) | 補空白鍵與 `Enter` |
-| `WDialog.vue:41` | 遮罩 `tabindex="0"`,無鍵盤處理:`Esc` 不關閉、開啟後焦點留在開啟者 | 依 dialog 範式移焦、`Esc` 關閉、關閉交回 |
-| `WImageCascading.vue:25,34` | 卡片為停駐點,`keyup.enter` 綁在不可聚焦之 `img`,`Enter` 無反應;空白鍵捲動頁面;無焦點輪廓 | 事件改綁於停駐元素,補空白鍵與輪廓 |
-| `WImageViewer.vue:15` | `Enter` 可開啟;空白鍵捲動頁面;無焦點輪廓 | 補空白鍵與輪廓 |
-| `WButtonCircle.vue:26,31` | `Enter` 有效;空白鍵捲動頁面;以底色變化表示焦點(滑鼠取得焦點亦變) | 補空白鍵 |
-| `WShellEllipse.vue:26-27,72-73` | 無提示文字之圖示 `Enter` 有效、空白鍵捲動、無焦點輪廓;`editable` 為 false 仍為停駐點(`Enter` 無作用) | 補空白鍵與輪廓 |
-| `WTreeIconCheckbox.vue:6-7`、`WTreeIconToggle.vue:7-8` | `Enter` 有效、空白鍵捲動、無焦點輪廓 | 補空白鍵與輪廓 |
-| `WTextSuggestCore.vue:94-95` | 清單項目 `Enter` 有效、空白鍵捲動且未選取;以底色表示焦點 | 補空白鍵 |
-| `WButtonChip.vue` | `editable` 為 false 時可點層仍為停駐點(改前即如此) | 是否比照 `R-TRG-EDITABLE` |
-| `WButtonChip.vue`(`clickClose`) | 關閉鈕不檢 `loading`／`prog`:進行中仍可由鍵盤(`Enter` 改前即可,本輪之空白鍵同路徑)觸發 `click-close` | 比照 `clickBtn` 之檢查 |
-| `WButtonChip.vue`(可點層) | `Enter` 與 `click` 不判事件目標,`Enter` 不判修飾鍵與組字中(改前即如此,與空白鍵之守衛不一致):slot 內控制項之 `Enter`／`click` 冒泡會觸發 chip 之 `click` | 比照空白鍵之守衛 |
+| 檔 | 改前現況 | 處置 | 測試 |
+|---|---|---|---|
+| `WCheckbox.vue` | `tabindex="0"`,`Enter` 與空白鍵皆無反應 | 已處理:`WCheckbox.vue:267-268`(`Enter` 與空白鍵切換)、CSS `:316-323`(R-KB-ACTIVATE、R-KB-FOCUSVIS) | `e2e-keyboardActivation`「WCheckbox」5 案 |
+| `WDialog.vue` | 遮罩 `tabindex="0"`,無鍵盤處理:`Esc` 不關閉、開啟後焦點留在開啟者 | 已處理:`WDialog.vue:51-54`(`role`)、`:534-563`、`:582-597`、`:780-814`;`popupKeyboardFocus.mjs:73-393`(含 `isInView`;R-KB-DIALOG-*) | `e2e-dialogKeyboard` 79 案 |
+| `WImageCascading.vue` | `keyup.enter` 綁在不可聚焦之 `img`,`Enter` 無反應;空白鍵捲動頁面;無焦點輪廓 | 已處理:`WImageCascading.vue:30-31`、`:561-580`、CSS `:623-630` | `e2e-keyboardActivation`「WImageCascading」5 案 |
+| `WImageViewer.vue` | 空白鍵捲動頁面;無焦點輪廓 | 已處理:`WImageViewer.vue:20`、`:121-123`、CSS `:150-157` | 同上「WImageViewer」3 案 |
+| `WButtonCircle.vue` | 空白鍵捲動頁面;焦點色不分鍵盤或滑鼠 | 已處理:`WButtonCircle.vue:31`、`:34`、`:599-610`、CSS `:715-722` | 同上「WButtonCircle」4 案 |
+| `WShellEllipse.vue` | 空白鍵捲動、無焦點輪廓;`editable` 為 false 仍為停駐點 | 已處理:`WShellEllipse.vue:29-31`、`:43`、`:78-80`、`:95`、`:471-476`、CSS `:539-546` | 同上「WShellEllipse」4 案 |
+| `WTreeIconCheckbox.vue`、`WTreeIconToggle.vue` | 空白鍵捲動、無焦點輪廓 | 已處理:`WTreeIconCheckbox.vue:10`、`:173-175`;`WTreeIconToggle.vue:11`、`:202-204`;CSS 內縮 | 同上「WTreeIconCheckbox與WTreeIconToggle」4 案 |
+| `WTextSuggestCore.vue` | 項目空白鍵捲動且未選取;以底色表示焦點(任意焦點) | 已處理:`WTextSuggestCore.vue:98`、`:581-585`、CSS `:685-700`(底色改由 `:focus-visible` 之 CSS 套用,不受重繪影響) | 同上「WTextSuggestCore清單項目」3 案 |
+| `WButtonChip.vue` | `editable` 為 false 時可點層仍為停駐點 | 已處理:`WButtonChip.vue:32`(R-KB-CHIPCLOSE) | `e2e-buttonChipKeyboard`「Tab順序」 |
+| `WButtonChip.vue`(`clickClose`) | 關閉鈕不檢 `loading`／`prog` | 已處理:`WButtonChip.vue:1052-1057` | 同上「loading與prog中之關閉鈕」3 案 |
+| `WButtonChip.vue`(可點層) | `Enter`、`click` 不判事件目標,`Enter` 不判修飾鍵與組字中 | 已處理:`WButtonChip.vue:36`、`:38`、`:1020-1038`(R-KB-CHIPSLOT) | 同上「slot內控制項與可點層之Enter守衛」3 案 |
 
 ### 12.5 已知限制(文件化,不修)
 
@@ -650,3 +668,16 @@
 - 鍵盤開啟後於彈窗外之空白處點擊關閉,焦點交回觸發層並顯示鍵盤焦點外框。
 - 彈窗內容內之 shadow DOM 與 `iframe`:停駐點清單只取內容之一般 DOM,`Tab` 監聽不及於 `iframe` 文件;內容只有 shadow DOM 內之控制項者,焦點停在容器且 `Tab` 不離開;焦點進入 `iframe` 後可由其內之 `Tab` 離開內容。
 - 內容組件以未帶 `preventScroll` 之 `focus()` 在掛載時聚焦者,瀏覽器會先捲動頁面至尚未定位之彈窗,彈窗隨即因觸發層離開視窗而隱藏(與鍵盤焦點處理無關,改前即如此)。
+- (cv1361)WDialog 內以滑鼠開啟之彈窗,其內按 `Tab` 依瀏覽器順序離開(對話框之 `Tab` 循環只在焦點位於對話框或 `body` 時介入)。
+- (cv1361)滑鼠開啟之對話框移焦於第一個可 Tab 元素(標題列有儲存鈕者即儲存鈕;不在可視範圍者移至內容區,見 R-KB-DIALOG-OPEN),其後按 `Enter` 即作用於該鈕(dialog 範式;行為改變列於 `README.md`)。
+- (cv1361b)R-KB-DIALOG-OPEN 之「可視範圍」只在移焦當下與開啟過場落定時判定;其後才定版面之內容(如開啟完成後非同步載入使按鈕移出視野)不再移焦。以元素中心點判定,不計元素間遮蔽(固定定位之覆蓋列等)。
+- (cv1361)各元件既有之 `keyup.enter`(WButtonCircle、WShellEllipse、WTreeIcon*、WImageViewer、WTextSuggestCore)不判修飾鍵與組字中(改前即如此;空白鍵之判定則依 R-KB-ACTIVATE)。
+- (cv1361)`editable` 為 false 之 WCheckbox、WButtonCircle、WTreeIconCheckbox、WTreeIconToggle 與 WButtonChip 之關閉鈕仍為停駐點(本次任務只指定 WShellEllipse 與 WButtonChip 可點層)。
+- (cv1361)WImageCascading 卡片內之唯讀輸入框無焦點輪廓(改前即如此)。
+- (cv1361)不支援 `:focus-visible` 之舊版瀏覽器:各元件之焦點輪廓不呈現,`WButtonCircle` 之焦點色照舊於任意焦點呈現(`evFocus` 之 `matches` 拋錯時視為鍵盤焦點)。
+- (cv1361)`v-if` 對話框以 `keydown` 建立且開啟者同時被移除者,無可交回之目標,焦點留在 `body`。
+
+### 12.6 變更紀錄
+
+- 2026-12-19(cv1361):本節 R-KB-* 新增(改前基準 2.5.110)。
+- 2026-12-19(cv1361b):R-KB-DIALOG-OPEN 改:第一個可 Tab 元素不在可視範圍內者移至內容捲動區(原為移至該元素而不捲動);開啟過場落定時覆核一次。依據:`Enter` 會啟動看不見之按鈕。

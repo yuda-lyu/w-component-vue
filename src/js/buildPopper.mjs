@@ -1,5 +1,6 @@
 import get from 'lodash-es/get.js'
 import each from 'lodash-es/each.js'
+import maxBy from 'lodash-es/maxBy.js'
 import haskey from 'wsemi/src/haskey.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
 import isEle from 'wsemi/src/isEle.mjs'
@@ -47,7 +48,8 @@ let releasePointerTracker = () => {
     }
 }
 
-//Esc鍵登錄, 全部實例共用單一window keydown監聽, 先關閉全部已顯示提示窗, 無提示窗時才關閉最上層彈窗, 不阻止事件預設行為與傳遞
+//Esc鍵登錄, 全部實例(提示窗、彈窗與WDialog)共用單一window keydown監聽, 先關閉全部已顯示提示窗, 無提示窗時才關閉最上層彈窗或對話框, 不阻止事件預設行為與傳遞
+//  登錄項為{isShown(mode), isTop(), getZ(), escHide(mode, e)}, mode為'tooltip'、'popup'或'dialog'
 let escItems = []
 let windowKeydownEsc = (e) => {
 
@@ -74,6 +76,17 @@ let windowKeydownEsc = (e) => {
     let pops = escItems.filter((o) => {
         return o.isShown('popup') && o.isTop()
     })
+
+    //dialog, 有顯示中之對話框時, 彈窗與對話框共用同一z-index層級池, 只由z-index最高者處理
+    let dlgs = escItems.filter((o) => {
+        return o.isShown('dialog')
+    })
+    if (dlgs.length > 0) {
+        let top = maxBy(pops.concat(dlgs), (o) => o.getZ())
+        top.escHide(dlgs.indexOf(top) >= 0 ? 'dialog' : 'popup', e)
+        return
+    }
+
     each(pops, (o) => {
         o.escHide('popup')
     })
@@ -1044,6 +1057,9 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
             if (e.key !== 'Enter') {
                 e.preventDefault() //空白鍵預設行為為捲動頁面
             }
+            if (e.repeat) {
+                return //按住不放之重複事件不開啟, 否則於清單項目按住選取後, 焦點交回觸發區即再次開啟
+            }
             evShow('popup', 'keydown')
         }
     }
@@ -1055,6 +1071,10 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
         },
         isTop: () => {
             return checkTriggerEff()
+        },
+        getZ: () => {
+            let divContent = funGetDivContent()
+            return isEle(divContent) ? Number(divContent.style.zIndex) || 0 : 0
         },
         escHide: (mode) => {
             if (mode === 'tooltip') {
@@ -1109,4 +1129,5 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
 }
 
 
+export { acquireEsc, releaseEsc }
 export default buildPopper

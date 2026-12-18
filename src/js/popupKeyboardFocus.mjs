@@ -1,5 +1,7 @@
-//popupKeyboardFocus, 鍵盤開啟彈窗之焦點處理(供WPopup使用): 僅於觸發層內以鍵盤啟動(Enter、空白鍵, 或鍵盤觸發之click)而開啟者,
-//  開啟後焦點移入內容第一個可聚焦處(無則內容容器), Tab與Shift+Tab於內容內循環, 關閉時焦點交回觸發層; 滑鼠、觸控與程式開啟者不受影響
+//popupKeyboardFocus, 彈窗與對話框之焦點處理
+//  彈窗(WPopup, createPopupKeyboardFocus): 僅於觸發層內以鍵盤啟動(Enter、空白鍵, 或鍵盤觸發之click)而開啟者,
+//    開啟後焦點移入內容第一個可聚焦處(無則內容容器), Tab與Shift+Tab於內容內循環, 關閉時焦點交回觸發層; 滑鼠、觸控與程式開啟者不受影響
+//  對話框(WDialog, createDialogKeyboardFocus): 不限開啟方式皆移焦, 見該函數
 
 
 //selCandidate, 可能可聚焦之元素, 能否由Tab到達另以tabIndex、disabled與可見性判定
@@ -61,6 +63,336 @@ function getTabbables(root) {
 }
 
 
+function isTabKey(e) {
+    return e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.defaultPrevented
+}
+
+
+//isInView, 元素中心點是否位於box(對話框傳屏蔽層, 即視窗可視區)及其間各裁切容器(overflow非visible)之矩形內, 不計遮蔽;
+//  開啟過場中本體為縮放狀態, 故移焦當下之判定於過場落定時再覆核
+function isInView(el, box) {
+    let r = el.getBoundingClientRect()
+    let x = r.left + r.width / 2
+    let y = r.top + r.height / 2
+    let holds = (b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom
+    for (let p = el.parentElement; p && p !== box; p = p.parentElement) {
+        let s = getComputedStyle(p)
+        if ((s.overflowX !== 'visible' || s.overflowY !== 'visible') && !holds(p.getBoundingClientRect())) {
+            return false
+        }
+    }
+    return holds(box.getBoundingClientRect())
+}
+
+
+//cycleTab, Tab與Shift+Tab於box內循環(供彈窗與對話框)
+function cycleTab(e, box) {
+    let list = getTabbables(box)
+    if (list.length === 0) {
+        e.preventDefault()
+        return
+    }
+    let ae = document.activeElement
+    let i = list.findIndex((el) => el === ae || isSameGroup(el, ae))
+    let tar = null
+    if (i >= 0) {
+        //僅首末之邊界攔下, 其餘交由瀏覽器; 含正整數tabindex者瀏覽器之順序為全頁正整數先走完才回到其餘, 邊界攔截圈不住焦點, 故每次皆自行循環
+        let atEnd = e.shiftKey ? i === 0 : i === list.length - 1
+        if (atEnd || list.some((el) => el.tabIndex > 0)) {
+            tar = list[(i + (e.shiftKey ? list.length - 1 : 1)) % list.length]
+        }
+    }
+    else {
+        //焦點在box內之非停駐元素(如容器本身)或box外之body: 依文件順序取下一個或上一個, 無則繞回
+        let bit = e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING
+        let around = list.filter((el) => ae.compareDocumentPosition(el) & bit)
+        tar = e.shiftKey ? (around[around.length - 1] || list[list.length - 1]) : (around[0] || list[0])
+    }
+    if (tar) {
+        e.preventDefault()
+        tar.focus()
+    }
+}
+
+
+//dialogs, 已開啟之對話框焦點處理器, 供判斷最上層者
+let dialogs = []
+
+
+//handover, 尚未完成焦點交回之對話框{openers, cancel}; 其完成前開啟之對話框承接其開啟者候選(以一對話框之按鈕關閉自身並開啟另一對話框)
+let handover = null
+
+
+//鍵盤狀態, 自首個對話框建立時追蹤(故開啟前即按住之鍵亦可知):
+//  keyboardSeen為本頁是否已有鍵盤操作; 瀏覽器於無任何互動時之程式移焦視為鍵盤聚焦(顯示輪廓與提示窗), 故自行開啟之對話框另行處理
+//  heldKeys為目前按住之啟動鍵; 視窗失焦後收不到放開事件, 故失焦即清空
+let keyboardSeen = false
+let heldKeys = {}
+let watchingKeyboard = false
+function watchKeyboard() {
+    if (watchingKeyboard) {
+        return
+    }
+    watchingKeyboard = true
+    window.addEventListener('keydown', (e) => {
+        keyboardSeen = true
+        let k = getKeyKind(e)
+        if (k) {
+            heldKeys[k] = true
+        }
+    }, true)
+    window.addEventListener('keyup', (e) => {
+        let k = getKeyKind(e)
+        if (k) {
+            heldKeys[k] = false
+        }
+    }, true)
+    window.addEventListener('blur', () => {
+        heldKeys = {}
+    })
+}
+
+
+//getKeyKind, 啟動鍵之種類(輸入法組字中之keydown其key為Process, 另依code判定)
+function getKeyKind(e) {
+    if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') {
+        return 'enter'
+    }
+    if (e.key === ' ' || e.key === 'Spacebar' || e.code === 'Space') {
+        return 'space'
+    }
+    return ''
+}
+
+
+//isCoarsePointer, 主要指標是否為觸控(自動聚焦文字輸入框會彈出螢幕鍵盤)
+function isCoarsePointer() {
+    return !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches
+}
+
+
+/**
+ * 建立對話框之焦點處理器(供WDialog使用): 開啟時移焦至彈窗本體內第一個可Tab元素(無則彈窗本體, 觸控裝置上第一個為文字輸入框者亦移至彈窗本體;
+ * 第一個可Tab元素不在可視範圍內(長內容之下方按鈕)者改移至內容區(該元素不在內容區者移至本體), 免Enter啟動看不見之按鈕, 開啟完成時再覆核一次),
+ * Tab與Shift+Tab於彈窗內循環, 開啟時仍按住之啟動鍵不作用於彈窗內, 關閉時待啟動鍵皆放開後焦點交回開啟者; 不限開啟方式.
+ * 開啟者位於另一對話框內而隨其關閉移除者, 改交回該對話框之開啟者(逐層往上).
+ * 無開啟者且本頁尚無鍵盤操作者(如載入即顯示)移至彈窗本體且不顯示焦點指示, 免首個元素(如儲存鈕)之提示窗與輪廓於無操作下出現, 其後Tab照常
+ *
+ * @param {Object} opt 輸入設定物件
+ * @param {Function} opt.getShield 回傳屏蔽層元素(彈窗之最外層)
+ * @param {Function} opt.getPanel 回傳彈窗本體元素
+ * @param {Function} opt.getContent 回傳彈窗內容捲動區元素
+ * @param {Function} opt.getZ 回傳目前z-index
+ * @param {Number} [opt.waitTime=300] 等待內容出現可聚焦元素之時間上限(ms)
+ * @returns {Object} 回傳物件{open,settle,close,contains,getOpeners,isVisible,getZ}
+ */
+function createDialogKeyboardFocus(opt) {
+    watchKeyboard()
+    let waitTime = opt.waitTime === undefined ? 300 : opt.waitTime
+    let me = {}
+    let on = false
+    let openers = [] //開啟者候選: 開啟當下之焦點元素, 其後為其所在對話框之開啟者候選; 交回時取首個仍顯示者
+    let unprompted = false //開啟時無開啟者且本頁尚無鍵盤操作
+    let timer = null
+    let auto = null //開啟時自動聚焦之元素, 開啟完成時覆核其是否仍在可視範圍
+    let pending = {} //開啟時仍按住之啟動鍵, 其重複與放開事件不作用於彈窗內(例如開啟者以keydown開啟時, 放開Enter會觸發彈窗之儲存鈕)
+
+    let isInShield = (el) => {
+        let shield = opt.getShield()
+        return !!shield && !!el && shield.contains(el)
+    }
+
+    let block = (e) => {
+        if (isInShield(e.target)) {
+            e.preventDefault()
+            e.stopPropagation()
+        }
+    }
+
+    let onKeydownCapture = (e) => {
+        let k = getKeyKind(e)
+        if (!k) {
+            return
+        }
+        if (e.repeat) {
+            if (pending[k]) {
+                block(e)
+            }
+            return
+        }
+        pending[k] = false
+    }
+
+    let onKeyupCapture = (e) => {
+        let k = getKeyKind(e)
+        if (!k) {
+            return
+        }
+        if (pending[k]) {
+            pending[k] = false
+            block(e)
+        }
+    }
+
+    //onKeydownTab, 僅最上層對話框處理; 焦點在彈窗外之浮層(如彈窗內下拉選單)者不介入
+    let onKeydownTab = (e) => {
+        if (!isTabKey(e) || dialogs.some((o) => o !== me && o.isVisible() && o.getZ() > opt.getZ())) {
+            return
+        }
+        let panel = opt.getPanel()
+        let ae = document.activeElement
+        if (!panel || !(ae === document.body || isInShield(ae))) {
+            return
+        }
+        cycleTab(e, panel)
+    }
+
+    //focusBox, 焦點移至彈窗本體或內容區; 無開啟者且未操作鍵盤者不顯示焦點指示
+    let focusBox = (box) => {
+        box.setAttribute('tabindex', '-1')
+        box.focus(unprompted ? { preventScroll: true, focusVisible: false } : { preventScroll: true })
+    }
+
+    //restBox, 首個可Tab元素不在可視範圍時之落點: 其位於內容區者為內容區(方向鍵可捲動閱讀), 否則(如標題列超出視窗)為本體
+    let restBox = (el) => {
+        let content = opt.getContent()
+        return content && content.contains(el) ? content : opt.getPanel()
+    }
+
+    //move, 移焦至彈窗內; start為開啟當下之焦點元素
+    let move = (start) => {
+        let t0 = Date.now()
+        let step = () => {
+            timer = null
+            let panel = opt.getPanel()
+            let ae = document.activeElement
+            if (panel) {
+                //內容已自行取得焦點者不另移; 程式或使用者已移往他處者不搶
+                if (panel.contains(ae) || !(ae === start || ae === document.body || isInShield(ae))) {
+                    return
+                }
+                let tar = getTabbables(panel)[0]
+                let usable = !unprompted && tar && !(isCoarsePointer() && isTextEntry(tar))
+                if (usable && isInView(tar, opt.getShield())) {
+                    tar.focus({ preventScroll: true })
+                    auto = tar
+                    return
+                }
+                if (unprompted || tar || Date.now() - t0 >= waitTime) {
+                    focusBox(usable ? restBox(tar) : panel)
+                    return
+                }
+            }
+            timer = setTimeout(step, 20)
+        }
+        //延至下一個macrotask: 內容組件掛載時自行聚焦者屆時已執行
+        timer = setTimeout(step, 0)
+    }
+
+    //giveBack, 啟動鍵皆放開(或視窗失焦)且內容移除後焦點落至body者交回開啟者, 免開啟者收到放開或重複事件而再次啟動;
+    //  程式或使用者已移往他處者不搶; 取backs中首個仍顯示者; 完成前開啟之對話框承接backs(handover)
+    let giveBack = (backs) => {
+        let t = null
+        let h = null
+        let done = () => {
+            if (heldKeys.enter || heldKeys.space) {
+                return
+            }
+            window.removeEventListener('keyup', done, true)
+            window.removeEventListener('blur', done)
+            t = setTimeout(() => {
+                if (handover === h) {
+                    handover = null
+                }
+                let ae = document.activeElement
+                let tar = backs.find((el) => el.getClientRects().length > 0)
+                if ((!ae || ae === document.body) && tar) {
+                    tar.focus({ preventScroll: true })
+                }
+            }, 0)
+        }
+        let cancel = () => {
+            window.removeEventListener('keyup', done, true)
+            window.removeEventListener('blur', done)
+            clearTimeout(t)
+        }
+        h = { openers: backs, cancel }
+        handover = h
+        window.addEventListener('keyup', done, true)
+        window.addEventListener('blur', done)
+        done()
+    }
+
+    me.open = () => {
+        if (on) {
+            return
+        }
+        on = true
+        let ae = document.activeElement
+        let opener = ae && ae !== document.body && !isInShield(ae) ? ae : null
+        openers = []
+        if (opener) {
+            let d = dialogs.find((o) => o.contains(opener))
+            openers = [opener, ...(d ? d.getOpeners() : [])]
+        }
+        else if (handover) {
+            //正在交回中之對話框(以其按鈕關閉自身並開啟本對話框): 承接其開啟者候選
+            openers = handover.openers
+            handover.cancel()
+            handover = null
+        }
+        unprompted = openers.length === 0 && !keyboardSeen
+        auto = null
+        pending = { enter: true, space: true }
+        dialogs.push(me)
+        document.addEventListener('keydown', onKeydownCapture, true)
+        document.addEventListener('keyup', onKeyupCapture, true)
+        document.addEventListener('keydown', onKeydownTab)
+        move(ae)
+    }
+
+    //settle, 開啟過場結束時覆核: 自動聚焦之元素仍持焦點而已不在可視範圍(開啟後版面才定, 如內容高度上限套用或非同步內容)者改聚焦內容區或本體
+    me.settle = () => {
+        let tar = auto
+        auto = null
+        if (tar && document.activeElement === tar && !isInView(tar, opt.getShield())) {
+            focusBox(restBox(tar))
+        }
+    }
+
+    me.close = () => {
+        if (!on) {
+            return
+        }
+        on = false
+        clearTimeout(timer)
+        timer = null
+        dialogs.splice(dialogs.indexOf(me), 1)
+        document.removeEventListener('keydown', onKeydownCapture, true)
+        document.removeEventListener('keyup', onKeyupCapture, true)
+        document.removeEventListener('keydown', onKeydownTab)
+        let backs = openers
+        openers = []
+        if (backs.length > 0) {
+            giveBack(backs)
+        }
+    }
+
+    me.contains = (el) => isInShield(el)
+
+    me.getOpeners = () => openers
+
+    me.isVisible = () => {
+        let shield = opt.getShield()
+        return !!shield && shield.getClientRects().length > 0
+    }
+
+    me.getZ = () => opt.getZ()
+
+    return me
+}
+
+
 /**
  * 建立鍵盤開啟彈窗之焦點處理器, 由WPopup將觸發層之鍵盤、click、pointerdown事件與彈窗之show、hide事件送入
  *
@@ -100,38 +432,14 @@ function createPopupKeyboardFocus(opt) {
 
     //onTabKeydown, Tab與Shift+Tab於內容內循環
     let onTabKeydown = (e) => {
-        if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) {
+        if (!isTabKey(e)) {
             return
         }
         let box = getContent()
         if (!box) {
             return
         }
-        let list = getTabbables(box)
-        if (list.length === 0) {
-            e.preventDefault()
-            return
-        }
-        let ae = document.activeElement
-        let i = list.findIndex((el) => el === ae || isSameGroup(el, ae))
-        let tar = null
-        if (i >= 0) {
-            //僅首末之邊界攔下, 其餘交由瀏覽器; 含正整數tabindex者瀏覽器之順序為全頁正整數先走完才回到其餘, 邊界攔截圈不住焦點, 故每次皆自行循環
-            let atEnd = e.shiftKey ? i === 0 : i === list.length - 1
-            if (atEnd || list.some((el) => el.tabIndex > 0)) {
-                tar = list[(i + (e.shiftKey ? list.length - 1 : 1)) % list.length]
-            }
-        }
-        else {
-            //焦點在內容內之非停駐元素(如容器本身): 依文件順序取下一個或上一個, 無則繞回
-            let bit = e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING
-            let around = list.filter((el) => ae.compareDocumentPosition(el) & bit)
-            tar = e.shiftKey ? (around[around.length - 1] || list[list.length - 1]) : (around[0] || list[0])
-        }
-        if (tar) {
-            e.preventDefault()
-            tar.focus()
-        }
+        cycleTab(e, box)
     }
 
     //move, 移焦至內容第一個可聚焦處, 內容於時限內仍無可聚焦元素者移至內容容器
@@ -291,5 +599,5 @@ function createPopupKeyboardFocus(opt) {
 }
 
 
-export { getTabbables, isTextEntry }
+export { getTabbables, isTextEntry, createDialogKeyboardFocus }
 export default createPopupKeyboardFocus

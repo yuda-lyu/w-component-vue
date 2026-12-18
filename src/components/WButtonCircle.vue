@@ -21,14 +21,17 @@
             <template v-slot:trigger>
 
                 <!-- 使用overflow:hidden預先測試, 因ripple會自行添加, 先行測試添加後狀態 -->
+                <!-- 鍵盤: Enter(keyup)與空白鍵(keydown)皆可點擊; 焦點之底色、圖示色、框色與輪廓僅鍵盤焦點(:focus-visible)顯示, 故不可於style設outline -->
                 <div
-                    :style="`position:relative; transition:all 0.3s; ${usePadding} ${useBorderRadius} border:${borderWidth}px solid ${useBorderColor}; background:${useBackgroundColor}; ${editable&&cursorPointer?'cursor:pointer;':''} ${useShadow}; outline:none; user-select:none; overflow:hidden;`"
+                    class="WButtonCircleBtn"
+                    :style="`position:relative; transition:all 0.3s; ${usePadding} ${useBorderRadius} border:${borderWidth}px solid ${useBorderColor}; background:${useBackgroundColor}; ${editable&&cursorPointer?'cursor:pointer;':''} ${useShadow}; user-select:none; overflow:hidden;`"
                     tabindex="0"
                     @mouseenter="hoverTrans=true;$emit('mouseenter',$event)"
                     @mouseleave="hoverTrans=false;$emit('mouseleave',$event)"
-                    @focus="focusTrans=true"
+                    @focus="evFocus($event)"
                     @blur="focusTrans=false"
                     @keyup.enter="clickBtn($event)"
+                    @keydown="evKeydown($event)"
                     @click="ripple($event);clickBtn($event)"
                 >
 
@@ -91,6 +94,7 @@ import domRipple from 'wsemi/src/domRipple.mjs'
 import oc from 'wsemi/src/color.mjs'
 import convertColor from '../js/convertColor.mjs'
 import parseSpace from '../js/parseSpace.mjs'
+import evKeydownActivate from '../js/evKeydownActivate.mjs'
 import WIcon from './WIcon.vue'
 import WIconLoading from './WIconLoading.vue'
 import WTooltip from './WTooltip.vue'
@@ -102,18 +106,18 @@ import WTooltip from './WTooltip.vue'
  * @vue-prop {Number} [iconSize=22] 輸入圖標大小，單位為px，預設22
  * @vue-prop {String} [iconColor='grey darken-1'] 輸入按鈕圖標顏色字串，預設'grey darken-1'
  * @vue-prop {String} [iconColorHover='grey darken-2'] 輸入滑鼠移入時按鈕圖標顏色字串，預設'grey darken-2'
- * @vue-prop {String} [iconColorFocus='grey darken-3'] 輸入取得焦點時按鈕圖標顏色字串，預設'grey darken-3'
+ * @vue-prop {String} [iconColorFocus='grey darken-3'] 輸入鍵盤聚焦時按鈕圖標顏色字串，預設'grey darken-3'
  * @vue-prop {String} [iconColorActive='grey darken-3'] 輸入主動模式時按鈕圖標顏色字串，預設'grey darken-3'
  * @vue-prop {Number|String} [borderRadius='50%'] 輸入框圓角度數字或字串，若給予數字時單位為px，預設'50%'
  * @vue-prop {Object} [borderRadiusStyle={left:true,right:true}] 輸入框圓角設定物件，可用鍵值為left、right、top、bottom、top-left、bottom-left、top-right、bottom-right，left代表設定top-left與bottom-left，right代表設定top-right與bottom-right，top代表設定top-left與top-right，bottom代表設定bottom-left與bottom-right，若有重複設定時後面鍵值會覆蓋前面，各鍵值為布林值，預設{left:true,right:true}
  * @vue-prop {Number} [borderWidth=0] 輸入框線寬度數字，單位為px，預設0
  * @vue-prop {String} [borderColor='transparent'] 輸入按鈕框線顏色字串，預設'transparent'
  * @vue-prop {String} [borderColorHover='transparent'] 輸入滑鼠移入時按鈕框線顏色字串，預設'transparent'
- * @vue-prop {String} [borderColorFocus='transparent'] 輸入取得焦點時按鈕框線顏色字串，預設'transparent'
+ * @vue-prop {String} [borderColorFocus='transparent'] 輸入鍵盤聚焦時按鈕框線顏色字串，預設'transparent'
  * @vue-prop {String} [borderColorActive='transparent'] 輸入主動模式時按鈕框線顏色字串，預設'transparent'
  * @vue-prop {String} [backgroundColor='rgb(241,241,241)'] 輸入按鈕背景顏色字串，預設'rgb(241,241,241)'
  * @vue-prop {String} [backgroundColorHover='rgb(236,236,236)'] 輸入滑鼠移入時按鈕背景顏色字串，預設'rgb(236,236,236)'
- * @vue-prop {String} [backgroundColorFocus='rgb(230,230,230)'] 輸入取得焦點時按鈕背景顏色字串，預設'rgb(230,230,230)'
+ * @vue-prop {String} [backgroundColorFocus='rgb(230,230,230)'] 輸入鍵盤聚焦時按鈕背景顏色字串，預設'rgb(230,230,230)'
  * @vue-prop {String} [backgroundColorActive='rgb(230,230,230)'] 輸入主動模式時按鈕背景顏色字串，預設'rgb(230,230,230)'
  * @vue-prop {Number} [tooltipBorderRadius=4] 輸入提示文字框圓角度數字，單位為px，預設4
  * @vue-prop {Object} [tooltipPaddingStyle={v:5,h:8}] 輸入提示文字內寬距離設定物件，可用鍵值為v、h、left、right、top、bottom，v代表同時設定top與bottom，h代表設定left與right，若有重複設定時後面鍵值會覆蓋前面，各鍵值為寬度數字，單位為px，預設{v:5,h:8}
@@ -591,6 +595,20 @@ export default {
     },
     methods: {
 
+        //evFocus, 僅鍵盤焦點(:focus-visible)時以焦點色呈現, 滑鼠與觸控點擊取得焦點者不呈現; 不支援:focus-visible之瀏覽器照舊呈現
+        evFocus: function(e) {
+            let b = true
+            try {
+                b = e.target.matches(':focus-visible')
+            }
+            catch (err) {}
+            this.focusTrans = b
+        },
+
+        evKeydown: function(e) {
+            evKeydownActivate(e, this.clickBtn)
+        },
+
         ripple: function(e) {
             // console.log('methods ripple', e)
 
@@ -693,4 +711,13 @@ export default {
 </script>
 
 <style scoped>
+/* 焦點輪廓: 預設不顯示, 僅鍵盤焦點時以套件焦點色(blue darken-1)顯示, 同WTooltip之觸發層 */
+.WButtonCircleBtn {
+    outline: 2px none #1e88e5;
+    outline-offset: 1px;
+}
+.WButtonCircleBtn:focus-visible {
+    outline: 2px solid #1e88e5;
+    outline-offset: 1px;
+}
 </style>

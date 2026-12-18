@@ -9,12 +9,15 @@
         >
 
             <!-- 為了使用fade-in故opacity給0 -->
+            <!-- 鍵盤: Enter(keyup)與空白鍵(keydown)開啟; 焦點輪廓僅鍵盤焦點(:focus-visible)顯示 -->
             <div
                 ref="wiv"
-                style="display:inline-block; opacity:0; user-select:none; cursor:pointer; outline:none;"
+                class="WImageViewerItem"
+                style="display:inline-block; opacity:0; user-select:none; cursor:pointer;"
                 tabindex="0"
                 :key="k"
                 @keyup.enter="showImg"
+                @keydown="evKeydown"
                 @click="showImg"
                 v-for="(image,k) in images"
             >
@@ -35,6 +38,7 @@ import get from 'lodash-es/get.js'
 import merge from 'lodash-es/merge.js'
 import domShowImages from 'wsemi/src/domShowImages.mjs'
 import domFadeIn from 'wsemi/src/domFadeIn.mjs'
+import evKeydownActivate from '../js/evKeydownActivate.mjs'
 import WIconLoading from './WIconLoading.vue'
 
 
@@ -114,6 +118,10 @@ export default {
     },
     methods: {
 
+        evKeydown: function(e) {
+            evKeydownActivate(e, this.showImg)
+        },
+
         showImg: function(e) {
             //console.log('methods showImg', e)
 
@@ -138,4 +146,13 @@ export default {
 </script>
 
 <style scoped>
+/* 焦點輪廓: 預設不顯示, 僅鍵盤焦點時以套件焦點色(blue darken-1)顯示, 同WTooltip之觸發層 */
+.WImageViewerItem {
+    outline: 2px none #1e88e5;
+    outline-offset: 1px;
+}
+.WImageViewerItem:focus-visible {
+    outline: 2px solid #1e88e5;
+    outline-offset: 1px;
+}
 </style>

@@ -24,17 +24,18 @@
                 <template v-slot:trigger>
 
                     <!-- 使用overflow:hidden預先測試, 因ripple會自行添加, 先行測試添加後狀態 -->
-                    <!-- 可點層: 鍵盤Enter(keyup)與空白鍵(keydown)皆可點擊; 焦點輪廓僅鍵盤焦點(:focus-visible)顯示, 故不可於style設outline -->
+                    <!-- 可點層: 鍵盤Enter(keyup)與空白鍵(keydown)皆可點擊, 僅受理焦點在本層之按鍵; slot內控制項之click不視為點擊chip; editable為false時不佔停駐點 -->
+                    <!-- 焦點輪廓僅鍵盤焦點(:focus-visible)顯示, 故不可於style設outline -->
                     <div
                         class="WButtonChipBtn"
                         :style="`transition:all 0.3s; ${useBorderRadius} background:${useBackgroundColor}; ${editable&&cursorPointer?'cursor:pointer;':''} ${useShadow}; user-select:none; overflow:hidden;`"
-                        tabindex="0"
+                        :tabindex="editable?0:null"
                         v-domripple="useRipple"
                         @mouseenter="hoverTrans=true;$emit('mouseenter',$event)"
                         @mouseleave="hoverTrans=false;$emit('mouseleave',$event)"
-                        @keyup.enter="clickBtn($event)"
+                        @keyup.enter="evKeyupEnter($event,clickBtn)"
                         @keydown="evKeydownSpace($event,clickBtn)"
-                        @click="clickBtn($event)"
+                        @click="evClickLayer($event)"
                     >
 
                         <div
@@ -71,7 +72,7 @@
                                     class="WButtonChipClose"
                                     :style="`margin:0px -9px 0px 5px; display:inline-block; user-select:none;`"
                                     tabindex="0"
-                                    @keyup.enter="clickClose($event)"
+                                    @keyup.enter="evKeyupEnter($event,clickClose)"
                                     @keydown="evKeydownSpace($event,clickClose)"
                                     @click="clickClose($event)"
                                     v-if="close"
@@ -155,9 +156,14 @@ import domCancelEvent from 'wsemi/src/domCancelEvent.mjs'
 import convertColor from '../js/convertColor.mjs'
 import parseSpace from '../js/parseSpace.mjs'
 import domRipple from '../js/domRipple.mjs'
+import evKeydownActivate, { isPlainKey } from '../js/evKeydownActivate.mjs'
 import WIcon from './WIcon.vue'
 import WIconLoading from './WIconLoading.vue'
 import WTooltip from './WTooltip.vue'
+
+
+//selControl, 可點層內自行處理點擊之控制項
+let selControl = 'a[href], area[href], button, input, select, textarea, label, summary, audio[controls], video[controls], [tabindex], [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="menuitem"], [role="tab"]'
 
 
 /**
@@ -1006,23 +1012,29 @@ export default {
 
         },
 
-        //evKeydownSpace, 按下空白鍵觸發(同WTooltip、WPopup觸發層之寫法: 略過修飾鍵與組字中, 阻止預設之捲動頁面);
-        //  只處理焦點所在元素本身之事件(關閉鈕位於可點層內), 按住不放之重複事件不重複觸發
+        //evKeydownSpace, 按下空白鍵觸發; 只處理焦點所在元素本身之事件(關閉鈕位於可點層內)
         evKeydownSpace: function (ev, fun) {
-            if (ev.target !== ev.currentTarget) {
-                return
-            }
-            if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.isComposing) {
-                return
-            }
-            if (ev.key !== ' ' && ev.key !== 'Spacebar') {
-                return
-            }
-            ev.preventDefault()
-            if (ev.repeat) {
+            evKeydownActivate(ev, fun)
+        },
+
+        //evKeyupEnter, 放開Enter觸發; 只處理焦點所在元素本身之事件(slot內控制項、關閉鈕之Enter不觸發可點層), 略過修飾鍵與組字中
+        evKeyupEnter: function (ev, fun) {
+            if (ev.target !== ev.currentTarget || !isPlainKey(ev)) {
                 return
             }
             fun(ev)
+        },
+
+        //evClickLayer, 可點層之click; 來自slot內控制項者由該控制項處理, 不視為點擊chip(提示觸發區僅為說明, 不視為控制項)
+        evClickLayer: function (ev) {
+            let el = ev.target
+            while (el && el !== ev.currentTarget) {
+                if (el.matches(selControl) && !el.classList.contains('WTooltipTrigger')) {
+                    return
+                }
+                el = el.parentNode
+            }
+            this.clickBtn(ev)
         },
 
         clickClose: function (ev) {
@@ -1033,8 +1045,14 @@ export default {
             //domCancelEvent
             domCancelEvent(ev)
 
-            //check
+            //check, 同clickBtn: 不可編輯、進度中、載入中皆不觸發
             if (!vo.editable) {
+                return
+            }
+            if (vo.isProging) {
+                return
+            }
+            if (vo.loadingTrans) {
                 return
             }
 
