@@ -24,20 +24,21 @@
                 <template v-slot:trigger>
 
                     <!-- 使用overflow:hidden預先測試, 因ripple會自行添加, 先行測試添加後狀態 -->
+                    <!-- 可點層: 鍵盤Enter(keyup)與空白鍵(keydown)皆可點擊; 焦點輪廓僅鍵盤焦點(:focus-visible)顯示, 故不可於style設outline -->
                     <div
-                        :style="`transition:all 0.3s; ${useBorderRadius} background:${useBackgroundColor}; ${editable&&cursorPointer?'cursor:pointer;':''} ${useShadow}; outline:none; user-select:none; overflow:hidden;`"
+                        class="WButtonChipBtn"
+                        :style="`transition:all 0.3s; ${useBorderRadius} background:${useBackgroundColor}; ${editable&&cursorPointer?'cursor:pointer;':''} ${useShadow}; user-select:none; overflow:hidden;`"
                         tabindex="0"
                         v-domripple="useRipple"
                         @mouseenter="hoverTrans=true;$emit('mouseenter',$event)"
                         @mouseleave="hoverTrans=false;$emit('mouseleave',$event)"
                         @keyup.enter="clickBtn($event)"
+                        @keydown="evKeydownSpace($event,clickBtn)"
                         @click="clickBtn($event)"
                     >
 
-                        <!-- 為了讓transition-group能抓到可拖曳對象, 本層多設定tabindex, 本層設定為1 -->
                         <div
                             :style="`transition:all 0.3s; ${usePadding} ${useBorderRadius} ${useBorderWidth} ${useBorderColor} border-style:solid; outline:none; user-select:none;`"
-                            tabindex="1"
                         >
 
                             <div :style="`display:flex; align-items:center; ${displayType==='line'?'justify-content:center;':''}`">
@@ -66,11 +67,12 @@
                                     </slot>
                                 </div>
 
-                                <!-- 為了讓transition-group能抓到可拖曳對象, 且組件內tabindex不能重複, 故本層設定為2 -->
                                 <div
-                                    :style="`margin:0px -9px 0px 5px; display:inline-block; outline:none; user-select:none;`"
-                                    tabindex="2"
+                                    class="WButtonChipClose"
+                                    :style="`margin:0px -9px 0px 5px; display:inline-block; user-select:none;`"
+                                    tabindex="0"
                                     @keyup.enter="clickClose($event)"
+                                    @keydown="evKeydownSpace($event,clickClose)"
                                     @click="clickClose($event)"
                                     v-if="close"
                                 >
@@ -1004,6 +1006,25 @@ export default {
 
         },
 
+        //evKeydownSpace, 按下空白鍵觸發(同WTooltip、WPopup觸發層之寫法: 略過修飾鍵與組字中, 阻止預設之捲動頁面);
+        //  只處理焦點所在元素本身之事件(關閉鈕位於可點層內), 按住不放之重複事件不重複觸發
+        evKeydownSpace: function (ev, fun) {
+            if (ev.target !== ev.currentTarget) {
+                return
+            }
+            if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.isComposing) {
+                return
+            }
+            if (ev.key !== ' ' && ev.key !== 'Spacebar') {
+                return
+            }
+            ev.preventDefault()
+            if (ev.repeat) {
+                return
+            }
+            fun(ev)
+        },
+
         clickClose: function (ev) {
             //console.log('methods clickClose', ev)
 
@@ -1032,4 +1053,21 @@ export default {
 </script>
 
 <style scoped>
+/* 焦點輪廓: 預設不顯示, 僅鍵盤焦點時以套件焦點色(blue darken-1)顯示, 同WTooltip之觸發層 */
+.WButtonChipBtn,
+.WButtonChipClose {
+    outline: 2px none #1e88e5;
+    outline-offset: 1px;
+}
+.WButtonChipBtn:focus-visible {
+    outline: 2px solid #1e88e5;
+    outline-offset: 1px;
+}
+/* 關閉鈕位於chip內, 於深色或藍色背景上另以白色內環襯托焦點色 */
+.WButtonChipClose:focus-visible {
+    outline: 2px solid #1e88e5;
+    outline-offset: 1px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px #fff;
+}
 </style>

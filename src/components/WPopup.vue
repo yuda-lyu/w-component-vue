@@ -1,7 +1,15 @@
 <template>
+    <!-- 以觸發層之鍵盤、click、pointerdown事件與彈窗之show、hide事件處理鍵盤開啟之焦點; 內容傳送至body, 其事件不經本層 -->
     <WTooltip
+        ref="wtt"
         v-bind="{...$props,mode:'popup'}"
         v-on="$listeners"
+        @show="evShowPopup"
+        @hide="evHidePopup"
+        @keydown.native.capture="evKeydownTrigger"
+        @keyup.native.capture="evKeyupTrigger"
+        @click.native.capture="evClickTrigger"
+        @pointerdown.native.capture="evPointerdownTrigger"
     >
         <template v-slot:trigger>
             <slot
@@ -19,10 +27,14 @@
 
 <script>
 import WTooltip from './WTooltip.vue'
+import createPopupKeyboardFocus from '../js/popupKeyboardFocus.mjs'
 
 
 /**
  * 彈窗本體(teleport至body之.WPopperFix)提供可偵測之state屬性(hidden、opening、opened), 詳見WTooltip, 內層內容淡入與滑入結束才為opened
+ *
+ * 以鍵盤開啟者(於觸發層或其內之按鈕等按Enter或空白鍵): 開啟後焦點移入內容第一個可聚焦處(無可聚焦元素者移至內容容器), Tab與Shift+Tab於內容內循環,
+ *   按Esc或以其他方式關閉時焦點交回觸發層(焦點已由使用者移往他處者不搶回); 以滑鼠、觸控或程式開啟者焦點行為不受影響
  *
  * @vue-prop {Boolean} [value=false] 輸入是否顯示布林值，預設false
  * @vue-prop {String} [displayType='block'] 輸入display設定字串，可選'block'與'line'，預設'block'
@@ -155,14 +167,60 @@ export default {
         return {
         }
     },
+    created: function() {
+        let vo = this
+
+        //kbf, 鍵盤開啟彈窗之焦點處理, 不需響應式
+        vo.kbf = createPopupKeyboardFocus({
+            getTrigger: () => vo.$refs.wtt ? vo.$refs.wtt.$refs.divTrigger : null,
+            getPanel: () => vo.$refs.wtt ? vo.$refs.wtt.$refs.divContent : null,
+            isShown: () => !!(vo.$refs.wtt && vo.$refs.wtt.valueTrans),
+            getWaitTime: () => vo.transitionTime + 100,
+        })
+
+    },
     mounted: function() {
+    },
+    beforeDestroy: function() {
+        let vo = this
+        vo.kbf.destroy()
     },
     computed: {
     },
     methods: {
+
+        evShowPopup: function() {
+            this.kbf.show()
+        },
+
+        evHidePopup: function() {
+            this.kbf.hide()
+        },
+
+        evKeydownTrigger: function(ev) {
+            this.kbf.keydown(ev)
+        },
+
+        evKeyupTrigger: function(ev) {
+            this.kbf.keyup(ev)
+        },
+
+        evClickTrigger: function(ev) {
+            this.kbf.click(ev)
+        },
+
+        evPointerdownTrigger: function(ev) {
+            this.kbf.pointerdown(ev)
+        },
+
     },
 }
 </script>
 
-<style scoped>
+<style>
+/* 彈窗內容容器: 鍵盤開啟而內容無可聚焦元素時由容器承接焦點, 以套件焦點色顯示輪廓(僅鍵盤焦點) */
+.WPopupContentFocus:focus-visible {
+    outline: 2px solid #1e88e5;
+    outline-offset: 1px;
+}
 </style>

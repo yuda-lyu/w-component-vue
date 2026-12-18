@@ -120,11 +120,11 @@ describe(NAME, function() {
 
     describe('內部組件之Tab停駐點(避免同一控制項兩個停駐點)', function() {
 
-        it('各組件可由Tab到達之元素: WButtonCircle 1、WButtonChip 2(含既有之tabindex=1層)、WShellEllipse 2(兩圖示各1)、WTextSelect 1、WTextSuggest 1、WPopupEditText 1、WColorSelect 1、WProgressCircle 1', async function() {
+        it('各組件可由Tab到達之元素: WButtonCircle 1、WButtonChip 1(可點層)、WShellEllipse 2(兩圖示各1)、WTextSelect 1、WTextSuggest 1、WPopupEditText 1、WColorSelect 1、WProgressCircle 1', async function() {
             let { page } = await openCase({ cmp: 'inner' })
             let stops = async (box) => await page.evaluate((s) => window.stops(s), box)
             assert.deepStrictEqual(await stops('#box-buttonCircle'), ['div[tabindex=0]'], '按鈕本身為停駐點, 提示窗觸發層不帶tabindex')
-            assert.deepStrictEqual(await stops('#box-buttonChip'), ['div[tabindex=0]', 'div[tabindex=1]'], '按鈕本身與既有之內層(tabindex=1, 供拖曳辨識), 提示窗觸發層不帶tabindex')
+            assert.deepStrictEqual(await stops('#box-buttonChip'), ['div[tabindex=0]'], '按鈕本身為停駐點(此情境無關閉鈕), 提示窗觸發層不帶tabindex')
             assert.deepStrictEqual(await stops('#box-shellEllipse'), ['div[tabindex=0]', 'div[tabindex=0]'], '兩個圖示各一個停駐點(提示窗觸發層), 外包層不再重複')
             assert.deepStrictEqual(await stops('#box-textSelect'), ['div[tabindex=0]'], 'select模式以觸發層為停駐點')
             assert.deepStrictEqual(await stops('#box-textSuggest'), ['input[tabindex=null]'], 'suggest模式以輸入框為停駐點, 觸發層不帶tabindex')
@@ -135,7 +135,7 @@ describe(NAME, function() {
 
         it('真鍵盤Tab: 自#before起連按Tab, 各組件依停駐點數各佔一次(WButtonCircle 1、WButtonChip 1、WShellEllipse 2、WTextSelect 1)', async function() {
             let { page } = await openCase({ cmp: 'inner' })
-            //記錄各次落點所屬之容器; WButtonChip內層之tabindex=1(既有)屬正數, 於Tab順序中先於所有tabindex=0者, 自#before起不會再經過
+            //記錄各次落點所屬之容器
             let seq = []
             await page.locator('#before').focus()
             for (let i = 0; i < 5; i++) {
