@@ -53,8 +53,10 @@
             </div>
 
             <!-- overlay關閉事件監聽層, 與隱藏內層之向外陰影 -->
+            <!-- 於捕獲階段記錄按下之處(抽屜內之子元件攔截pointerdown傳遞時仍記得到), 供click判斷是否起於抽屜內 -->
             <div
                 :style="`position:${useAniPosition}; ${useDrawerDetectLoction} top:0px; bottom:0px; z-index:${useDrawerZIndex+2}; width:${useDrawerDetectWidth}; height:100%;`"
+                @pointerdown.capture="ckDown"
                 @click="(ev)=>{ckToggle(ev,false)}"
                 v-show="showAni2Detect"
             >
@@ -256,6 +258,7 @@ export default {
             valueTrans: false,
 
             dragging: false,
+            downInDrawer: false,
 
             drawerWidthTrans: 200,
             afloatTrans: false,
@@ -594,6 +597,21 @@ export default {
 
         },
 
+        ckDown: function(ev) {
+            // console.log('methods ckDown', ev)
+
+            let vo = this
+
+            //按下之處是否於抽屜內, 判定同ckToggle(先contains, 再以座標)
+            let b = false
+            try {
+                b = vo.$refs.divDrawer.contains(ev.target) || domIsClientXYIn(ev.clientX, ev.clientY, vo.$refs.divDrawer)
+            }
+            catch (err) {}
+            vo.downInDrawer = b
+
+        },
+
         ckToggle: function(ev, value) {
             // console.log('methods ckToggle', ev, value)
 
@@ -606,6 +624,13 @@ export default {
 
             //check, 上鎖時禁止觸發
             if (vo.dragging) {
+                return
+            }
+
+            //check, 按下起於抽屜內者不視為點外側(如拖曳選字而於遮罩上放開, 此時click之目標為偵測層); 每次按下之記錄只用於其後之一次click
+            let downIn = vo.downInDrawer
+            vo.downInDrawer = false
+            if (downIn) {
                 return
             }
 

@@ -12,5 +12,6 @@
 | `rulebook_data.md` | 日曆核心之日期處理、輸入框值檢測、prop 新舊值比對、表格類共用函數 | 六、七、八、十 | R-TD-*、R-IV-*、R-PU-*、R-TF-* |
 | `rulebook_trigger.md` | `WTooltip`／`WPopup` 觸發層(tabindex 選項、鍵盤、Esc、觸控) | 十一 | R-TRG-* |
 | `rulebook_keyboard.md` | 鍵盤可及性(停駐點、啟動鍵、焦點輪廓、彈窗與對話框焦點) | 十二 | R-KB-* |
+| `rulebook_outside.md` | 浮動 `WDrawer`、`WDialog` 之點外側判定(以按下之處為準)、站點盤點、已知限制 | 十三 | R-OUT-* |
 
 新增規則寫入所屬分檔;新增節時於上表加列。

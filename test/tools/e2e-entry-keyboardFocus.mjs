@@ -12,6 +12,9 @@ import WButtonCircle from '@src/components/WButtonCircle.vue'
 import WTreeIconCheckbox from '@src/components/WTreeIconCheckbox.vue'
 import WTreeIconToggle from '@src/components/WTreeIconToggle.vue'
 import WShellEllipse from '@src/components/WShellEllipse.vue'
+import WGroupChipRadio from '@src/components/WGroupChipRadio.vue'
+import WGroupChipCheck from '@src/components/WGroupChipCheck.vue'
+import WGroupIconCheck from '@src/components/WGroupIconCheck.vue'
 
 
 //e2e-entry-keyboardFocus: e2e-buttonChipKeyboard.test.mjs與e2e-popupKeyboardFocus.test.mjs之測試頁, 以window.mountCase(cfg)掛載單一情境(@src為待測之src資料夾, 預設工作區之src)
@@ -23,6 +26,10 @@ import WShellEllipse from '@src/components/WShellEllipse.vue'
 //    'chipSlotCtl': slot內含輸入框、按鈕#slot-btn(點擊記'btn')、勾選框之label、tabindex之div(#slot-custom)、純文字#slot-text與包於提示窗內之#slot-tip之WButtonChip(#box-slot)
 //    'chipBusy': 帶關閉鈕且loading(#box-load)、prog(#box-prog)與promiseUnlock(#box-pm, 解鎖物件存window.pm)之WButtonChip
 //    'tags': WGroupTags(標籤aa、bb、cc、dd)
+//    'chipGroup': 群組模式(group)之WGroupChipRadio(#box-group, 項目Left、Middle、Right, 選取值vm.pick預設Middle; 各chip相接無外距, 底色不透明)
+//    'chipGroupCheck': 群組模式(group)之WGroupChipCheck(#box-group, 同上三項, 選取值vm.picks預設Left、Middle)
+//    'chipRowClose': 帶關閉鈕之三顆WButtonChip無外距相接(#box-group, 群組元件不提供關閉鈕, 故自行並排; 底色不透明)
+//    'iconGroup': 預設樣式(底色不透明、分隔線1px)之WGroupIconCheck(#box-group, 三個圖示按鈕, 選取值vm.icons預設空)
 //    'popup': 內容含按鈕#in-btn、輸入框#in-input與關閉按鈕#in-close(呼叫funHide)之彈窗
 //    'popupItem': 內容為自身以keyup.enter觸發之停駐點(#item, 觸發次數於vm.items), 用以驗證啟動鍵放開前不移焦
 //    'popupText': 內容無可聚焦元素之彈窗
@@ -58,6 +65,9 @@ window.mountCase = function(cfg) {
             WTreeIconCheckbox,
             WTreeIconToggle,
             WShellEllipse,
+            WGroupChipRadio,
+            WGroupChipCheck,
+            WGroupIconCheck,
             //AutoInput, 掛載即自行聚焦之彈窗內容(不捲動頁面)
             AutoInput: {
                 template: '<input id="auto">',
@@ -79,6 +89,12 @@ window.mountCase = function(cfg) {
             shows: 0,
             chipOn: false,
             log: [],
+            pick: 'Middle',
+            picks: ['Left', 'Middle'],
+            icons: [],
+            iconItems: [{ icon: mdiContentSave }, { icon: mdiContentSave }, { icon: mdiContentSave }],
+            //chipStyle, 群組情境之不透明底色與邊框(預設底色透明時, 僅相鄰之選取chip蓋得住輪廓)
+            chipStyle: { borderRadius: 8, borderColor: '#c8cfd6', borderColorHover: '#c8cfd6', borderColorActive: '#1a3a6b', backgroundColor: '#fff', backgroundColorHover: '#f1f3f5', backgroundColorActive: '#dadfe7', shadowActive: false },
         },
         methods: {
             holdPm: function(msg) {
@@ -116,6 +132,22 @@ window.mountCase = function(cfg) {
                     <div id="box-load" style="margin-bottom:20px;"><WButtonChip :text="'Load'" :close="true" :loading="true" @click="log.push('load-click')" @click-close="log.push('load-close')"></WButtonChip></div>
                     <div id="box-prog" style="margin-bottom:20px;"><WButtonChip :text="'Prog'" :close="true" :prog="50" @click="log.push('prog-click')" @click-close="log.push('prog-close')"></WButtonChip></div>
                     <div id="box-pm" style="margin-bottom:20px;"><WButtonChip :text="'Promise'" :close="true" :promiseUnlock="true" @click="holdPm($event)" @click-close="log.push('pm-close')"></WButtonChip></div>
+                </div>
+
+                <div v-if="cfg.cmp==='chipGroup'" style="padding:60px 0 0 60px;">
+                    <div id="box-group"><WGroupChipRadio v-bind="chipStyle" :items="['Left','Middle','Right']" v-model="pick" :group="true"></WGroupChipRadio></div>
+                </div>
+
+                <div v-if="cfg.cmp==='chipGroupCheck'" style="padding:60px 0 0 60px;">
+                    <div id="box-group"><WGroupChipCheck v-bind="chipStyle" :items="['Left','Middle','Right']" v-model="picks" :group="true"></WGroupChipCheck></div>
+                </div>
+
+                <div v-if="cfg.cmp==='chipRowClose'" style="padding:60px 0 0 60px;">
+                    <div id="box-group" style="white-space:nowrap;"><WButtonChip v-bind="chipStyle" :text="'Left'" :close="true"></WButtonChip><WButtonChip v-bind="chipStyle" :text="'Middle'" :close="true"></WButtonChip><WButtonChip v-bind="chipStyle" :text="'Right'" :close="true"></WButtonChip></div>
+                </div>
+
+                <div v-if="cfg.cmp==='iconGroup'" style="padding:60px 0 0 60px;">
+                    <div id="box-group"><WGroupIconCheck :items="iconItems" v-model="icons"></WGroupIconCheck></div>
                 </div>
 
                 <div v-if="cfg.cmp==='tags'" style="padding:60px 0 0 60px; width:600px;">

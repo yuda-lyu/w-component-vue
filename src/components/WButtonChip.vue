@@ -9,7 +9,8 @@
     >
 
         <!-- 根元素之class WButtonChip供外層chip辨識巢狀之chip(停用時點擊落在遮罩, 不在其可點層內, 根元素之role亦為空) -->
-        <div style="position:relative;">
+        <!-- 定位層: 含可點層與進度、停用遮罩、載入層; 鍵盤焦點時以class WButtonChipWrap整層提升疊序(見style) -->
+        <div class="WButtonChipWrap" style="position:relative;">
 
             <WTooltip
                 :displayType="'line'"
@@ -1078,6 +1079,11 @@ export default {
 .WButtonChipBtn:focus-visible {
     outline: 2px solid #1e88e5;
     outline-offset: 1px;
+}
+/* 鍵盤焦點時整個定位層(連同進度、停用遮罩、載入層)提升疊序: 輪廓畫在元素外3px, 各chip相接無外距時(WGroupChipCheck、WGroupChipRadio之group)否則被後一個chip之底色蓋住相接之一邊 */
+/* 提升定位層而非可點層: 可點層提升會越過同層之遮罩與載入層; 僅鍵盤焦點(:focus-visible)提升, 滑鼠點擊不變(否則陰影會蓋到相鄰chip) */
+.WButtonChipWrap:has(.WButtonChipBtn:focus-visible, .WButtonChipClose:focus-visible) {
+    z-index: 1;
 }
 /* 關閉鈕位於chip內, 於深色或藍色背景上另以白色內環襯托焦點色 */
 .WButtonChipClose:focus-visible {

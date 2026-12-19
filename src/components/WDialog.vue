@@ -39,7 +39,7 @@
                         background:${useOverlayColor};
                     `"
                     tabindex="0"
-                    @mousedown="mousedownOverlay"
+                    @pointerdown.capture="pointerdownOverlay"
                     @click="clickOutside"
                 >
 
@@ -521,7 +521,7 @@ export default {
 
             footerHeight: 0,
 
-            mousedownOutside: false,
+            pointerdownOutside: false,
             resizeMsgTemp: null,
 
         }
@@ -1001,14 +1001,15 @@ export default {
 
         },
 
-        mousedownOverlay: function(ev) {
-            // console.log('methods mousedownOverlay', ev)
+        pointerdownOverlay: function(ev) {
+            // console.log('methods pointerdownOverlay', ev)
 
             let vo = this
 
-            //記錄滑鼠按下當下是否位於彈窗區之外, 供clickOutside判別
+            //記錄按下當下是否位於彈窗區之外, 供clickOutside判別
             //why: 於彈窗內按下、拖曳至彈窗外才放開(如拖曳滑桿/選取文字)時, 瀏覽器click事件之target為按下與放開兩元素之共同祖先(即overlay),
-            //     單靠click之target/座標檢測會誤判為點擊外部而觸發modal提示動畫, 故須以mousedown當下位置為準
+            //     單靠click之target/座標檢測會誤判為點擊外部而觸發modal提示動畫, 故須以按下當下位置為準
+            //     於捕獲階段監聽pointerdown, 內容之子元件stopPropagation或preventDefault(不發出相容mousedown)時仍記得到
             let b = false
             try {
                 b = vo.$refs.divPanel.contains(ev.target)
@@ -1020,7 +1021,7 @@ export default {
                 }
                 catch (err) {}
             }
-            vo.mousedownOutside = !b
+            vo.pointerdownOutside = !b
 
         },
 
@@ -1029,8 +1030,8 @@ export default {
 
             let vo = this
 
-            //check, 滑鼠須於彈窗外按下才可能為點擊外部(於彈窗內按下拖曳至外部放開者不觸發)
-            if (vo.mousedownOutside !== true) {
+            //check, 須於彈窗外按下才可能為點擊外部(於彈窗內按下拖曳至外部放開者不觸發)
+            if (vo.pointerdownOutside !== true) {
                 return
             }
 

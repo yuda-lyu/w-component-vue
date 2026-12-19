@@ -719,8 +719,10 @@ export default {
     outline: 2px none #1e88e5;
     outline-offset: 1px;
 }
+/* 鍵盤焦點時按鈕層提升疊序(按鈕層本身即定位元素, 遮罩位於其內): 輪廓畫在元素外3px, 相接之下一個圓鈕(如WGroupIconCheck以1px分隔線相接)否則蓋住該邊 */
 .WButtonCircleBtn:focus-visible {
     outline: 2px solid #1e88e5;
     outline-offset: 1px;
+    z-index: 1;
 }
 </style>

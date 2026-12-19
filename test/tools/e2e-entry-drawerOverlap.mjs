@@ -8,6 +8,8 @@ import WDrawer from '@src/components/WDrawer.vue'
 //  window.vm: 根實例, vm.drawer為父層之v-model值; window.inputs: WDrawer發出之input事件值(依序)
 //  window.startRec()/window.getRec(): 記錄WDrawer根節點state屬性之每次改變(連續重複去除), 須於mountCase之前呼叫(MutationObserver掛於document, 涵蓋首次渲染)
 //  #btnToggle: 頁面上之真按鈕(右下角固定), 點擊後父層將v-model反向
+//  e2e-drawerPressInside.test.mjs共用本頁: cfg.rich為true時抽屜內為可選取之文字(#drawerText)、輸入區(#drawerTa)、攔截pointerdown、mousedown傳遞之區塊(#drawerStop)與超出抽屜範圍之絕對定位區塊(#drawerOverflow, 如下拉清單)
+//  cfg.mode、cfg.dragDrawerWidth: 傳給WDrawer
 
 
 window.inputs = []
@@ -70,13 +72,21 @@ window.mountCase = function(cfg) {
                     :afloat="cfg.afloat === true"
                     :autoSwitchToHide="cfg.autoSwitchToHide === true"
                     :autoSwitchToShow="cfg.autoSwitchToShow === true"
+                    :mode="cfg.mode || 'from-left'"
+                    :dragDrawerWidth="cfg.dragDrawerWidth === true"
                     style="width:100%; height:100%;"
                 >
                     <template v-slot:content>
                         <div id="contentProbe" style="width:100%; height:100%; background:#dfe8f5;">content</div>
                     </template>
                     <template v-slot:drawer>
-                        <div id="drawerProbe" style="height:100%; background:#f5e6d3;">drawer</div>
+                        <div v-if="cfg.rich === true" id="drawerProbe" style="position:relative; height:100%; padding:20px; box-sizing:border-box; background:#f5e6d3;">
+                            <div id="drawerOverflow" style="position:absolute; left:220px; top:350px; width:80px; height:40px; background:#ddd;">overflow</div>
+                            <p id="drawerText" style="margin:0 0 10px 0;">Select this sentence by dragging</p>
+                            <textarea id="drawerTa" style="display:block; width:150px; height:60px; margin:0 0 10px 0;">Textarea content to select</textarea>
+                            <div id="drawerStop" style="padding:8px 0;" @pointerdown.stop @mousedown.stop>Zone that stops propagation</div>
+                        </div>
+                        <div v-else id="drawerProbe" style="height:100%; background:#f5e6d3;">drawer</div>
                     </template>
                 </WDrawer>
                 <button id="btnToggle" style="position:fixed; right:10px; bottom:10px; z-index:1;" @click="drawer=!drawer">toggle</button>

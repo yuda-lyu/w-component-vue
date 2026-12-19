@@ -23,7 +23,8 @@
 | 放開 `Enter` 之綁定(R-KB-ENTERUP;站點全集) | `git grep -nE "@keyup\.enter" -- "src/components/W*.vue"` | 13 筆:走 `evKeyupEnter`／`isPlainKey` 之控制項 11 筆(WButtonChip 2、WButtonCircle、WIcon〔方法 `evKeyupIcon`〕、WImageCascading、WImageViewer、WShellEllipse 2〔方法 `evKeyupIcon`〕、WTextSuggestCore〔方法 `evKeyupItem`〕、WTreeIconCheckbox、WTreeIconToggle);不走者 2 筆(WTextCore、WTextareaCore,見 R-KB-ENTERUP) |
 | `evKeyupEnter` 之呼叫點 | `git grep -nE "evKeyupEnter\(" -- src` | 11 筆(定義 1;呼叫 9:WButtonChip 2、WButtonCircle、WIcon、WImageViewer、WShellEllipse、WTextSuggestCore、WTreeIconCheckbox、WTreeIconToggle;另 WImageCascading 自有同名方法之呼叫 1) |
 | `editable` 決定之停駐點(R-TRG-EDITABLE-STOP) | `git grep -nE ":tabindex=\"editable\?0:null\"" -- src` | 6 筆(WButtonChip 2、WButtonCircle、WCheckbox、WTreeIconCheckbox、WTreeIconToggle;WShellEllipse 之 wrapper 另為 `(has…IconTooltop\|\|!editable)?null:0`) |
-| 焦點輪廓 | `git grep -cE "focus-visible" -- "src/components/W*.vue"` | 12 檔:WButtonChip 3、WButtonCircle 4、WCheckbox 2、WDialog 1、WImageCascading 2、WImageViewer 2、WPopup 1、WShellEllipse 2、WTextSuggestCore 2、WTooltip 3、WTreeIconCheckbox 2、WTreeIconToggle 2 |
+| 相接元件之 chip 定位層(R-KB-STACK) | `git grep -n "WButtonChipWrap" -- src` | 3 筆(`WButtonChip.vue`:模板註解 1、定位層 class 1、style 規則 1) |
+| 焦點輪廓 | `git grep -cE "focus-visible" -- "src/components/W*.vue"` | 12 檔:WButtonChip 5、WButtonCircle 4、WCheckbox 2、WDialog 1、WImageCascading 2、WImageViewer 2、WPopup 1、WShellEllipse 2、WTextSuggestCore 2、WTooltip 3、WTreeIconCheckbox 2、WTreeIconToggle 2 |
 | 啟動鍵模組之呼叫點(R-KB-ACTIVATE) | `git grep -n "evKeydownActivate(" -- src` | 10 筆(定義 1、呼叫 9:上列使用者各 1) |
 | 彈窗焦點處理之使用點 | `git grep -n "createPopupKeyboardFocus" -- src` | 5 筆(`src/js/popupKeyboardFocus.mjs` 3:模組頂註解、定義、匯出;`WPopup.vue` 2:匯入與呼叫) |
 | 對話框焦點處理之使用點 | `git grep -n "createDialogKeyboardFocus" -- src` | 5 筆(`src/js/popupKeyboardFocus.mjs` 3:模組頂註解、定義、匯出;`WDialog.vue` 2) |
@@ -36,6 +37,7 @@
 | **R-KB-ORDER** | 元件之停駐點不得使用正整數 `tabindex`,Tab 序依文件順序(使用者經 `triggerTabindex` 自行給定者除外)。 |
 | **R-KB-CHIPKEY** | WButtonChip 可點層與關閉鈕:`Enter`(`keyup.enter`,改前即有)與空白鍵(`keydown`)皆啟動一次;空白鍵 `preventDefault`(不捲動頁面);按住重複不再啟動;帶 `alt`、`ctrl`、`meta` 或輸入法組字中不處理;事件目標不是該層本身(slot 內之輸入框等)不處理。停用時 `preventDefault` 但不啟動(照 `clickBtn`、`clickClose` 之守衛)。 |
 | **R-KB-CHIPOUTLINE** | 鍵盤焦點(`:focus-visible`)顯示 `2px solid #1e88e5`、`outline-offset: 1px`(同 `.WTooltipTrigger`),滑鼠點擊無輪廓;基底規則寫 `outline: 2px none #1e88e5`(元件有 `transition: all 0.3s`,否則聚焦瞬間閃黑色 3px)。輪廓色與 chip 底色無關;關閉鈕位於深色或藍色底上,另加白色內環 `box-shadow: 0 0 0 1px #fff` 與 `border-radius: 50%`。WButtonChip 無焦點外觀之屬性,不套用 WButtonCircle 之焦點色規則。 |
+| **R-KB-STACK** | 元件相接(無外距或僅 1px 分隔)排列時,鍵盤焦點之輪廓不得被相鄰元件蓋住:輪廓畫在元素外 3px(2px 加 `outline-offset: 1px`),後一個元件之定位層與底色依文件順序後繪而蓋住相接之一邊。WButtonChip 以定位層 `.WButtonChipWrap`(含可點層、進度、停用遮罩、載入層之 `position: relative` 層)於 `:has(.WButtonChipBtn:focus-visible, .WButtonChipClose:focus-visible)` 時 `z-index: 1`:不提升可點層(會越過同層之遮罩與載入層),不用 `:focus-within`(滑鼠點擊亦取得焦點,會改變滑鼠行為);`:has()` 含後代,巢狀 chip 之內層聚焦時外層一併提升。關閉鈕之輪廓畫在可點層內,併列於選擇器使兩停駐點呈現一致。WButtonCircle 之停駐層 `.WButtonCircleBtn` 本身即定位元素、遮罩位於其內,於 `:focus-visible` 直接 `z-index: 1`。滑鼠與觸控點擊時疊序不變。 |
 | **R-KB-POPUP-OPEN** | 只有**鍵盤開啟**者移焦:觸發層內以 `Enter`、空白鍵(`keydown` 目標非文字輸入處)或鍵盤產生之 `click`(`detail` 為 0、`isTrusted` 為真且焦點在觸發層內;程式呼叫 `click()` 者不算)啟動,而彈窗於該鍵仍按住時或放開後 1000 毫秒內顯示者。移焦延至啟動鍵放開後,使新焦點元素不收到該鍵之 `keyup`。內容於顯示事件前已自行取得焦點者(如組件掛載時 `focus({ preventScroll: true })`)仍屬鍵盤開啟,保留其焦點。移至內容第一個可由 Tab 到達之元素(依瀏覽器之 Tab 順序);內容已自行取得焦點、或使用者已移往他處者不移;於 `transitionTime + 100` 毫秒內無可聚焦元素者移至內容容器(設 `tabindex="-1"` 與 `.WPopupContentFocus` 輪廓)。滑鼠、觸控與程式(`value`)開啟者不移焦。 |
 | **R-KB-POPUP-TRAP** | 鍵盤開啟者,`Tab`、`Shift+Tab` 於內容內循環;內容無可停駐處時 `Tab` 留在容器。同組 radio(同 `name` 且同 `form`)視為一個停駐點(已勾選者,無勾選者取第一個,同瀏覽器之行為);內容含正整數 `tabindex` 者每次 `Tab` 皆由處理器依內容之順序循環(瀏覽器之順序為全頁正整數先走完,邊界攔截圈不住)。 |
 | **R-KB-POPUP-RETURN** | 鍵盤開啟者於關閉時(`Esc`、點外面、內容自行關閉、`value` 改 false)焦點交回觸發層;焦點已移往觸發層與內容以外者(如點擊外部可聚焦元素)不搶。交回目標是觸發層本身(觸發層不可聚焦時為其內第一個可聚焦元素),不是開啟時觸發層內之某個按鈕。 |
@@ -54,6 +56,7 @@
 | 規則 | 測試 |
 |---|---|
 | R-KB-ORDER、R-KB-CHIPKEY、R-KB-CHIPOUTLINE、拖曳與滑鼠不變 | `e2e-buttonChipKeyboard`(頁首起之 Tab 序、無正整數 tabindex、`Enter` 與空白鍵〔含停用、按住、修飾鍵、輸入法組字中、slot 輸入框〕、輪廓與關閉鈕白色內環、WGroupTags 之滑鼠與觸控拖曳、滑鼠與鍵盤移除)、`e2e-tooltipKeyboard`(內部組件停駐點) |
+| R-KB-STACK | `e2e-buttonChipKeyboard`(`相接元件之焦點輪廓與疊序` 6 案:WGroupChipRadio 群組、WGroupChipCheck 群組、WGroupIconCheck 之四邊輪廓像素與疊序;相接 chip 聚焦關閉鈕;滑鼠點擊不提升;載入中之 chip 聚焦時遮罩仍在上層) |
 | R-KB-POPUP-* | `e2e-popupKeyboardFocus`(真鍵盤開啟、Tab 循環、`Esc` 與點外面交回、內容自行關閉、巢狀、WTextSelect、WPopupEditText、WTextSuggest 之輸入框、輔助技術之虛擬點擊、啟動鍵未開啟後以滑鼠右鍵開啟(不產生 `click`)、滑鼠／觸控／程式不變)、`unit-popupKeyboardFocus`(判定邊界:按住與 1000 毫秒、`detail`、修飾鍵、重試上限、Tab 順序) |
 | R-KB-ENTERUP | `unit-evKeydownActivate`(`evKeyupEnter`:目標元素、`anyTarget`、修飾鍵、`keyCode 229`、`Shift`;`isPlainKey`)、`e2e-keyboardActivation`(各控制項 `Ctrl`/`Alt`/`Meta+Enter` 與合成組字中之 `isComposing`、`keyCode 229` 不觸發,一般 `Enter` 照常;WIcon 2 案含事件目標非根元素者)、`e2e-buttonChipKeyboard`(可點層與關閉鈕) |
 | R-KB-ACTIVATE、R-KB-FOCUSVIS | `unit-evKeydownActivate`(判定之邊界)、`e2e-keyboardActivation`(WCheckbox、WImageCascading、WImageViewer、WButtonCircle、WShellEllipse、WTreeIconCheckbox、WTreeIconToggle、WTextSelect 之清單項目;各:Tab 停駐、`Enter`/空白鍵、停用、按住、修飾鍵與組字中、輪廓僅鍵盤焦點、滑鼠行為不變)、`e2e-buttonChipKeyboard`(WButtonChip) |
@@ -96,6 +99,8 @@
 - (cv1361)WImageCascading 卡片內之唯讀輸入框無焦點輪廓(改前即如此)。
 - (cv1361)不支援 `:focus-visible` 之舊版瀏覽器:各元件之焦點輪廓不呈現,`WButtonCircle` 之焦點色照舊於任意焦點呈現(`evFocus` 之 `matches` 拋錯時視為鍵盤焦點)。
 - (cv1361)`v-if` 對話框以 `keydown` 建立且開啟者同時被移除者,無可交回之目標,焦點留在 `body`。
+- (cv354)R-KB-STACK 之 chip 部分依 CSS `:has()`(Chromium 105+、Firefox 121+、Safari 15.4+);不支援之瀏覽器(如 Firefox ESR 115)整條規則被忽略,相接 chip 之焦點輪廓照舊(相接之一邊被蓋住),其餘行為不變。WButtonCircle 之部分不依賴 `:has()`。
+- (cv354)鍵盤焦點所在之 chip 或圓鈕 `z-index: 1`,焦點期間畫於與之重疊而 `z-index` 為 `auto` 或 0 之其他定位元素之上(焦點移開即回復);`z-index` 大於 1 者,或等於 1 且文件順序在後者,仍在其上。chip slot 內未移至 `body` 之浮層,於該 chip 可點層或關閉鈕取得鍵盤焦點期間,其 `z-index` 限於該定位層之疊序內。
 
 ### 12.6 變更紀錄
 
@@ -103,3 +108,4 @@
 - 2026-12-19(cv1361b):R-KB-DIALOG-OPEN 改:第一個可 Tab 元素不在可視範圍內者移至內容捲動區(原為移至該元素而不捲動);開啟過場落定時覆核一次。依據:`Enter` 會啟動看不見之按鈕。
 - 2026-12-19(cv1363):新增 R-TRG-EDITABLE-STOP(停用控制項不佔停點,2 甲)與 R-KB-ENTERUP(放開 `Enter` 之修飾鍵與組字中守衛,3 甲);`isPlainKey` 追加 `keyCode 229`;移除 12.5 原二項限制(改前基準 2.5.111)。
 - 2026-12-19(cv1363b):R-KB-ENTERUP 納入 WIcon;R-KB-CHIPSLOT 增列巢狀之 `.WButtonChip` 與 `.WShellEllipseIcon`(改前基準 2.5.111)。
+- 2026-12-19(cv354,Gitea #354):新增 R-KB-STACK(相接元件之鍵盤焦點輪廓疊序;WButtonChip 定位層與 WButtonCircle 停駐層)(改前基準 2.5.112)。
