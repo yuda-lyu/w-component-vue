@@ -1,0 +1,101 @@
+# 規則帳本(非同步更新與錯誤事件)
+
+本檔自 `rulebook.md` 分出(2026-12-19 只搬移,節號與標題不變);索引與本檔之用途見 `rulebook.md`。
+
+## 五、WExplorer 轉換 items 失敗之錯誤處理:以 `error` 事件交給父元件
+
+> 狀態:**生效**(2026-11-14 wexp430,排程第 430 項第二批之下游調整;未發布)。來源:wsemi 1.9.60 起 `filepathToTree` 遇無效項目、重複路徑、資料夾與檔案同名、路徑段含分隔符號時拋出明確錯誤(訊息為固定詞彙加第幾個項目,不含路徑);使用者 2026-11-14 裁定:元件層發出 `error` 事件,父元件未接收時才 `console.error` 一行。原行為為 `.catch(console.log)` 靜默吞掉。
+
+### 5.1 單一擁有者與站點全集
+
+- 擁有者:`src/components/WExplorer.vue` 之 `convertItems`(本套件唯一呼叫 `filepathToTree` 之元件)。盤點:`rg -n "filepathToTree" src`(命中:`WExplorer.vue` 之 import 與 `convertItems`,另 `src/js/filepathToTreeWk.mjs` 為 worker 包裝,`WExplorer.vue` 內僅留註解,未使用)。
+- 慣例沿用:`WGroupTags`、`WTextInt`、`WTextIntCore` 以 `$emit('error', …)` 交給父元件。
+
+### 5.2 規則
+
+- **R-EXP-EMIT**:`convertItems` 之 `core()` 失敗(`filepathToTree` 拋錯,及 `core()` 內其餘拋錯)一律 `vo.$emit('error', err)`,帶出原 Error 物件(不改寫、不包裝);無論父元件是否監聽皆 emit。
+- **R-EXP-CONSOLE**:父元件未監聽 `error`(Vue 2:`vo.$listeners.error` 不存在)時,另以 `console.error` 輸出**恰一行** `WExplorer: <err.message>`(`err` 非 Error 時輸出 `String(err)`);已監聽時不輸出,避免重複。理由:錯誤不得被靜默吞掉。
+- **R-EXP-ASYNC**:emit 與 `console.error` 只在 `core().catch` 內執行:`convertItems` 由 computed `changeItems` 於渲染時呼叫,不得於渲染期間同步 emit(父層 handler 若改響應式資料會在渲染中觸發重繪)。
+- **R-EXP-VALID**:資料有效時不發 `error`、不輸出 `console.error`,畫面與行為同改前。
+- **R-EXP-KEEP**:失敗時不清空畫面,維持上一次成功轉換之結果(`itemsTrans`、`treeItemsFolder`、`treeItems`、`kpPath` 之寫入在 `filepathToTree` 成功之後);之後 `items` 改回有效即照常重建,不再有新的 `error`。此為既有行為,JSDoc `@vue-event error` 已載明。
+
+### 5.3 規則 → 測試
+
+| 規則 | 測試 | 內容 |
+|---|---|---|
+| R-EXP-VALID | `e2e-explorerError`「資料有效時行為不變」2 案 | 有/無監聽 `error`:渲染出資料夾名 `data`、`errors` 0 筆、無 `WExplorer: ` 開頭之 `console.error`、無 pageerror |
+| R-EXP-EMIT、R-EXP-CONSOLE(已監聽) | 同檔「轉換失敗: 父元件有監聽error」5 案 | 路徑重複、資料夾與檔案同名、項目缺 `type`、路徑段含 `❯`、項目非物件各一:恰 1 次 `error`、為 `Error` 實例、message 符合 `^invalid fps\[\d+\]`、不含路徑特有字串、無 `console.error`、無 pageerror |
+| R-EXP-EMIT、R-EXP-CONSOLE(未監聽)、R-EXP-ASYNC | 同檔「轉換失敗: 父元件未監聽error」5 案 | 同上 5 種輸入:`WExplorer: ` 開頭之 `console.error` 恰 1 行、單行、符合 `^WExplorer: invalid fps\[\d+\]`、不含路徑特有字串、無 pageerror |
+| R-EXP-KEEP | 同檔「資料更新」1 案 | 有效 → 無效(恰 1 次 `error`,畫面仍含上一份之 `data`)→ 另一份有效(渲染出 `other`,`error` 仍 1 次,無 `console.error`) |
+
+- 測試頁 `test/tools/e2e-entry-explorerError.mjs`;`e2e-explorerError` 之 `E2E_SRC_DIR` 環境變數可指向修前或變異副本之 `src`(分辨力驗證用,預設工作區 `src`)。
+- 有效性證明(2026-11-14 wexp430 實測):修前(HEAD 之 `src`,`git archive` 副本)2 綠(資料有效之兩案,行為本就不變)11 紅;變異:M1 移除 `$emit` → 6 紅(已監聽 5 案 + 資料更新案);M2 恆輸出 `console.error` → 6 紅(已監聽 5 案 + 資料更新案);M3 `console.error` 改 `console.log` → 5 紅(未監聽 5 案)。
+
+### 5.4 已知限制(文件化)
+
+- `core()` 內 `showTreeFirstFolder` 之拋錯亦走同一個 `.catch`,同樣以 `error` 事件發出(不另分流)。
+- `error` 事件只帶 Error 物件,不另帶項目索引欄位;索引在 message 內(如 `invalid fps[2].path: …`)。
+- 同檔 `triggerClickTreeFolderById` 之 `console.log('invalid id', id)` 屬呼叫端傳入無效 id 之防呆,非轉換失敗,不屬本節,未改。
+
+## 九、重疊切換或更新以最後一次為準:async 狀態函式於 await 之後比對代號
+
+> 狀態:**生效**(2026-12-14;2.5.104 起,`WPanelScrollyCore` 為 2.5.105 起)。起因:`WDrawer` 於掛載後隨即改 `value`(`true` 隨即 `false`),首次渲染時 `toggleValue` 須等 `$el`,較早之 `true` 後到而覆寫較晚之 `false`,終態為開啟(浮動遮罩在、抽屜在可視範圍)。同類盤點後,另有 4 處同形且可重現者一併以同款最小修正(9.1)。`WPanelScrollyCore` 因首次渲染時元件自發 emit 之交互作用,同款修正會使單次行為改變,後於同日另以「代號加待套用值遮蔽」處理(9.1 末列、R-LW-PENDING、9.4)。
+
+### 9.1 站點全集與盤點指令
+
+判準(站點之定義):**async 之切換或狀態函式,於 await、計時器或 Promise 回呼之後寫入「決定終態之欄位」,且可被較晚之呼叫重入**。各站點各自在元件內實作(無共用輔助函數:欄位名、await 位置與放棄後之處置各異),寫法一致:
+
+- 函式開頭、第一個 await 之前:`let tagXxx = genID()`(`wsemi/src/genID.mjs`),`vo.___tagXxxNow___ = tagXxx`。欄位**不宣告於 `data`**(非響應式,與 `WDrawer` 之 `___afloatFromAuto___` 同款),與元件既有之判定欄位分離。
+- 每個 await 之後、寫入決定性狀態之前:`if (vo.___tagXxxNow___ !== tagXxx) { return }`。被取代之呼叫**不設任何旗標、不清計時器、不改任何狀態**,由較晚之呼叫負責到底。
+
+| 站點 | 代號欄位 | 放棄比對之位置 | 測試檔(案數) |
+|---|---|---|---|
+| `src/components/WDrawer.vue` `toggleValue` | `___tagToggleNow___` | `waitFun($el)` 之後 | `e2e-drawerOverlap`(8) |
+| `src/components/WListExpandItem.vue` `updateHeightContent` | `___tagHeightNow___` | `waitFun($el)` 之後(寫入 `heightContent` 前) | `e2e-expandItemOverlap`(4) |
+| `src/components/WListVertical.vue` `updateUseItems` | `___tagUseItemsNow___` | `funFilter` 回 Promise 並 `await` 之後 | `e2e-listVerticalOverlap`(5) |
+| `src/components/WTree.vue` `setData` | `___tagSetDataNow___` | `getRowsFromData`、`waitFun(wdl)`、`wdl.setRows` 各之後 | `e2e-treeDataOverlap`(WTree 7) |
+| `src/components/WJsonView.vue` `setData` | `___tagSetDataNow___` | `parseData`、`waitFun(wt)`、`wt.setData` 各之後;`finally` 只讓最後一次解鎖 `lockFromSetData` | `e2e-treeDataOverlap`(WJsonView 8) |
+| `src/components/WPanelScrollyCore.vue` `updateScrollTop` | `___tagScrollTopNow___`(另持待套用值 `___scrollTopWait___`,見 R-LW-PENDING) | `waitFun(divShell、divBar)` 之後(寫入 `scrollTop` 前);放棄者不改待套用值 | `e2e-scrollyCoreOverlap`(24) |
+
+盤點指令(新增 async 狀態寫入站點或改動上列函式前先跑,逐筆判是否同類):
+
+- 代號站點全集:`git grep -nE "___tag\w+Now___" -- src`(須與上表逐列相符)。
+- await 站點:`git grep -nE "\bawait\b" -- src/components src/js`(2026-12-14 計 13 檔、48 行)。
+- 計時器與 Promise 回呼站點:`git grep -nE "setTimeout\(|\.then\(" -- src/components src/js`(2026-12-14 計 12 檔含 `setTimeout`、7 檔含 `.then(`)。
+- 同類站點判定:該站點之決定性欄位是否「於 await 後以較早呼叫之輸入寫入」;若寫入值取自 await 後之即時狀態(`live` 讀取),或呼叫為各自須生效之命令(每次皆要做),或已有明確之最後一次為準機制,皆非同類。
+
+### 9.2 規則
+
+| 規則 | 內容 |
+|---|---|
+| **R-LW-TAG** | 同類站點(9.1 判準)須於第一個 await 之前取代號、記於非響應式實例欄位,每個 await 之後比對,被取代即放棄。 |
+| **R-LW-QUIET** | 被取代之呼叫放棄時不設旗標、不清計時器、不改狀態(不得為「善後」而寫入欄位);代號欄位與既有判定欄位(如 `WDrawer` 之 `tagStateNow`,供 `settleState` 比對)分離,不共用。 |
+| **R-LW-SINGLE** | 無重疊時行為不變:單次呼叫、順序正常之重疊(較晚者先完成者另計)結果與修前相同。 |
+| **R-LW-UNLOCK** | 呼叫持有鎖(如 `WJsonView` 之 `lockFromSetData`)者,只由「最後一次」解鎖;被取代者不得提前解鎖。 |
+| **R-LW-TEST** | 每個同類站點須有「較早者較晚完成」之重疊案(修前紅)、「較早者先完成(順序正常)」案與單次呼叫回歸案(修前亦綠);等待以事件或狀態同步,不以固定延時。 |
+| **R-LW-PENDING** | 站點之決定性欄位同時由元件**自發**之回寫路徑(經 `.sync` 把目前值寫回父層)更動者,只加代號會使「只給一次初始值」之單次案轉紅(自發回寫之未套用值取代等待中之初始值):另持**待套用值**(非響應式實例欄位,僅最後一次之呼叫持有),自發回寫於「待套用值存在且與目前實際值不同」時不發出;待套用值於套用後清除、等待失敗時清除(僅最後一次之呼叫清除);被取代之呼叫不改待套用值。待套用值與目前相同(如預設 0)時照常發出,事件不變。**補發**:清除待套用值時,若期間有被遮蔽之發出、套用未改變實際捲動值(如內容不可捲動,夾限後與原值相同,不會有捲動事件)且目前值與給定值不同,補發一次目前值使父層與實際一致(修前由被遮蔽之自發發出達成);無被遮蔽之發出(非首次渲染之更新)不補發,事件與修前相同。 |
+
+### 9.3 規則 → 測試
+
+| 規則 | 測試 | 內容 |
+|---|---|---|
+| R-LW-TAG、R-LW-QUIET、R-LW-TEST(`WDrawer`) | `e2e-drawerOverlap`(8 案) | 重疊:掛載 `value=true`(浮動與非浮動)後於 `$nextTick` 改 `false`,終態 `hidden`、抽屜不在可視範圍、無浮動遮罩;依序改 `false` 再 `true` 以最後一次為準;反向(`false` → `true`)。單次:真按鈕開關、`autoSwitchToHide`、`autoSwitchToShow`、初始 `value=true`(掛載時待決之切換不被放棄)。以 `state` 屬性事件序列同步 |
+| R-LW-TAG、R-LW-TEST(`WListExpandItem`) | `e2e-expandItemOverlap`(4 案) | 重疊:掛載 `active=true` 後 `$nextTick` 改 `false`,終態 `collapsed`、內容區高度 0(不得殘留展開高度);反向。單次:初始 `active=true`、點標題列展開再收合 |
+| R-LW-TAG、R-LW-TEST(`WListVertical`) | `e2e-listVerticalOverlap`(5 案) | 以測試持有之 Promise 控制 `funFilter` 完成先後:`query` 由 `x` 改 `b`,較早者較晚完成,清單為 `b` 之結果且不再為 `x` 發出後續過濾呼叫;順序正常;單次非同步過濾與內建關鍵字過濾 |
+| R-LW-TAG、R-LW-UNLOCK、R-LW-TEST(`WTree`、`WJsonView`) | `e2e-treeDataOverlap`(共 15 案:各元件 7 案加 `WJsonView` 上鎖 1 案) | 以 Worker 建立數、已回覆數與最後活動時間判靜止:大量資料(較慢)先設、單一節點(較快)後設,面板與內部 rows(`getRows`)皆為單一節點;反向(順序正常);單次小、單次大;大量資料靜止後再設單一節點。**逐道比對專屬案**(由 mutcheck 存活者補入):①較早者轉換完成後停在等待面板元件(以暫時拿掉 `$refs.wdl` 或 `$refs.wt` 使其輪詢),較晚者取代,放開後較早者不得寫入面板(包裝 `wdl.setRows`、`wt.setData` 計次與資料量);②較早者寫入面板之當下(包裝內同步改 data)被取代,較早者不得執行寫入後之後續處理(`defaultToggleItems`、`getLineNumberWidth` 只由較晚者執行一次);③`WJsonView`:較早者(已被取代)先完成時,較晚者寫入其內 WTree 之前須維持上鎖(逐畫面記錄 `lockFromSetData`) |
+| R-LW-TAG、R-LW-QUIET、R-LW-PENDING、R-LW-SINGLE、R-LW-TEST(`WPanelScrollyCore`) | `e2e-scrollyCoreOverlap`(24 案) | 重疊:初始 `0` → `200`、`200` → `0`、`200` → `300`(掛載後 `$nextTick` 改值,終態為最後一值,遲到之舊值不得寫回、不發出);順序正常(連續兩 tick `300` 再 `50`)。單次回歸(修前亦綠):初始 `200` 不再改、靜止後各改一次且各發出恰 1 次、真滑鼠滾輪、父層不回寫(單向 prop)時使用者捲動後改變尺寸仍各發出目前捲動值(待套用值套用後即清除)、設定捲軸條、初始超過範圍(夾在最大值)、內容過短(初始值時父層同步為 `0`;非首次渲染之外部改值不補發)。首次渲染尺寸偵測:初始 `200`、`5000` 時父層不得收到尚未套用之 `0`;初始 `0` 時事件不變。**閘控案**(以替身 `waitFun`〔`test/tools/e2e-stub-waitFun.mjs`〕依呼叫序號等閘門放行或拒絕,事件同步):更新仍在等待時發生尺寸偵測不發出;待套用值等於目前時照發;較晚者先完成、較早者後到不寫回;較早者先返回或先失敗時較晚者之待套用值仍在;最後一次之等待失敗或內容不可捲動而套用未改變捲動值時,待套用值清除並恰補發 1 次目前值(以事件時序辨識補發與尺寸偵測之發出),其後尺寸偵測逐處理函數照常發出 |
+
+- 重疊案之修前紅(2026-12-14 實測,修前複本):`WDrawer` 狀態序列 `hidden → hiding → opening → opened` 且抽屜在可視範圍、遮罩在;`WListExpandItem` 內容區高度 120 且 inline `height: 120px`;`WListVertical` 清單 `apple, banana`(應為 `banana`);`WTree`、`WJsonView` 面板顯示遲到之大量資料。順序正常與單次案修前亦綠(證明只有重疊之行為改變)。
+- 代號比對之逐項變異(`--custom` 手寫,各站點刪除與反轉比對)見 `sgud/state/state.md` 最近一次驗證。
+
+### 9.4 已知限制(文件化,待裁示者另列)
+
+- **`WPanelScrollyCore.updateScrollTop` 已套用(2026-12-14;2.5.105 起),行為差異限首次渲染**:成因分兩層,只修第一層會使「初始 `scrollTop=200` 且不再改」由綠轉紅(終態 0)。①`waitFun(divShell、divBar)` 之後以閉包內之舊 `scrollTop` 寫入,較早呼叫後到覆寫較晚者(代號,R-LW-TAG);②首次渲染時 `divShell` 尚未存在,初始值須等待(輪詢週期 20 ms)才套用,其間尺寸偵測(`resizePanel`、`resizeShell`)以未套用之 `divShell.scrollTop`(0)發出 `update:scrollTop`,`.sync` 回寫使父層之 `scrollTop` 變 0、立即以 0 重新呼叫 `updateScrollTop`,於最後一次為準之下取代等待中之 200。修前靠遲到之舊 200 寫回才使初始值生效。修法為代號加待套用值(R-LW-PENDING):待套用值存在且與目前 `divShell.scrollTop` 不同時,兩處尺寸偵測不發出。
+  - **事件差異**(唯一之對外行為變更,視為缺陷之修正):初始 `scrollTop` 非 0 時,首次渲染不再發出尚未套用之 `update:scrollTop(0)`(初始 200 → 修前 `[0, 0, 0, 200]`,修後 `[200, 200]`;初始 5000 超過範圍 → 修前 `[0, 0, 600, 600]`,修後 `[600, 600]`;內容過短不可捲動 → 修前 `[0, 0, 0]`,修後套用時補發 1 次 `0`,其後隨尺寸偵測之時序可再有 `0`);終態與修前相同,重疊案之終態由錯誤之舊值改為最後一值。初始為 0(預設)時待套用值等於目前,事件不變;靜止後之單次更新、真滑鼠滾輪、捲軸條、外部改值之事件與修前逐項相同(`e2e-scrollyCoreOverlap` 單次回歸案修前亦綠)。
+  - **遮蔽僅發生於首次渲染**:非首次之更新,`divShell` 已存在,`waitFun` 於首次檢查即成立,待套用期間只有一個微任務,其間不會發生尺寸偵測。待套用值之清除覆蓋全部路徑(套用後、`divShell` 已不存在、等待失敗〔僅最後一次之呼叫清除〕),閘控案逐路徑釘住;未清除將使尺寸偵測永久不發出。
+  - 替代方案(未採):只加代號(單次案轉紅,已驗證);等待後改讀即時 `prop`(重疊案仍紅:父層已被自發之 0 改寫);不論是否相同一律遮蔽(預設 0 時事件改變,為較大之行為變更);移除尺寸偵測之 emit(對外事件變更較大,須裁示)。探針序列與紅燈證據於本輪另存,不入庫。
+- **`WDrawer` 之 `settleState` 與雙呼叫路徑**:`autoSwitchToHide`、`autoSwitchToShow`、`ckToggle` 先呼叫 `toggleValue` 再發 `input`,父層回寫 `value` 後 `changeValue` 又呼叫一次(同值);兩次重疊時較早者被放棄、較晚者到底,終態與修前相同,僅少一次重複之階段計時。`settleState` 與 `tagStateNow` 之判定未動(狀態缺口 5 仍在)。
+- `WTree.setData`、`WJsonView.setData`:資料非陣列或物件時,該次呼叫仍於進入時取代前一次之代號(較早者放棄、本次回錯誤訊息);要改為不取代,須先判型別再取代號,未做。
+- `WDrawer` 之 computed `changeValue` 內含副作用(呼叫 `toggleValue`、寫 `valueTrans`),本輪不重構,僅提案。
+- 非同類站點(2026-12-14 逐筆判讀,理由):`WDynamicList` `setRows`(已有鎖加 `rowsTemp` 之最後一次為準)、`processItems`(`fun` 同步改共用 items,以呼叫序為準)、`refreshCore`(等延遲先進先出,await 後讀即時狀態);`WTree` `filterItems`(`filterRunning` 加 `filterPending` 重跑最新狀態,已為最後一次為準)、`toggleItemByFun`、`operateItem`(各次呼叫皆為須生效之命令);`WExplorer` 之 `cb` 回 Promise 後觸發點擊(命令);`WColorPickHue.plotBackground`(await 後讀即時 props 重繪,可重入且冪等);`WImageLazy`(讀即時 `url` 並 `clearTimeout`);`WTextSuggestCore.triggerAll`、`WDialog` 振動與 `buildPopper` 之裝飾性計時、`WExplorer` 之延遲 emit(計時固定、先進先出,不決定終態);`createTransitionState`(自帶代號)。
+- 疑似同類但未重現(只列出,未動):`WTree` `updateSelections` 與 `checkItems` 於 `await wdl.processItems` 之後寫 `selectionsTrans`(快照於 `fun` 內依呼叫序建立;`processItems` 內 `refreshCore` 之等延遲為先進先出,實務上較早者先完成,未造出較早者後到之探針);`WColorSelect.openEyeDropper` 於 Promise 回呼寫 `valueNew`(取色視窗為瀏覽器所有,未驗證能否同時開兩個,無法於測試環境造出重疊)。日後要補探針,先以 9.1 之盤點指令確認站點仍在。

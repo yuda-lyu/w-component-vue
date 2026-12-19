@@ -21,16 +21,16 @@
             <template v-slot:trigger>
 
                 <!-- 使用overflow:hidden預先測試, 因ripple會自行添加, 先行測試添加後狀態 -->
-                <!-- 鍵盤: Enter(keyup)與空白鍵(keydown)皆可點擊; 焦點之底色、圖示色、框色與輪廓僅鍵盤焦點(:focus-visible)顯示, 故不可於style設outline -->
+                <!-- 鍵盤: Enter(keyup)與空白鍵(keydown)皆可點擊, 帶修飾鍵或組字中不處理; 焦點之底色、圖示色、框色與輪廓僅鍵盤焦點(:focus-visible)顯示, 故不可於style設outline; editable為false時不佔停駐點 -->
                 <div
                     class="WButtonCircleBtn"
                     :style="`position:relative; transition:all 0.3s; ${usePadding} ${useBorderRadius} border:${borderWidth}px solid ${useBorderColor}; background:${useBackgroundColor}; ${editable&&cursorPointer?'cursor:pointer;':''} ${useShadow}; user-select:none; overflow:hidden;`"
-                    tabindex="0"
+                    :tabindex="editable?0:null"
                     @mouseenter="hoverTrans=true;$emit('mouseenter',$event)"
                     @mouseleave="hoverTrans=false;$emit('mouseleave',$event)"
                     @focus="evFocus($event)"
                     @blur="focusTrans=false"
-                    @keyup.enter="clickBtn($event)"
+                    @keyup.enter="evKeyupEnter($event,clickBtn)"
                     @keydown="evKeydown($event)"
                     @click="ripple($event);clickBtn($event)"
                 >
@@ -94,7 +94,7 @@ import domRipple from 'wsemi/src/domRipple.mjs'
 import oc from 'wsemi/src/color.mjs'
 import convertColor from '../js/convertColor.mjs'
 import parseSpace from '../js/parseSpace.mjs'
-import evKeydownActivate from '../js/evKeydownActivate.mjs'
+import evKeydownActivate, { evKeyupEnter } from '../js/evKeydownActivate.mjs'
 import WIcon from './WIcon.vue'
 import WIconLoading from './WIconLoading.vue'
 import WTooltip from './WTooltip.vue'
@@ -608,6 +608,9 @@ export default {
         evKeydown: function(e) {
             evKeydownActivate(e, this.clickBtn)
         },
+
+        //evKeyupEnter, 放開Enter觸發; 只處理焦點所在按鈕本身之事件, 略過修飾鍵與組字中
+        evKeyupEnter,
 
         ripple: function(e) {
             // console.log('methods ripple', e)

@@ -89,12 +89,12 @@
                 >
                     <template v-slot="props">
 
-                        <!-- 鍵盤: Enter(keyup)與空白鍵(keydown)皆可選取; 焦點底色與輪廓僅鍵盤焦點(:focus-visible)顯示, 由CSS處理(移入色經自訂屬性帶入), 不受重繪影響 -->
+                        <!-- 鍵盤: Enter(keyup)與空白鍵(keydown)皆可選取, 帶修飾鍵、組字中或目標非項目本身(項目slot內控制項)不處理;焦點底色與輪廓僅鍵盤焦點(:focus-visible)顯示, 由CSS處理(移入色經自訂屬性帶入), 不受重繪影響 -->
                         <div
                             class="WTextSuggestItem"
                             :style="`transition:all 0.2s; cursor:pointer; background:${useItemBackgroundColor}; color:${useItemTextColor}; --item-bg-focus:${useItemBackgroundColorHover}; --item-color-focus:${useItemTextColorHover}; ${useItemTextFontSize} ${useItemPadding}`"
                             tabindex="0"
-                            @keyup.enter="clickItem(props.row,props.index)"
+                            @keyup.enter="(e)=>{evKeyupItem(e,props.row,props.index)}"
                             @keydown="(e)=>{evKeydownItem(e,props.row,props.index)}"
                             @click="clickItem(props.row,props.index)"
                             @mouseenter="(e)=>{let es=e.currentTarget.style; es.backgroundColor=useItemBackgroundColorHover; es.color=useItemTextColorHover;}"
@@ -130,7 +130,7 @@ import isbol from 'wsemi/src/isbol.mjs'
 import replace from 'wsemi/src/replace.mjs'
 import convertColor from '../js/convertColor.mjs'
 import parseSpace from '../js/parseSpace.mjs'
-import evKeydownActivate from '../js/evKeydownActivate.mjs'
+import evKeydownActivate, { evKeyupEnter } from '../js/evKeydownActivate.mjs'
 import WPopup from './WPopup.vue'
 import WTextCore from './WTextCore.vue'
 import WDynamicList from './WDynamicList.vue'
@@ -580,6 +580,13 @@ export default {
 
         evKeydownItem: function(e, item, kitem) {
             evKeydownActivate(e, () => {
+                this.clickItem(item, kitem)
+            })
+        },
+
+        //evKeyupItem, 放開Enter選取; 只處理焦點所在項目本身之事件, 略過修飾鍵與組字中
+        evKeyupItem: function(e, item, kitem) {
+            evKeyupEnter(e, () => {
                 this.clickItem(item, kitem)
             })
         },

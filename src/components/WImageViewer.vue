@@ -9,14 +9,14 @@
         >
 
             <!-- 為了使用fade-in故opacity給0 -->
-            <!-- 鍵盤: Enter(keyup)與空白鍵(keydown)開啟; 焦點輪廓僅鍵盤焦點(:focus-visible)顯示 -->
+            <!-- 鍵盤: Enter(keyup)與空白鍵(keydown)開啟, 帶修飾鍵或組字中不處理; 焦點輪廓僅鍵盤焦點(:focus-visible)顯示 -->
             <div
                 ref="wiv"
                 class="WImageViewerItem"
                 style="display:inline-block; opacity:0; user-select:none; cursor:pointer;"
                 tabindex="0"
                 :key="k"
-                @keyup.enter="showImg"
+                @keyup.enter="evKeyupEnter($event,showImg)"
                 @keydown="evKeydown"
                 @click="showImg"
                 v-for="(image,k) in images"
@@ -38,7 +38,7 @@ import get from 'lodash-es/get.js'
 import merge from 'lodash-es/merge.js'
 import domShowImages from 'wsemi/src/domShowImages.mjs'
 import domFadeIn from 'wsemi/src/domFadeIn.mjs'
-import evKeydownActivate from '../js/evKeydownActivate.mjs'
+import evKeydownActivate, { evKeyupEnter } from '../js/evKeydownActivate.mjs'
 import WIconLoading from './WIconLoading.vue'
 
 
@@ -121,6 +121,9 @@ export default {
         evKeydown: function(e) {
             evKeydownActivate(e, this.showImg)
         },
+
+        //evKeyupEnter, 放開Enter開啟; 只處理焦點所在圖片本身之事件, 略過修飾鍵與組字中
+        evKeyupEnter,
 
         showImg: function(e) {
             //console.log('methods showImg', e)

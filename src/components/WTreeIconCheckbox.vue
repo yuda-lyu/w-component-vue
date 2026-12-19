@@ -1,12 +1,12 @@
 <template>
     <div :style="`display:inline-block; width:${iconSize}px; height:${iconSize}px; overflow:hidden;`">
         <div :style="`transform:scale(${useScale}); transform-origin:0% 0%;`">
-            <!-- 鍵盤: Enter(keyup)與空白鍵(keydown)皆可點擊; 焦點輪廓僅鍵盤焦點(:focus-visible)顯示, 故不可於style設outline -->
+            <!-- 鍵盤: Enter(keyup)與空白鍵(keydown)皆可點擊, 帶修飾鍵或組字中不處理; 焦點輪廓僅鍵盤焦點(:focus-visible)顯示, 故不可於style設outline; editable為false時不佔停駐點 -->
             <div
                 class="WTreeIconCheckboxBtn"
                 :style="`position:relative; display:inline-block; width:${defIconSize}px; height:${defIconSize}px; user-select:none; ${editable?'cursor:pointer;':''}`"
-                tabindex="0"
-                @keyup.enter="emitClick"
+                :tabindex="editable?0:null"
+                @keyup.enter="evKeyupEnter($event,emitClick)"
                 @keydown="evKeydown"
                 @click="emitClick"
             >
@@ -54,7 +54,7 @@
 
 <script>
 import convertColor from '../js/convertColor.mjs'
-import evKeydownActivate from '../js/evKeydownActivate.mjs'
+import evKeydownActivate, { evKeyupEnter } from '../js/evKeydownActivate.mjs'
 
 
 /**
@@ -173,6 +173,9 @@ export default {
         evKeydown: function(e) {
             evKeydownActivate(e, this.emitClick)
         },
+
+        //evKeyupEnter, 放開Enter觸發; 只處理焦點所在按鈕本身之事件, 略過修飾鍵與組字中
+        evKeyupEnter,
 
         emitClick: function(v) {
             if (!this.editable) {

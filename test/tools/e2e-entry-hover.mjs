@@ -160,7 +160,8 @@ window.toggleState = function() {
     let x = r.left + r.width / 2
     let y = r.top + r.height / 2
     let hit = document.elementFromPoint(x, y)
-    let root = circle.closest('[tabindex="0"]')
+    //以class取元件根: 停用(editable為false)者不帶tabindex(R-TRG-EDITABLE-STOP)
+    let root = circle.closest('.WTreeIconToggleBtn')
     let strikes = [...root.querySelectorAll('div')].filter((d) => (d.getAttribute('style') || '').includes('border-top:2px solid') || (d.style.borderTopWidth === '2px'))
     return {
         x,

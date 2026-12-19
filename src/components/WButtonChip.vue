@@ -1,5 +1,6 @@
 <template>
     <div
+        class="WButtonChip"
         :style="`${useDisplayType} vertical-align:middle; outline:none; user-select:none;`"
         :role="editable?role:''"
         :changeActive="changeActive"
@@ -7,6 +8,7 @@
         :changeLoading="changeLoading"
     >
 
+        <!-- 根元素之class WButtonChip供外層chip辨識巢狀之chip(停用時點擊落在遮罩, 不在其可點層內, 根元素之role亦為空) -->
         <div style="position:relative;">
 
             <WTooltip
@@ -24,7 +26,7 @@
                 <template v-slot:trigger>
 
                     <!-- 使用overflow:hidden預先測試, 因ripple會自行添加, 先行測試添加後狀態 -->
-                    <!-- 可點層: 鍵盤Enter(keyup)與空白鍵(keydown)皆可點擊, 僅受理焦點在本層之按鍵; slot內控制項之click不視為點擊chip; editable為false時不佔停駐點 -->
+                    <!-- 可點層: 鍵盤Enter(keyup)與空白鍵(keydown)皆可點擊, 僅受理焦點在本層之按鍵; slot內控制項之click不視為點擊chip; editable為false時可點層與關閉鈕皆不佔停駐點 -->
                     <!-- 焦點輪廓僅鍵盤焦點(:focus-visible)顯示, 故不可於style設outline -->
                     <div
                         class="WButtonChipBtn"
@@ -71,7 +73,7 @@
                                 <div
                                     class="WButtonChipClose"
                                     :style="`margin:0px -9px 0px 5px; display:inline-block; user-select:none;`"
-                                    tabindex="0"
+                                    :tabindex="editable?0:null"
                                     @keyup.enter="evKeyupEnter($event,clickClose)"
                                     @keydown="evKeydownSpace($event,clickClose)"
                                     @click="clickClose($event)"
@@ -156,14 +158,15 @@ import domCancelEvent from 'wsemi/src/domCancelEvent.mjs'
 import convertColor from '../js/convertColor.mjs'
 import parseSpace from '../js/parseSpace.mjs'
 import domRipple from '../js/domRipple.mjs'
-import evKeydownActivate, { isPlainKey } from '../js/evKeydownActivate.mjs'
+import evKeydownActivate, { evKeyupEnter } from '../js/evKeydownActivate.mjs'
 import WIcon from './WIcon.vue'
 import WIconLoading from './WIconLoading.vue'
 import WTooltip from './WTooltip.vue'
 
 
-//selControl, 可點層內自行處理點擊之控制項
-let selControl = 'a[href], area[href], button, input, select, textarea, label, summary, audio[controls], video[controls], [tabindex], [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="menuitem"], [role="tab"]'
+//selControl, 可點層內自行處理點擊之控制項; 本套件之勾選框、圓鈕與樹圖示於editable為false時不帶tabindex, 故另以class列出, 使其點擊仍不視為點擊chip
+//  巢狀之chip以根元素列出(停用時根元素之role為空, 點擊又落在其遮罩而不經可點層); WShellEllipse僅列其可點之圖示, 文字區為chip之內容
+let selControl = 'a[href], area[href], button, input, select, textarea, label, summary, audio[controls], video[controls], [tabindex], [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="menuitem"], [role="tab"], .WCheckbox, .WButtonCircleBtn, .WTreeIconCheckboxBtn, .WTreeIconToggleBtn, .WButtonChip, .WShellEllipseIcon'
 
 
 /**
@@ -1018,12 +1021,7 @@ export default {
         },
 
         //evKeyupEnter, 放開Enter觸發; 只處理焦點所在元素本身之事件(slot內控制項、關閉鈕之Enter不觸發可點層), 略過修飾鍵與組字中
-        evKeyupEnter: function (ev, fun) {
-            if (ev.target !== ev.currentTarget || !isPlainKey(ev)) {
-                return
-            }
-            fun(ev)
-        },
+        evKeyupEnter,
 
         //evClickLayer, 可點層之click; 來自slot內控制項者由該控制項處理, 不視為點擊chip(提示觸發區僅為說明, 不視為控制項)
         evClickLayer: function (ev) {

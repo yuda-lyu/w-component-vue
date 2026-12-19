@@ -1,7 +1,7 @@
 <template>
     <div
         :style="[useStyleSize,{'display':'flex','align-items':'center','user-select':'none','border':'0px solid #ddd'}]"
-        @keyup.enter="(v)=>{$emit('click',v)}"
+        @keyup.enter="evKeyupIcon"
         @click="(v)=>{$emit('click',v)}"
         v-if="icon"
     >
@@ -59,6 +59,7 @@
 
 <script>
 import convertColor from '../js/convertColor.mjs'
+import { evKeyupEnter } from '../js/evKeydownActivate.mjs'
 import isearr from 'wsemi/src/isearr.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 
@@ -208,6 +209,14 @@ export default {
 
     },
     methods: {
+
+        //evKeyupIcon, 放開Enter發click(僅使用端給tabindex使根元素可聚焦時), 略過修飾鍵與組字中; 本組件無slot且內部元素皆不可聚焦, 故只受理事件目標為根元素本身者
+        evKeyupIcon: function (ev) {
+            evKeyupEnter(ev, (v) => {
+                this.$emit('click', v)
+            })
+        },
+
     },
 }
 </script>

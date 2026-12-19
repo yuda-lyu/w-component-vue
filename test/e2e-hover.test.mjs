@@ -258,6 +258,8 @@ describe(NAME, function() {
             await page.mouse.down()
             await page.mouse.up()
             await page.keyboard.press('Enter')
+            //停用者不帶tabindex、點擊後不取得焦點(R-TRG-EDITABLE-STOP), 按鍵不會落在其上, 另直接送入該元件之放開Enter事件
+            await page.locator('.WTreeIconToggleBtn').dispatchEvent('keyup', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true })
             await page.waitForTimeout(400)
             assert.strictEqual(await clicks(page), '0')
             assert.strictEqual(await page.evaluate(() => document.querySelector('.circle').parentElement.style.transform), 'rotate(0deg)')

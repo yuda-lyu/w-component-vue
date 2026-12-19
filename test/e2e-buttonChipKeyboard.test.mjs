@@ -5,9 +5,9 @@ import { bundleEntry, removeBundle, launchBrowser, openPage } from './tools/e2e-
 
 //e2e-buttonChipKeyboard: WButtonChip之Tab順序、Enter與空白鍵、焦點輪廓與滑鼠行為, 及WGroupTags(以WButtonChip組成)之拖曳排序與移除之真瀏覽器測試
 //  測試頁(test/tools/e2e-entry-keyboardFocus.mjs)以真src打包組件; 操作一律真鍵盤、真滑鼠與CDP觸控, 每個案例一個全新瀏覽器
-//  斷言依規格: 1) WButtonChip不帶正整數tabindex, 可點層與關閉鈕各一個停駐點且依頁面順序(editable為false者可點層不佔停駐點), 2) 兩者皆可用Enter與空白鍵啟動(空白鍵不捲動頁面, 按住只觸發一次, 帶Ctrl、Alt者不觸發, 停用者不觸發),
+//  斷言依規格: 1) WButtonChip不帶正整數tabindex, 可點層與關閉鈕各一個停駐點且依頁面順序(editable為false者可點層與關閉鈕皆不佔停駐點), 2) 兩者皆可用Enter與空白鍵啟動(空白鍵不捲動頁面, 按住只觸發一次, 帶Ctrl、Alt者不觸發, 停用者不觸發),
 //  3) 鍵盤聚焦顯示套件焦點色輪廓而滑鼠點擊不顯示, 4) 滑鼠點擊與關閉、WGroupTags之滑鼠與觸控拖曳排序行為不變
-//  5) loading或prog中關閉鈕不觸發click-close(同可點層), slot內控制項之Enter與click不觸發chip之click, 可點層之Enter帶修飾鍵或組字中不觸發
+//  5) loading或prog中關閉鈕不觸發click-close(同可點層), slot內控制項之Enter與click不觸發chip之click(停用之套件控制項亦同), 可點層與關閉鈕之Enter帶修飾鍵或組字中(isComposing或keyCode 229)不觸發
 //  分辨力驗證用: 環境變數W_SRC_DIR可改由他處之src資料夾打包(修前副本、變異副本), 預設工作區之src, 不改動工作區
 
 
@@ -85,27 +85,50 @@ describe(NAME, function() {
 
     describe('Tab順序', function() {
 
-        it('自頁首(未先聚焦任何元素)依頁面順序停駐: 不先落在chip, 可點層與關閉鈕各一次, 停用chip之可點層不停駐', async function() {
+        it('自頁首(未先聚焦任何元素)依頁面順序停駐: 不先落在chip, 可點層與關閉鈕各一次, 停用chip之可點層與關閉鈕皆不停駐', async function() {
             let { page } = await openCase('chips')
             let seq = []
-            for (let i = 0; i < 6; i++) {
+            for (let i = 0; i < 5; i++) {
                 await page.keyboard.press('Tab')
                 seq.push(await where(page))
             }
-            assert.deepStrictEqual(seq, ['before', 'chip-btn@box-a', 'chip-close@box-a', 'chip-btn@box-b', 'chip-close@box-c', 'after'])
+            assert.deepStrictEqual(seq, ['before', 'chip-btn@box-a', 'chip-close@box-a', 'chip-btn@box-b', 'after'])
         })
 
-        it('WButtonChip內沒有任何正整數tabindex, 框層不帶tabindex, 停用chip之可點層不帶tabindex', async function() {
+        it('WButtonChip內沒有任何正整數tabindex, 框層不帶tabindex, 停用chip之可點層與關閉鈕不帶tabindex', async function() {
             let { page } = await openCase('chips')
             let list = await page.evaluate(() => [...document.querySelectorAll('[id^="box-"] [tabindex]')].map((e) => e.getAttribute('tabindex')))
-            assert.deepStrictEqual(list, ['0', '0', '0', '0'], 'a可點層與關閉鈕、b可點層、c關閉鈕')
+            assert.deepStrictEqual(list, ['0', '0', '0'], 'a可點層與關閉鈕、b可點層')
         })
 
-        it('停用chip以滑鼠點擊可點層: 不觸發click(行為不變)', async function() {
+        it('停用chip以滑鼠點擊可點層與關閉鈕: 不觸發click與click-close(行為不變)', async function() {
             let { page } = await openCase('chips')
             await clickCenter(page, page.locator('#box-c').getByText('Gamma'))
+            await clickCenter(page, page.locator(`#box-c ${CLOSE}`))
             await settle(page)
             assert.strictEqual(await logOf(page), '')
+        })
+
+        it('停用chip之關閉鈕直接送入空白鍵與Enter不觸發; editable改true即恢復停駐點與啟動', async function() {
+            let { page } = await openCase('chips')
+            assert.strictEqual(await page.locator(`#box-c ${CLOSE}`).getAttribute('tabindex'), null, '停用之關閉鈕不帶tabindex')
+            await page.locator(`#box-c ${CLOSE}`).evaluate((e) => {
+                for (let key of [' ', 'Enter']) {
+                    for (let type of ['keydown', 'keyup']) {
+                        e.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }))
+                    }
+                }
+            })
+            await settle(page)
+            assert.strictEqual(await logOf(page), '')
+            await page.evaluate(() => {
+                window.vm.chipOn = true
+            })
+            await settle(page)
+            await tabTo(page, 'chip-close@box-c')
+            await page.keyboard.press('Enter')
+            await settle(page)
+            assert.strictEqual(await logOf(page), 'c-close')
         })
 
     })
@@ -129,15 +152,6 @@ describe(NAME, function() {
                 await page.keyboard.press(key)
                 await settle(page)
                 assert.strictEqual(await logOf(page), 'a-close')
-                assert.strictEqual(await scrollY(page), 0)
-            })
-
-            it(`停用之chip按${label}不觸發且不捲動頁面`, async function() {
-                let { page } = await openCase('chips')
-                await tabTo(page, 'chip-close@box-c')
-                await page.keyboard.press(key)
-                await settle(page)
-                assert.strictEqual(await logOf(page), '')
                 assert.strictEqual(await scrollY(page), 0)
             })
 
@@ -309,18 +323,70 @@ describe(NAME, function() {
             assert.strictEqual(await logOf(page), 'btn', '僅按鈕自身')
         })
 
-        it('可點層之Enter帶Ctrl、Alt、Meta或組字中不觸發, 一般Enter照常', async function() {
+        it('可點層與關閉鈕之Enter帶Ctrl、Alt、Meta或組字中(isComposing或keyCode 229)不觸發, 一般Enter照常', async function() {
             let { page } = await openCase('chips')
-            await tabTo(page, 'chip-btn@box-a')
-            await page.keyboard.press('Control+Enter')
-            await page.keyboard.press('Alt+Enter')
-            await page.keyboard.press('Meta+Enter')
-            await page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true })))
+            for (let [target, out] of [['chip-btn@box-a', 'a-click'], ['chip-close@box-a', 'a-close']]) {
+                await tabTo(page, target)
+                await page.keyboard.press('Control+Enter')
+                await page.keyboard.press('Alt+Enter')
+                await page.keyboard.press('Meta+Enter')
+                await page.evaluate(() => {
+                    for (let init of [{ isComposing: true }, { keyCode: 229 }]) {
+                        let ev = new KeyboardEvent('keyup', { key: 'Enter', isComposing: init.isComposing === true, bubbles: true, cancelable: true })
+                        Object.defineProperty(ev, 'keyCode', { get: () => init.keyCode || 13 })
+                        document.activeElement.dispatchEvent(ev)
+                    }
+                })
+                await settle(page)
+                assert.strictEqual(await logOf(page), '', target)
+                await page.keyboard.press('Enter')
+                await settle(page)
+                assert.strictEqual(await logOf(page), out, target)
+                await page.evaluate(() => {
+                    window.vm.log = []
+                })
+            }
+        })
+
+        it('slot內停用之套件控制項(勾選框、圓鈕、樹之勾選與展開圖示)雖不帶tabindex, 點擊仍不視為點擊chip(行為不變)', async function() {
+            let { page } = await openCase('chipSlotOff')
+            for (let sel of ['#slot-check .WCheckbox', '#slot-circle .WButtonCircleBtn', '#slot-tc .WTreeIconCheckboxBtn', '#slot-tt .WTreeIconToggleBtn']) {
+                await clickCenter(page, page.locator(sel))
+            }
             await settle(page)
-            assert.strictEqual(await logOf(page), '')
-            await page.keyboard.press('Enter')
+            assert.strictEqual(await logOf(page), '', '停用控制項之點擊不觸發chip亦不觸發控制項')
+            await page.locator('#slot-text').click()
             await settle(page)
-            assert.strictEqual(await logOf(page), 'a-click')
+            assert.strictEqual(await logOf(page), 's-click', '正對照: 純文字照常觸發chip')
+        })
+
+        it('slot內巢狀之可操作WButtonChip與WShellEllipse圖示(含有提示者): 點擊只觸發自身, 不觸發外層chip', async function() {
+            let { page } = await openCase('chipNested')
+            await clickCenter(page, page.locator('#nest-on .WButtonChipBtn'))
+            await settle(page)
+            assert.strictEqual(await logOf(page), 'on', '巢狀chip只觸發自身')
+            await clickCenter(page, page.locator('#ell-on .WShellEllipseIcon'))
+            await settle(page)
+            assert.strictEqual(await logOf(page), 'on,ell-on', '有提示文字之圖示只觸發自身')
+        })
+
+        it('slot內巢狀之停用或載入中WButtonChip(含關閉鈕位置)與停用WShellEllipse圖示: 點擊不觸發外層chip; 外層之文字、空白處與巢狀ellipse之文字仍觸發', async function() {
+            let { page } = await openCase('chipNested')
+            for (let sel of ['#nest-off .WButtonChipBtn', '#nest-off .WButtonChipClose', '#nest-busy .WButtonChipBtn', '#ell-off .WShellEllipseIcon']) {
+                await clickCenter(page, page.locator(sel))
+                await settle(page)
+                assert.strictEqual(await logOf(page), '', `${sel}: 停用或載入中者之點擊不觸發任何事件`)
+            }
+            await page.locator('#slot-text').click()
+            await settle(page)
+            assert.strictEqual(await logOf(page), 'outer', '外層自身文字照常')
+            let box = await page.locator('#box-slot > .WButtonChip .WButtonChipBtn').first().boundingBox()
+            await page.mouse.click(box.x + 3, box.y + box.height / 2)
+            await settle(page)
+            assert.strictEqual(await logOf(page), 'outer,outer', '外層空白處照常')
+            await page.locator('#ell-off-text').click()
+            await settle(page)
+            assert.strictEqual(await logOf(page), 'outer,outer,outer', '巢狀ellipse之文字為chip之內容, 照常')
         })
 
     })

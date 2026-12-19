@@ -3,8 +3,28 @@
 
 
 //isPlainKey, 事件未帶Alt、Ctrl、Meta且非組字中
+//  組字中另以keyCode 229判定: 部分輸入法(Windows之微軟注音實測)確認字之Enter放開事件isComposing已為false, 惟keyCode仍為229
 function isPlainKey(ev) {
-    return !(ev.altKey || ev.ctrlKey || ev.metaKey || ev.isComposing)
+    return !(ev.altKey || ev.ctrlKey || ev.metaKey || ev.isComposing || ev.keyCode === 229)
+}
+
+
+/**
+ * 放開Enter(keyup)時呼叫fun, 供以keyup.enter啟動之停駐點守衛
+ *
+ * @param {KeyboardEvent} ev 輸入keyup事件(綁定端須以.enter修飾符限定按鍵)
+ * @param {Function} fun 輸入啟動函數, 傳入ev
+ * @param {Object} [opt={}] 輸入設定物件
+ * @param {Boolean} [opt.anyTarget=false] 是否受理事件目標非監聽元素本身(其內僅有組件自身之元素)者, 預設false
+ */
+function evKeyupEnter(ev, fun, opt = {}) {
+    if (!opt.anyTarget && ev.target !== ev.currentTarget) {
+        return
+    }
+    if (!isPlainKey(ev)) {
+        return
+    }
+    fun(ev)
 }
 
 
@@ -36,5 +56,5 @@ function evKeydownActivate(ev, fun, opt = {}) {
 }
 
 
-export { isPlainKey }
+export { isPlainKey, evKeyupEnter }
 export default evKeydownActivate

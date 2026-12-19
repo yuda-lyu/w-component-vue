@@ -7,11 +7,18 @@ import WTextSelect from '@src/components/WTextSelect.vue'
 import WTextSuggest from '@src/components/WTextSuggest.vue'
 import WPopupEditText from '@src/components/WPopupEditText.vue'
 import WTooltip from '@src/components/WTooltip.vue'
+import WCheckbox from '@src/components/WCheckbox.vue'
+import WButtonCircle from '@src/components/WButtonCircle.vue'
+import WTreeIconCheckbox from '@src/components/WTreeIconCheckbox.vue'
+import WTreeIconToggle from '@src/components/WTreeIconToggle.vue'
+import WShellEllipse from '@src/components/WShellEllipse.vue'
 
 
 //e2e-entry-keyboardFocus: e2e-buttonChipKeyboard.test.mjs與e2e-popupKeyboardFocus.test.mjs之測試頁, 以window.mountCase(cfg)掛載單一情境(@src為待測之src資料夾, 預設工作區之src)
 //  cfg.cmp:
-//    'chips': 三顆WButtonChip(#box-a含關閉鈕、#box-b含提示窗、#box-c停用且含關閉鈕), 點擊與關閉記錄於vm.log
+//    'chips': 三顆WButtonChip(#box-a含關閉鈕、#box-b含提示窗、#box-c停用且含關閉鈕; 停用者之editable綁定vm.chipOn, 改true即恢復), 點擊與關閉記錄於vm.log
+//    'chipSlotOff': slot內含停用(editable為false)之WCheckbox、WButtonCircle、WTreeIconCheckbox、WTreeIconToggle與純文字#slot-text之WButtonChip(#box-slot)
+//    'chipNested': slot內含可操作(#nest-on)、停用且含關閉鈕(#nest-off)、載入中(#nest-busy)之WButtonChip與可操作有提示(#ell-on)、停用(#ell-off)之WShellEllipse及純文字#slot-text之WButtonChip(#box-slot), 外層點擊記'outer'
 //    'chipSlot': 以slot放入輸入框(#slot-input)之WButtonChip(#box-slot)
 //    'chipSlotCtl': slot內含輸入框、按鈕#slot-btn(點擊記'btn')、勾選框之label、tabindex之div(#slot-custom)、純文字#slot-text與包於提示窗內之#slot-tip之WButtonChip(#box-slot)
 //    'chipBusy': 帶關閉鈕且loading(#box-load)、prog(#box-prog)與promiseUnlock(#box-pm, 解鎖物件存window.pm)之WButtonChip
@@ -46,6 +53,11 @@ window.mountCase = function(cfg) {
             WTextSuggest,
             WPopupEditText,
             WTooltip,
+            WCheckbox,
+            WButtonCircle,
+            WTreeIconCheckbox,
+            WTreeIconToggle,
+            WShellEllipse,
             //AutoInput, 掛載即自行聚焦之彈窗內容(不捲動頁面)
             AutoInput: {
                 template: '<input id="auto">',
@@ -65,6 +77,7 @@ window.mountCase = function(cfg) {
             shown: false,
             items: 0,
             shows: 0,
+            chipOn: false,
             log: [],
         },
         methods: {
@@ -80,7 +93,15 @@ window.mountCase = function(cfg) {
                 <div v-if="cfg.cmp==='chips'" style="padding:60px 0 0 60px;">
                     <div id="box-a" style="margin-bottom:20px;"><WButtonChip :icon="icon" :text="'Alpha'" :close="true" @click="log.push('a-click')" @click-close="log.push('a-close')"></WButtonChip></div>
                     <div id="box-b" style="margin-bottom:20px;"><WButtonChip :text="'Beta'" :tooltip="'beta tip'" @click="log.push('b-click')"></WButtonChip></div>
-                    <div id="box-c" style="margin-bottom:20px;"><WButtonChip :text="'Gamma'" :editable="false" :close="true" @click="log.push('c-click')" @click-close="log.push('c-close')"></WButtonChip></div>
+                    <div id="box-c" style="margin-bottom:20px;"><WButtonChip :text="'Gamma'" :editable="chipOn" :close="true" @click="log.push('c-click')" @click-close="log.push('c-close')"></WButtonChip></div>
+                </div>
+
+                <div v-if="cfg.cmp==='chipSlotOff'" style="padding:60px 0 0 60px;">
+                    <div id="box-slot"><WButtonChip @click="log.push('s-click')"><div style="display:flex; align-items:center;"><span id="slot-check"><WCheckbox :value="false" :editable="false" @input="log.push('check')"></WCheckbox></span><span id="slot-circle"><WButtonCircle :icon="icon" :editable="false" @click="log.push('circle')"></WButtonCircle></span><span id="slot-tc"><WTreeIconCheckbox :editable="false" @click="log.push('tc')"></WTreeIconCheckbox></span><span id="slot-tt"><WTreeIconToggle :editable="false" @click="log.push('tt')"></WTreeIconToggle></span><span id="slot-text">text</span></div></WButtonChip></div>
+                </div>
+
+                <div v-if="cfg.cmp==='chipNested'" style="padding:60px 0 0 60px;">
+                    <div id="box-slot"><WButtonChip @click="log.push('outer')"><div style="display:flex; align-items:center;"><span id="nest-on"><WButtonChip :text="'On'" @click="log.push('on')"></WButtonChip></span><span id="nest-off"><WButtonChip :text="'Off'" :close="true" :editable="false" @click="log.push('off')" @click-close="log.push('off-close')"></WButtonChip></span><span id="nest-busy"><WButtonChip :text="'Busy'" :loading="true" @click="log.push('busy')"></WButtonChip></span><span id="ell-on"><WShellEllipse :leftIcon="icon" :leftIconTooltip="'tip'" @click-left="log.push('ell-on')"><span id="ell-on-text">a</span></WShellEllipse></span><span id="ell-off"><WShellEllipse :leftIcon="icon" :editable="false" @click-left="log.push('ell-off')"><span id="ell-off-text">b</span></WShellEllipse></span><span id="slot-text">text</span></div></WButtonChip></div>
                 </div>
 
                 <div v-if="cfg.cmp==='chipSlot'" style="padding:60px 0 0 60px;">

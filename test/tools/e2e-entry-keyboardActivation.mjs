@@ -8,6 +8,7 @@ import WShellEllipse from '@src/components/WShellEllipse.vue'
 import WTreeIconCheckbox from '@src/components/WTreeIconCheckbox.vue'
 import WTreeIconToggle from '@src/components/WTreeIconToggle.vue'
 import WTextSelect from '@src/components/WTextSelect.vue'
+import WIcon from '@src/components/WIcon.vue'
 
 
 //e2e-entry-keyboardActivation: e2e-keyboardActivation.test.mjs之測試頁, 以window.mountCase(cfg)掛載單一情境(@src為待測之src資料夾, 預設工作區之src)
@@ -18,7 +19,9 @@ import WTextSelect from '@src/components/WTextSelect.vue'
 //    'circle': #box-on(可按)、#box-off(停用)、#box-loading(讀取中)之WButtonCircle
 //    'shell': #box-plain(圖示無提示文字)、#box-tip(圖示有提示文字)、#box-off(停用, 無提示文字)、#box-offtip(停用, 有提示文字)之WShellEllipse(左右圖示)
 //    'tree': #box-check、#box-checkoff、#box-toggle、#box-toggleoff之WTreeIconCheckbox與WTreeIconToggle
+//    停用者之editable綁定vm.off(預設false), 改true即恢復為可編輯
 //    'select': WTextSelect(清單項目由WTextSuggestCore呈現), 選取值vm.sel
+//    'icon': #box-icon之WIcon(使用端給tabindex="0"), click記於vm.log, 其事件引數之type記於vm.iconArg
 //  各情境皆有固定之#before按鈕與#after連結, 並有使頁面可捲動之填充區
 
 
@@ -51,6 +54,7 @@ window.mountCase = function(cfg) {
             WTreeIconCheckbox,
             WTreeIconToggle,
             WTextSelect,
+            WIcon,
         },
         data: {
             cfg,
@@ -59,7 +63,9 @@ window.mountCase = function(cfg) {
             list: ['alpha', 'beta', 'gamma'],
             sel: 'alpha',
             checked: false,
+            off: false,
             log: [],
+            iconArg: '',
         },
         template: `
             <div>
@@ -67,7 +73,7 @@ window.mountCase = function(cfg) {
 
                 <div v-if="cfg.cmp==='checkbox'" style="padding:60px 0 0 60px;">
                     <div id="box-on" style="margin-bottom:20px;"><WCheckbox v-model="checked" @input="log.push('on:' + $event)"></WCheckbox></div>
-                    <div id="box-off" style="margin-bottom:20px;"><WCheckbox :value="false" :editable="false" @input="log.push('off:' + $event)"></WCheckbox></div>
+                    <div id="box-off" style="margin-bottom:20px;"><WCheckbox :value="false" :editable="off" @input="log.push('off:' + $event)"></WCheckbox></div>
                 </div>
 
                 <div v-if="cfg.cmp==='cascading'" style="padding:40px 0 0 40px; width:640px;">
@@ -80,7 +86,7 @@ window.mountCase = function(cfg) {
 
                 <div v-if="cfg.cmp==='circle'" style="padding:60px 0 0 100px;">
                     <div id="box-on" style="margin-bottom:20px;"><WButtonCircle :icon="icon" @click="log.push('on')"></WButtonCircle></div>
-                    <div id="box-off" style="margin-bottom:20px;"><WButtonCircle :icon="icon" :editable="false" @click="log.push('off')"></WButtonCircle></div>
+                    <div id="box-off" style="margin-bottom:20px;"><WButtonCircle :icon="icon" :editable="off" @click="log.push('off')"></WButtonCircle></div>
                     <div id="box-loading" style="margin-bottom:20px;"><WButtonCircle :icon="icon" :loading="true" @click="log.push('loading')"></WButtonCircle></div>
                 </div>
 
@@ -93,13 +99,17 @@ window.mountCase = function(cfg) {
 
                 <div v-if="cfg.cmp==='tree'" style="padding:60px 0 0 100px;">
                     <div id="box-check" style="margin-bottom:20px;"><WTreeIconCheckbox @click="log.push('check')"></WTreeIconCheckbox></div>
-                    <div id="box-checkoff" style="margin-bottom:20px;"><WTreeIconCheckbox :editable="false" @click="log.push('checkoff')"></WTreeIconCheckbox></div>
+                    <div id="box-checkoff" style="margin-bottom:20px;"><WTreeIconCheckbox :editable="off" @click="log.push('checkoff')"></WTreeIconCheckbox></div>
                     <div id="box-toggle" style="margin-bottom:20px;"><WTreeIconToggle @click="log.push('toggle')"></WTreeIconToggle></div>
-                    <div id="box-toggleoff" style="margin-bottom:20px;"><WTreeIconToggle :editable="false" @click="log.push('toggleoff')"></WTreeIconToggle></div>
+                    <div id="box-toggleoff" style="margin-bottom:20px;"><WTreeIconToggle :editable="off" @click="log.push('toggleoff')"></WTreeIconToggle></div>
                 </div>
 
                 <div v-if="cfg.cmp==='select'" style="padding:100px 0 0 100px; width:240px;">
                     <div id="box-select"><WTextSelect :items="list" v-model="sel"></WTextSelect></div>
+                </div>
+
+                <div v-if="cfg.cmp==='icon'" style="padding:60px 0 0 100px;">
+                    <div id="box-icon"><WIcon :icon="icon" tabindex="0" @click="iconArg = $event ? $event.type : String($event); log.push('icon')"></WIcon></div>
                 </div>
 
                 <a id="after" href="#after">after</a>

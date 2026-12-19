@@ -1,9 +1,9 @@
 <template>
-    <!-- 鍵盤: 空白鍵與Enter皆切換(keydown); 焦點輪廓僅鍵盤焦點(:focus-visible)顯示 -->
+    <!-- 鍵盤: 空白鍵與Enter皆切換(keydown); 焦點輪廓僅鍵盤焦點(:focus-visible)顯示; editable為false時不佔停駐點 -->
     <div
         class="WCheckbox"
         :style="`display:inline-block; ${editable?'cursor:pointer;':''}`"
-        tabindex="0"
+        :tabindex="editable?0:null"
         :changeParam="changeParam"
         @keydown="evKeydown"
         @click="toogleValue"

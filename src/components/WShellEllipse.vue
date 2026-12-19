@@ -22,12 +22,12 @@
         >
 
             <!-- 圖示停駐點: 有提示者為提示觸發區, 否則為此層; editable為false者不佔停駐點(滑鼠移入之提示照常) -->
-            <!-- 鍵盤: Enter(keyup)與空白鍵(keydown)皆可點擊; 焦點輪廓僅鍵盤焦點(:focus-visible)顯示, 故不可於style設outline -->
+            <!-- 鍵盤: Enter(keyup)與空白鍵(keydown)皆可點擊, 帶修飾鍵或組字中不處理; 焦點輪廓僅鍵盤焦點(:focus-visible)顯示, 故不可於style設outline -->
             <div
                 class="WShellEllipseIcon"
                 :style="`margin-left:${iconShiftOuter}px; margin-right:${iconShiftInner}px; user-select:none; ${editable?'cursor:pointer;':''}`"
                 :tabindex="(hasLeftIconTooltop||!editable)?null:0"
-                @keyup.enter="clickIcon('left')"
+                @keyup.enter="evKeyupIcon($event,'left')"
                 @keydown="evKeydownIcon($event,'left')"
                 @click="clickIcon('left')"
                 v-if="leftIcon"
@@ -76,7 +76,7 @@
                 class="WShellEllipseIcon"
                 :style="`margin-right:${iconShiftOuter}px; margin-left:${iconShiftInner}px; user-select:none; ${editable?'cursor:pointer;':''}`"
                 :tabindex="(hasRightIconTooltop||!editable)?null:0"
-                @keyup.enter="clickIcon('right')"
+                @keyup.enter="evKeyupIcon($event,'right')"
                 @keydown="evKeydownIcon($event,'right')"
                 @click="clickIcon('right')"
                 v-if="rightIcon"
@@ -124,7 +124,7 @@
 import isestr from 'wsemi/src/isestr.mjs'
 import convertColor from '../js/convertColor.mjs'
 import parseSpace from '../js/parseSpace.mjs'
-import evKeydownActivate from '../js/evKeydownActivate.mjs'
+import evKeydownActivate, { evKeyupEnter } from '../js/evKeydownActivate.mjs'
 import WIcon from './WIcon.vue'
 import WTooltip from './WTooltip.vue'
 
@@ -471,6 +471,13 @@ export default {
         //evKeydownIcon, 焦點在圖示層或其內之提示觸發區時之空白鍵
         evKeydownIcon: function (e, mode) {
             evKeydownActivate(e, () => {
+                this.clickIcon(mode)
+            }, { anyTarget: true })
+        },
+
+        //evKeyupIcon, 焦點在圖示層或其內之提示觸發區時之放開Enter, 略過修飾鍵與組字中
+        evKeyupIcon: function (e, mode) {
+            evKeyupEnter(e, () => {
                 this.clickIcon(mode)
             }, { anyTarget: true })
         },
