@@ -307,6 +307,9 @@ window.outlineOfFocus = function() {
 
 
 //popupTexts, 目前顯示中之彈窗內容文字
+window.chipGroupProps = function() {
+    return { check: Object.keys(WGroupChipCheck.props), radio: Object.keys(WGroupChipRadio.props) }
+}
 window.popupTexts = function() {
     return [...document.querySelectorAll('.WPopperFix')].filter((e) => getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && e.firstElementChild).map((e) => e.textContent.trim().replace(/\s+/g, ' '))
 }

@@ -9,7 +9,7 @@
 成因:按下與放開之目標不同時,瀏覽器之 `click` 目標為兩者之最近共同祖先。按於浮層內、放開於遮罩上時(拖曳選字、輸入區內選字、自行處理拖曳之子元件),`click` 落在遮罩層,僅以 `click` 之目標與座標判定即誤判為點外側。
 
 - **R-OUT-1(記錄按下之處)** 監聽 `click` 以關閉之遮罩層(或其祖先),於**捕獲階段**以 `pointerdown` 記錄按下之處是否於浮層內:`WDrawer.ckDown`(`downInDrawer`,按於抽屜內為 true)、`WDialog.pointerdownOverlay`(`pointerdownOutside`,按於彈窗外為 true)。不用冒泡階段、不用 `mousedown`:內容之子元件 `stopPropagation`,或對 `pointerdown` 呼叫 `preventDefault`(瀏覽器因而不發出相容 `mousedown`)時,記錄不更新而沿用上一次。
-- **R-OUT-2(WDrawer 之記錄只用一次)** `ckToggle` 於「非浮動」「拖曳寬度中」兩個早退之後讀取並清除;按下起於抽屜內者該次 `click` 不關閉。每次 `pointerdown` 重設。起於遮罩者照舊(點遮罩關閉;自遮罩拖入抽屜放開,以放開之座標判為抽屜內而不關閉)。方向(`from-left`／`from-right`)不影響判定。
+- **R-OUT-2(WDrawer 之記錄只用一次)** `ckToggle` 於「非浮動」「拖曳寬度中」兩個早退之後讀取並清除;按下起於抽屜內者該次 `click` 不關閉。每次 `pointerdown` 重設,開啟(`opening`)時亦清除。起於遮罩者照舊(點遮罩關閉;自遮罩拖入抽屜放開,以放開之座標判為抽屜內而不關閉)。方向(`from-left`／`from-right`)不影響判定。
 
 ### 13.1 站點盤點(2026-12-19,`src/components`、`src/js`)
 
@@ -23,7 +23,7 @@
 
 ### 13.2 已知限制
 
-- `WDrawer`:於抽屜內按下、於 `WDrawer` 之外放開(或觸控拖曳致 `pointercancel`)時,偵測層收不到 `click`,記錄留到下一次 `pointerdown`。其間只有**不經 `pointerdown` 之 `click`**(程式對偵測層派發)會被略過一次;真實之滑鼠、觸控、筆皆先有 `pointerdown`,不受影響(`e2e-drawerPressInside`〈已知限制〉案)。
+- `WDrawer`:於抽屜內按下、於 `WDrawer` 之外放開(或觸控拖曳致 `pointercancel`)時,偵測層收不到 `click`,記錄留到下一次 `pointerdown` 或下一次開啟。其間只有**不經 `pointerdown` 之 `click`**(程式對偵測層派發)會被略過一次;真實之滑鼠、觸控、筆皆先有 `pointerdown`,不受影響(`e2e-drawerPressInside`〈已知限制〉案)。
 - `WDialog`:程式模擬「點外側」須先派發 `pointerdown`,只派發 `mousedown`、`click` 者不再記錄按下之處。
 - 多指觸控:非首要指標之 `pointerdown` 亦改寫記錄;瀏覽器對多指手勢一般不發出 `click`,未另判 `isPrimary`,未實測。
 
@@ -33,3 +33,39 @@
 |---|---|---|
 | R-OUT-1、R-OUT-2(WDrawer) | `test/e2e-drawerPressInside.test.mjs`(測試頁沿用 `test/tools/e2e-entry-drawerOverlap.mjs`) | 按下起於抽屜內(文字、拖曳寬度開啟、輸入區、攔截事件傳遞之子元素、超出抽屜範圍之子元素、座標落於抽屜內、其後點遮罩、其後程式 click)、`from-right`、放開於 `WDrawer` 之外、觸控、按下起於遮罩與拖曳寬度之守門 |
 | R-OUT-1(WDialog) | `test/e2e-dialogPressInside.test.mjs`(測試頁 `test/tools/e2e-entry-dialogPressInside.mjs`) | 兩種攔截之子元素 × 強制／非強制模式;拖曳選字與自遮罩拖入之守門 |
+
+## 十四、關閉過場中之事件穿透
+
+> 狀態:**生效**(2026-12-19 cv362,Gitea #362;2026-12-20 cv362b 擴及非浮動;晚於 2.5.113)。
+
+成因:抽屜隱藏時,半透明層與偵測層延至過場結束(約 300 ms)才移除,其間照常接收指標事件:浮動時下方內容區收不到;非浮動時(半透明層全透明,兩層為抽屜寬)展開至原抽屜位置之內容區收不到。浮動時淡出中再點一次偵測層又重新計時並重發 `input(false)`。
+
+- **R-FADE-1(過場中不攔截)** `state` 為 `hiding` 時(浮動與非浮動皆然),半透明層與偵測層 `pointer-events:none`,抽屜本體(`divDrawer`,位於偵測層內,會繼承)`pointer-events:auto`;其餘狀態三者皆不設該屬性(沿用繼承值,外層容器為 `none` 者照舊穿透)。`opening`、`opened` 照舊攔截;不改計時與過場。單一擁有者:`useLayerPointerStyle`、`useDrawerPointerStyle`。
+- **R-FADE-2(已要求關閉者不再重發)** `toggleValue` 於第一個 await 之前記下要求值(`___valueToggleNow___`);`ckToggle` 見其為 false 即返回,涵蓋 `state` 尚未轉為 `hiding` 之空窗、`hiding` 中與已 `hidden`。不以 `state === 'hiding'` 判定(`state` 較晚寫入)。
+- **R-FADE-3(記錄不帶入下一次開啟)** 見 R-OUT-2:開啟時清除 `downInDrawer`。
+
+### 14.1 同型站點盤點(2026-12-19)
+
+| 浮層 | 關閉方式 | 結論 |
+|---|---|---|
+| `WDrawer`(浮動) | 淡出 300 ms 後移除兩層 | 有缺陷,已修 |
+| `WDrawer`(非浮動) | 半透明層(全透明)與偵測層(皆抽屜寬)於抽屜滑出之 300 ms 內仍蓋住正在展開之內容區 | 同機制,已修(cv362b,主控裁定) |
+| `WDialog`(`WConfirm` 經此) | 關閉無過場,遮罩隨 `v-if` 立即移除 | 無此情形 |
+| `buildPopper`(`WPopup`、`WTooltip` 及以其為底者) | 關閉無過場,直接 `hidden` | 無此情形 |
+| `WImageViewer`、`WImageCascading`(viewerjs,經 wsemi `domShowImages`) | wsemi 已以 `hide(true)` 立即關閉 | 無此情形 |
+
+### 14.2 已知限制
+
+- `ckToggle` 之 R-FADE-2 只擋偵測層之 `click`;`value` 由父層單向綁定且忽略 `input` 者,抽屜關閉後之行為同前(不再可點)。
+- 淡出期間落在下方內容之點擊,由內容自行處理(含再次開啟抽屜)。
+
+### 14.3 測試
+
+| 規則 | 測試檔 | 案 |
+|---|---|---|
+| R-FADE-1～R-FADE-3 | `test/e2e-drawerFadePassThrough.test.mjs`(測試頁沿用 `test/tools/e2e-entry-drawerOverlap.mjs`) | 滑鼠點擊、拖曳、觸控、父層關閉、`from-right`、程式派發 `click`(hiding、同一工作內兩次、hidden 後)、重開、記錄清除兩案、守門(opened、opening、抽屜本體、外層 `pointer-events:none`);非浮動:兩方向點擊、拖曳、觸控、抽屜本體、已開啟照舊 |
+
+### 14.4 變更紀錄
+
+- 2026-12-19 cv362:新增第十四節(R-FADE-1～3);R-OUT-2 增「開啟時清除」。
+- 2026-12-20 cv362b:R-FADE-1 去掉浮動條件,非浮動之關閉過場中亦不攔截(主控裁定:所有入口一致)。

@@ -543,6 +543,26 @@ describe(NAME, function() {
 
     })
 
+    describe('群組元件不提供關閉鈕(Breaking changes: 移除無作用之close屬性)', function() {
+
+        it('WGroupChipCheck與WGroupChipRadio之屬性不含close, 各chip之元素不帶_close屬性, 亦無關閉鈕', async function() {
+            for (let cmp of ['chipGroup', 'chipGroupCheck']) {
+                let { page } = await openCase(cmp)
+                let r = await page.evaluate(() => ({
+                    props: window.chipGroupProps(),
+                    attrs: document.querySelectorAll('#box-group [_close]').length,
+                    chips: document.querySelectorAll('#box-group .WTooltipTrigger').length,
+                }))
+                assert.strictEqual(r.chips, 3, cmp)
+                assert.strictEqual(r.props.check.includes('close'), false, `WGroupChipCheck之props=${r.props.check}`)
+                assert.strictEqual(r.props.radio.includes('close'), false, `WGroupChipRadio之props=${r.props.radio}`)
+                assert.strictEqual(r.attrs, 0, `${cmp}: 帶_close屬性之元素數`)
+                assert.strictEqual(await page.locator(`#box-group ${CLOSE}`).count(), 0, `${cmp}: 關閉鈕數`)
+            }
+        })
+
+    })
+
     describe('WGroupTags(以WButtonChip組成)', function() {
 
         //dragPoints, 第i與第j個標籤之拖曳起迄點

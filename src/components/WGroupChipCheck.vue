@@ -39,7 +39,6 @@
                 :paddingStyle="paddingStyle"
                 :shiftLeft="shiftLeft+item.spcShiftLeft"
                 :shiftRight="shiftRight+item.spcShiftRight"
-                _close="close"
                 :loading="loading"
                 :loadingColor="loadingColor"
                 :editable="editable"
@@ -111,7 +110,6 @@ import parseSpace from '../js/parseSpace.mjs'
  * @vue-prop {Boolean} [group=false] 輸入是否為群組模式布林值，若group=true時會取消marginStyle、borderWidth、borderRadiusStyle設定，預設false
  * @vue-prop {Object} [groupBorderRadiusStyle={left:true,right:true}] 輸入框圓角樣式物件，當群組模式group=true時才生效，可用鍵值為left、right、top、bottom、top-left、bottom-left、top-right、bottom-right，各鍵值為布林值，預設{left:true,right:true}
  * @vue-prop {Number} [groupShift=5] 輸入群組模式時第一按鈕左側以及最末按鈕右側與邊框距離數字，單位px，預設5
- * @vue-prop {Boolean} [close=false] 保留屬性，目前無作用(群組之按鈕不顯示關閉鈕)；需要可移除之項目時使用WGroupTags之editableClose，預設false
  * @vue-prop {Boolean} [loading=false] 輸入是否為載入模式布林值，預設false
  * @vue-prop {String} [loadingColor='black'] 輸入載入圖標顏色字串，預設'black'
  * @vue-prop {Boolean} [editable=true] 輸入是否為編輯模式布林值，預設true
@@ -310,10 +308,6 @@ export default {
         groupShift: {
             type: Number,
             default: 5,
-        },
-        close: {
-            type: Boolean,
-            default: false,
         },
         loading: {
             type: Boolean,

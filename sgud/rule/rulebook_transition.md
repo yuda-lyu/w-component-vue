@@ -60,7 +60,7 @@
 | `WGroupChipCheck.vue`、`WGroupChipRadio.vue`、`WGroupIconCheck.vue`、`WGroupIconRadio.vue`(相接排列之版面;焦點輪廓疊序 R-KB-STACK) | `e2e-buttonChipKeyboard` |
 | 以 WTooltip、WPopup 為底之元件的 `triggerTabindex` 傳入(`WButtonCircle.vue`、`WButtonChip.vue`、`WTextSuggestCore.vue`)與 `WShellEllipse.vue` 之停駐點 | `e2e-tooltipKeyboard`(各組件 Tab 停駐點表與真 Tab 序)、`e2e-hover`、`e2e-tooltipTouch`(WButtonCircle 觸控) |
 | `WDialog.vue` | `e2e-transitionState`、`e2e-hover`(WDialog 標題列儲存鈕)、`e2e-dialogKeyboard`(第十二節)、`e2e-dialogPressInside`(第十三節,點外側判定) |
-| `WDrawer.vue` | `e2e-drawerOverlap`(第九節)、`e2e-drawerPressInside`(第十三節,點外側判定) |
+| `WDrawer.vue` | `e2e-drawerOverlap`(第九節)、`e2e-drawerPressInside`(第十三節,點外側判定)、`e2e-drawerFadePassThrough`(第十四節) |
 | `WListExpandItem.vue`、`WGroupTags.vue`、`WGroupDragdrop.vue` | `e2e-transitionState` |
 | 偵測類指令(`domResize`、`domMutation`、`domStable`、`domVisible`、`createDetectDirective`) | `e2e-domDirectives`、`e2e-hiddenMeasure`、相關 `unit-*` |
 | `test/tools/e2e-setup.mjs`(共用層) | 所有 `e2e-*` 與 `unit-createTransitionState`、`unit-buildPopper`、`unit-buildPopperTrigger`、`unit-popupKeyboardFocus`、`unit-workerFuncs`、`unit-timedayWeekday`、`unit-launchWiring`(啟動點改動時) |

@@ -47,7 +47,7 @@
             <!-- overlay半透明灰色層 -->
             <div
                 class="ts"
-                :style="`position:${useAniPosition}; ${useDrawerDetectLoction} top:0px; bottom:0px; z-index:${useDrawerZIndex+1}; width:${useDrawerDetectWidth}; height:100%; opacity:${useAniOpacity}; background:${useAniColor};`"
+                :style="`position:${useAniPosition}; ${useDrawerDetectLoction} top:0px; bottom:0px; z-index:${useDrawerZIndex+1}; width:${useDrawerDetectWidth}; height:100%; opacity:${useAniOpacity}; background:${useAniColor}; ${useLayerPointerStyle}`"
                 v-if="showAni1Basic"
             >
             </div>
@@ -55,7 +55,7 @@
             <!-- overlay關閉事件監聽層, 與隱藏內層之向外陰影 -->
             <!-- 於捕獲階段記錄按下之處(抽屜內之子元件攔截pointerdown傳遞時仍記得到), 供click判斷是否起於抽屜內 -->
             <div
-                :style="`position:${useAniPosition}; ${useDrawerDetectLoction} top:0px; bottom:0px; z-index:${useDrawerZIndex+2}; width:${useDrawerDetectWidth}; height:100%;`"
+                :style="`position:${useAniPosition}; ${useDrawerDetectLoction} top:0px; bottom:0px; z-index:${useDrawerZIndex+2}; width:${useDrawerDetectWidth}; height:100%; ${useLayerPointerStyle}`"
                 @pointerdown.capture="ckDown"
                 @click="(ev)=>{ckToggle(ev,false)}"
                 v-show="showAni2Detect"
@@ -69,7 +69,7 @@
                     <div
                         ref="divDrawer"
                         :class="`ts ${useDrawerClassShadow}`"
-                        :style="`${useNoTransStyle} width:${useDrawerWidthTrans}px; height:100%; transform:translateX(${useDrawerTranslateX}%);`"
+                        :style="`${useNoTransStyle} width:${useDrawerWidthTrans}px; height:100%; transform:translateX(${useDrawerTranslateX}%); ${useDrawerPointerStyle}`"
                         v-domstable
                         @domstable="getStableDrawer"
                     >
@@ -443,6 +443,16 @@ export default {
             return this.afloatByFix ? 'fixed' : 'absolute'
         },
 
+        useLayerPointerStyle: function() {
+            //關閉過場中(hiding)半透明層與偵測層不攔截滑鼠, 浮動時淡出期間即可操作下方內容, 非浮動時(半透明層全透明)展開中之內容區同; 其餘狀態不設(沿用繼承值)
+            return this.state === 'hiding' ? 'pointer-events:none;' : ''
+        },
+
+        useDrawerPointerStyle: function() {
+            //抽屜本體位於偵測層內, 偵測層不攔截時須自行設回, 滑出中之抽屜才仍可點
+            return this.useLayerPointerStyle ? 'pointer-events:auto;' : ''
+        },
+
         useAniOpacity: function() {
             if (!this.afloatTrans) {
                 return 0
@@ -634,6 +644,11 @@ export default {
                 return
             }
 
+            //check, 已要求關閉(含關閉過場中與已關閉)者不再重複關閉與發出input(如程式對偵測層派發之click); 以toggleValue同步記下之要求值判定, 因state須待其await之後才成為hiding
+            if (vo.___valueToggleNow___ === false) {
+                return
+            }
+
             //偵測點擊為抽屜區之外
             let b = false
             try {
@@ -681,6 +696,9 @@ export default {
             let tagToggle = genID()
             vo.___tagToggleNow___ = tagToggle
 
+            //此次要求之開關值, 同樣於await之前記下(非響應式), 供ckToggle判定是否已在關閉中
+            vo.___valueToggleNow___ = value
+
             //wait $el
             await waitFun(() => {
                 return vo.$el !== undefined
@@ -721,6 +739,9 @@ export default {
 
                 //state
                 vo.state = 'opening'
+
+                //清除按下之記錄, 上一次開啟期間留下而未被click取用者(如按右鍵, 或於關閉過場中按於抽屜內)不帶入本次
+                vo.downInDrawer = false
 
                 // showAni1Basic: false,
                 // effAni1Basic: false,
