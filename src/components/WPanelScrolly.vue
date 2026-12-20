@@ -44,7 +44,7 @@ import domResize from '../js/domResize.mjs'
  * @vue-prop {Number} [barOpacity=0.6] 輸入捲軸透明度數字，預設0.6
  * @vue-prop {Number} [barOpacityHover=1] 輸入滑鼠移入時捲軸透明度數字，預設1
  *
- * 方法: scrollToElement(ele) 將內容區之子元素捲入可見範圍, 回傳是否已處理布林值
+ * 方法: scrollToElement(ele, opt) 將內容區之子元素捲入可見範圍, 回傳是否已處理布林值; opt.margin之預留距離見WPanelScrollyCore
  */
 export default {
     directives: {
@@ -119,9 +119,9 @@ export default {
 
         },
 
-        scrollToElement: function(ele) {
+        scrollToElement: function(ele, opt) {
             let core = this.$refs.core
-            return core ? core.scrollToElement(ele) : false
+            return core ? core.scrollToElement(ele, opt) : false
         },
 
         // resizeContent: function(msg) {

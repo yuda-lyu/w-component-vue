@@ -668,6 +668,49 @@
             </div>
 
 
+            <div class="bk">
+                <demolink
+                    :kbname="'w-group-chip-radio'"
+                    :casename="'group & scrollable'"
+                ></demolink>
+
+                <div style="max-width:420px;"><!-- 按鈕多於可放下之數: 不換列, 橫向捲動, 作用中按鈕自動捲入可見範圍 -->
+                    <w-group-chip-radio
+                        :items="WGroupChipRadio.many.items"
+                        v-model="WGroupChipRadio.many.select"
+                        :group="true"
+                        :borderColor="'#aaa'"
+                        :borderColorHover="'#aaa'"
+                        :borderColorActive="'orange lighten-2'"
+                        :scrollable="true"
+                    ></w-group-chip-radio>
+                </div>
+
+            </div>
+
+
+            <div class="bk">
+                <demolink
+                    :kbname="'w-group-chip-radio'"
+                    :casename="'group & scrollable & scrollAlign'"
+                ></demolink>
+
+                <div style="max-width:420px; padding:10px 0px; background:#f5f5f5;"><!-- 放得下時置中 -->
+                    <w-group-chip-radio
+                        :items="WGroupChipRadio.few.items"
+                        v-model="WGroupChipRadio.few.select"
+                        :group="true"
+                        :borderColor="'#aaa'"
+                        :borderColorHover="'#aaa'"
+                        :borderColorActive="'orange lighten-2'"
+                        :scrollable="true"
+                        :scrollAlign="'center'"
+                    ></w-group-chip-radio>
+                </div>
+
+            </div>
+
+
         </div>
 
 
@@ -740,6 +783,31 @@ export default {
                         text: 'Dashboard',
                         icon: mdiViewDashboard,
                     }
+                },
+                'many': {
+                    'items': [
+                        'Dashboard',
+                        'Schedule',
+                        'Profile',
+                        'History',
+                        'Apple',
+                        'Banana',
+                        'Cherry',
+                        'Grape',
+                        'Lemon',
+                        'Mango',
+                        'Orange',
+                        '橘子',
+                    ],
+                    'select': 'Mango'
+                },
+                'few': {
+                    'items': [
+                        'Dashboard',
+                        'Schedule',
+                        'Profile',
+                    ],
+                    'select': 'Schedule'
                 },
                 'objectTP': {
                     'items': [

@@ -58,6 +58,8 @@ import WGroupChipCheck from './WGroupChipCheck.vue'
  * @vue-prop {Boolean} [loading=false] 輸入是否為載入模式布林值，預設false
  * @vue-prop {String} [loadingColor='black'] 輸入載入圖標顏色字串，預設'black'
  * @vue-prop {Boolean} [editable=true] 輸入是否為編輯模式布林值，預設true
+ * @vue-prop {Boolean} [scrollable=false] 輸入是否為不換列之橫向捲動模式布林值，僅true時啟用，行為見WGroupChipCheck，預設false
+ * @vue-prop {String} [scrollAlign='start'] 輸入捲動模式下按鈕放得下時之排列字串，'center'置中，其他值視為'start'，預設'start'
  */
 export default {
     components: {
@@ -261,6 +263,14 @@ export default {
         editable: {
             type: Boolean,
             default: true,
+        },
+        scrollable: {
+            type: Boolean,
+            default: false,
+        },
+        scrollAlign: {
+            type: String,
+            default: 'start',
         },
     },
     data: function() {

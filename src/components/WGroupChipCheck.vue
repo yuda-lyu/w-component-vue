@@ -1,60 +1,68 @@
 <template>
     <div :changeItems="changeItems">
 
-        <template v-for="(item,kitem) in itemsTrans">
+        <!-- scrollable時以不換列橫向捲動容器包住按鈕列; 否則原樣渲染不增加DOM -->
+        <component
+            :is="scrollable===true?'WGroupChipScrollCore':'WGroupChipPlain'"
+            v-bind="scrollBind"
+        >
 
-            <WButtonChip
-                :style="`${useMarginStyle}`"
-                :key="kitem"
-                :text="get(item,`data.${keyText}`) || get(item,'data')"
-                :tooltip="get(item,`data.${keyTooltip}`)"
-                :icon="get(item,`data.${keyIcon}`)"
-                :iconColor="iconColor"
-                :iconColorHover="iconColorHover"
-                :iconColorActive="iconColorActive"
-                :iconSize="iconSize"
-                :textColor="textColor"
-                :textColorHover="textColorHover"
-                :textColorActive="textColorActive"
-                :textFontSize="textFontSize"
-                :borderUsed="group?item.spcBorderUsed:borderUsed"
-                :borderWidth="group?item.spcBorderWidth:borderWidth"
-                :borderRadius="borderRadius"
-                :borderRadiusStyle="group?item.spcBorderRadiusStyle:borderRadiusStyle"
-                :borderColor="borderColor"
-                :borderColorHover="borderColorHover"
-                :borderColorActive="borderColorActive"
-                :backgroundColor="backgroundColor"
-                :backgroundColorHover="backgroundColorHover"
-                :backgroundColorActive="backgroundColorActive"
-                :tooltipBorderRadius="tooltipBorderRadius"
-                :tooltipPaddingStyle="tooltipPaddingStyle"
-                :tooltipTextFontSize="tooltipTextFontSize"
-                :tooltipTextColor="tooltipTextColor"
-                :tooltipBackgroundColor="tooltipBackgroundColor"
-                :shadow="shadow"
-                :shadowStyle="shadowStyle"
-                :shadowActive="shadowActive"
-                :shadowActiveStyle="shadowActiveStyle"
-                :paddingStyle="paddingStyle"
-                :shiftLeft="shiftLeft+item.spcShiftLeft"
-                :shiftRight="shiftRight+item.spcShiftRight"
-                :loading="loading"
-                :loadingColor="loadingColor"
-                :editable="editable"
-                :disabledColor="'rgba(255,255,255,0.4)'"
-                :active="item.active"
-                @click="toggleState(item)"
-                @mouseenter="mouseenter(item,kitem)"
-                @mouseleave="mouseleave(item,kitem)"
-            >
-                <slot
-                    :item="item"
-                    :kitem="kitem"
-                ></slot>
-            </WButtonChip>
+            <template v-for="(item,kitem) in itemsTrans">
 
-        </template>
+                <WButtonChip
+                    :style="`${useMarginStyle}`"
+                    :key="kitem"
+                    :text="get(item,`data.${keyText}`) || get(item,'data')"
+                    :tooltip="get(item,`data.${keyTooltip}`)"
+                    :icon="get(item,`data.${keyIcon}`)"
+                    :iconColor="iconColor"
+                    :iconColorHover="iconColorHover"
+                    :iconColorActive="iconColorActive"
+                    :iconSize="iconSize"
+                    :textColor="textColor"
+                    :textColorHover="textColorHover"
+                    :textColorActive="textColorActive"
+                    :textFontSize="textFontSize"
+                    :borderUsed="group?item.spcBorderUsed:borderUsed"
+                    :borderWidth="group?item.spcBorderWidth:borderWidth"
+                    :borderRadius="borderRadius"
+                    :borderRadiusStyle="group?item.spcBorderRadiusStyle:borderRadiusStyle"
+                    :borderColor="borderColor"
+                    :borderColorHover="borderColorHover"
+                    :borderColorActive="borderColorActive"
+                    :backgroundColor="backgroundColor"
+                    :backgroundColorHover="backgroundColorHover"
+                    :backgroundColorActive="backgroundColorActive"
+                    :tooltipBorderRadius="tooltipBorderRadius"
+                    :tooltipPaddingStyle="tooltipPaddingStyle"
+                    :tooltipTextFontSize="tooltipTextFontSize"
+                    :tooltipTextColor="tooltipTextColor"
+                    :tooltipBackgroundColor="tooltipBackgroundColor"
+                    :shadow="shadow"
+                    :shadowStyle="shadowStyle"
+                    :shadowActive="shadowActive"
+                    :shadowActiveStyle="shadowActiveStyle"
+                    :paddingStyle="paddingStyle"
+                    :shiftLeft="shiftLeft+item.spcShiftLeft"
+                    :shiftRight="shiftRight+item.spcShiftRight"
+                    :loading="loading"
+                    :loadingColor="loadingColor"
+                    :editable="editable"
+                    :disabledColor="'rgba(255,255,255,0.4)'"
+                    :active="item.active"
+                    @click="toggleState(item)"
+                    @mouseenter="mouseenter(item,kitem)"
+                    @mouseleave="mouseleave(item,kitem)"
+                >
+                    <slot
+                        :item="item"
+                        :kitem="kitem"
+                    ></slot>
+                </WButtonChip>
+
+            </template>
+
+        </component>
 
     </div>
 </template>
@@ -65,8 +73,11 @@ import map from 'lodash-es/map.js'
 import each from 'lodash-es/each.js'
 import isEqual from 'lodash-es/isEqual.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
+import findIndex from 'lodash-es/findIndex.js'
 import arrHas from 'wsemi/src/arrHas.mjs'
+import isestr from 'wsemi/src/isestr.mjs'
 import WButtonChip from './WButtonChip.vue'
+import WGroupChipScrollCore from './WGroupChipScrollCore.vue'
 import parseSpace from '../js/parseSpace.mjs'
 
 
@@ -113,10 +124,18 @@ import parseSpace from '../js/parseSpace.mjs'
  * @vue-prop {Boolean} [loading=false] 輸入是否為載入模式布林值，預設false
  * @vue-prop {String} [loadingColor='black'] 輸入載入圖標顏色字串，預設'black'
  * @vue-prop {Boolean} [editable=true] 輸入是否為編輯模式布林值，預設true
+ * @vue-prop {Boolean} [scrollable=false] 輸入是否為不換列之橫向捲動模式布林值，僅true時啟用，預設false。啟用時按鈕排成一列、寬隨父層、高隨內容，放不下時以細捲軸橫向捲動(滾輪可橫捲)，按鈕之陰影與焦點外框不被裁切；作用中按鈕變更(初始、外部改值、點選、鍵盤)、按鈕列寬或面板寬改變時將作用中按鈕捲入可見範圍，複選以最後變為作用中者為準，僅取消作用不捲動；陰影之預留邊距以負外距抵銷，版面佔位同未啟用(可捲時另讓出8px捲軸)，惟左右兩端按陰影範圍內縮，且陰影畫在其後之內容之上
+ * @vue-prop {String} [scrollAlign='start'] 輸入捲動模式下按鈕放得下時之排列字串，'center'置中，其他值視為'start'靠起點，放不下時一律由起點排列，預設'start'
  */
 export default {
     components: {
         WButtonChip,
+        WGroupChipScrollCore,
+        //未啟用捲動模式時不增加任何DOM, 原樣渲染slot內容
+        WGroupChipPlain: {
+            functional: true,
+            render: (h, context) => context.children || [],
+        },
     },
     props: {
         multiCheck: {
@@ -321,6 +340,14 @@ export default {
             type: Boolean,
             default: true,
         },
+        scrollable: {
+            type: Boolean,
+            default: false,
+        },
+        scrollAlign: {
+            type: String,
+            default: 'start',
+        },
     },
     data: function() {
         return {
@@ -493,6 +520,41 @@ export default {
             vo.itemsTrans = items
 
             return ''
+        },
+
+        //捲動模式之容器設定, 未啟用時為空物件使容器不加任何屬性
+        scrollBind: function() {
+            let vo = this
+
+            //check
+            if (vo.scrollable !== true) {
+                return {}
+            }
+
+            //shadows, 按鈕實際會套用之陰影: 作用中為shadowActiveStyle(shadowActive), 其餘為shadowStyle(shadow)
+            let shadows = []
+            if (vo.shadowActive && isestr(vo.shadowActiveStyle)) {
+                shadows.push(vo.shadowActiveStyle)
+            }
+            if (vo.shadow && isestr(vo.shadowStyle)) {
+                shadows.push(vo.shadowStyle)
+            }
+
+            //actives, 作用中按鈕, 依value內順序(最後變為作用中者在後)
+            let values = vo.multiCheck ? (Array.isArray(vo.value) ? vo.value : []) : [vo.value]
+            let actives = []
+            each(values, (v) => {
+                let index = findIndex(vo.items, (item) => isEqual(item, v))
+                if (index >= 0) {
+                    actives.push({ data: v, index })
+                }
+            })
+
+            return {
+                shadows,
+                align: vo.scrollAlign,
+                actives,
+            }
         },
 
         useMarginStyle: function() {

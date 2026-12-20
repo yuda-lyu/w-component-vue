@@ -671,6 +671,49 @@
             </div>
 
 
+            <div class="bk">
+                <demolink
+                    :kbname="'w-group-chip-check'"
+                    :casename="'group & scrollable'"
+                ></demolink>
+
+                <div style="max-width:420px;"><!-- 按鈕多於可放下之數: 不換列, 橫向捲動, 最後變為作用中之按鈕自動捲入可見範圍 -->
+                    <w-group-chip-check
+                        :items="WGroupChipCheck.many.items"
+                        v-model="WGroupChipCheck.many.selects"
+                        :group="true"
+                        :borderColor="'#aaa'"
+                        :borderColorHover="'#aaa'"
+                        :borderColorActive="'orange lighten-2'"
+                        :scrollable="true"
+                    ></w-group-chip-check>
+                </div>
+
+            </div>
+
+
+            <div class="bk">
+                <demolink
+                    :kbname="'w-group-chip-check'"
+                    :casename="'group & scrollable & scrollAlign'"
+                ></demolink>
+
+                <div style="max-width:420px; padding:10px 0px; background:#f5f5f5;"><!-- 放得下時置中 -->
+                    <w-group-chip-check
+                        :items="WGroupChipCheck.few.items"
+                        v-model="WGroupChipCheck.few.selects"
+                        :group="true"
+                        :borderColor="'#aaa'"
+                        :borderColorHover="'#aaa'"
+                        :borderColorActive="'orange lighten-2'"
+                        :scrollable="true"
+                        :scrollAlign="'center'"
+                    ></w-group-chip-check>
+                </div>
+
+            </div>
+
+
         </div>
 
 
@@ -792,6 +835,31 @@ export default {
                             tooltip: 'tooltip for Profile',
                         }
                     ]
+                },
+                'many': {
+                    'items': [
+                        'Dashboard',
+                        'Schedule',
+                        'Profile',
+                        'History',
+                        'Apple',
+                        'Banana',
+                        'Cherry',
+                        'Grape',
+                        'Lemon',
+                        'Mango',
+                        'Orange',
+                        '橘子',
+                    ],
+                    'selects': ['Schedule', 'Mango']
+                },
+                'few': {
+                    'items': [
+                        'Dashboard',
+                        'Schedule',
+                        'Profile',
+                    ],
+                    'selects': ['Schedule']
                 },
                 'objectFA': {
                     'items': [

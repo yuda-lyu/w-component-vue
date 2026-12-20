@@ -641,6 +641,52 @@ describe(NAME, function() {
             await set('show', false)
         })
 
+        it('scrollToElement之opt.margin使目標連同預留距離捲入可見, 非有限非負數之邊視為0', async function() {
+            await mount({ direction: 'x', height: 0 })
+            let go = (id, margin) => page.evaluate(({ id, margin }) => window.vm.$refs.panel.scrollToElement(document.getElementById(id), { margin }), { id, margin })
+            //第10項之版面區間[834,914], 可視寬300: 右側另留20px故捲到634; 左側給值不影響右緣
+            assert.strictEqual(await go('item-1-10', { left: 30, right: 20 }), true)
+            await settle()
+            assert.strictEqual((await snap()).sl, 634)
+            //第2項之左緣98, 左側另留30px故捲到68
+            assert.strictEqual(await go('item-1-2', { left: 30, right: 20 }), true)
+            await settle()
+            assert.strictEqual((await snap()).sl, 68)
+            //無效值視為0: 同未給margin
+            assert.strictEqual(await go('item-1-10', { left: 'x', right: -5 }), true)
+            await settle()
+            assert.strictEqual((await snap()).sl, 614)
+        })
+
+        it('scrollToElement之opt.margin於兩向時上下亦適用', async function() {
+            await mount({ direction: 'xy', rows: 5, height: 100 })
+            await page.evaluate(() => window.vm.$refs.panel.scrollToElement(document.getElementById('item-4-10'), { margin: { bottom: 10, right: 10 } }))
+            await settle()
+            let s = await snap()
+            //第4列之版面區間[120,160]加下10, 可視高100扣8; 第10項[834,914]加右10, 可視寬300扣8
+            assert.deepStrictEqual([s.sl, s.st], [632, 78])
+            await page.evaluate(() => window.vm.$refs.panel.scrollToElement(document.getElementById('item-1-1'), { margin: { top: 10, left: 10 } }))
+            await settle()
+            s = await snap()
+            assert.deepStrictEqual([s.sl, s.st], [0, 0])
+        })
+
+        it('scrollToElement之opt.margin於目標在可視區上方時, 上緣多留top之距離', async function() {
+            await mount({ direction: 'xy', rows: 5, height: 100 })
+            await page.evaluate(() => window.vm.$refs.panel.scrollToElement(document.getElementById('item-4-10'), { margin: { bottom: 10, right: 10 } }))
+            await settle()
+            assert.deepStrictEqual([(await snap()).sl, (await snap()).st], [632, 78])
+            //第2列之版面區間[40,80]在可視區(78起)上方: 未給top捲到40, 另留10px捲到30; 第10項仍在可視寬內故sl不變
+            await page.evaluate(() => window.vm.$refs.panel.scrollToElement(document.getElementById('item-2-10')))
+            await settle()
+            assert.deepStrictEqual([(await snap()).sl, (await snap()).st], [632, 40])
+            await page.evaluate(() => window.vm.$refs.panel.scrollToElement(document.getElementById('item-4-10'), { margin: { bottom: 10, right: 10 } }))
+            await settle()
+            await page.evaluate(() => window.vm.$refs.panel.scrollToElement(document.getElementById('item-2-10'), { margin: { top: 10 } }))
+            await settle()
+            assert.deepStrictEqual([(await snap()).sl, (await snap()).st], [632, 30])
+        })
+
         it('scrollToElement呼叫時尚有待套用之scrollLeft者, 以本次呼叫為準', async function() {
             let r = await page.evaluate(() => {
                 window.mountCase({ direction: 'x', height: 0, scrollLeft: 500 })
@@ -882,6 +928,13 @@ describe(NAME, function() {
             assert.ok((await attrs()).content.includes('padding-top: 0px; padding-bottom: 0px;'), (await attrs()).content)
             await wheelAt(s.outer.left + 100, s.outer.top + 20, 0, 60)
             assert.strictEqual((await snap()).sl, 60)
+        })
+
+        it('偵測原生捲軸寬之隱藏元素不在Tab順序, 第一次Tab即到內容', async function() {
+            await mount({ rows: 1, height: 100 })
+            await page.evaluate(() => document.getElementById('item-1-1').setAttribute('tabindex', '0'))
+            await page.keyboard.press('Tab')
+            assert.strictEqual(await page.evaluate(() => document.activeElement.id), 'item-1-1')
         })
 
     })

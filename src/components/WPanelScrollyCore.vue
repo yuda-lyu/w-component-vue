@@ -12,7 +12,7 @@
         <!-- 計算nativeBarWidth, 需使用overflow:scroll否則firefox無法順利顯示右側捲軸 -->
         <div style="position:relative; width:0px; height:0px; opacity:0;">
             <div style="position:absolute; left:0; top:0;">
-                <div ref="divDetect" style="width:50px; height:50px; overflow:scroll;">
+                <div ref="divDetect" tabindex="-1" style="width:50px; height:50px; overflow:scroll;">
                     <div style="width:100px; height:100px;"></div>
                 </div>
             </div>
@@ -176,7 +176,7 @@ function nearest(s, v, lo, hi) {
  * @vue-prop {Number} [barOpacityHover=1] 輸入滑鼠移入時捲軸透明度數字，預設1
  *
  * 事件: resize, mutation, visible, scroll(from為'shell'、'bar'或'barX'), change-infor, update:scrollTop, update:scrollLeft
- * 方法: scrollToElement(ele) 將內容區之子元素捲入可見範圍, 回傳是否已處理布林值(ele非本面板內容區之子元素或面板未繪製時為false); 須於面板尺寸偵測完成後呼叫
+ * 方法: scrollToElement(ele, opt) 將內容區之子元素捲入可見範圍, 回傳是否已處理布林值(ele非本面板內容區之子元素或面板未繪製時為false); 須於面板尺寸偵測完成後呼叫。opt.margin為{top,right,bottom,left}之預留距離(px, 非有限非負數視為0), 目標連同預留距離捲入可見, 供子元素之陰影不被裁切
  */
 export default {
     directives: {
@@ -853,8 +853,14 @@ export default {
 
         },
 
-        scrollToElement: function(ele) {
+        scrollToElement: function(ele, opt) {
             let vo = this
+
+            //getMargin, opt.margin之預留距離(px), 使目標之陰影等繪製範圍一併捲入可見; 非有限非負數者視為0
+            let getMargin = (side) => {
+                let v = get(opt, `margin.${side}`)
+                return isenum(v, { use: 'nonnegative' }) ? Number(v) : 0
+            }
 
             //check
             let divShell = get(vo, '$refs.divShell')
@@ -882,7 +888,7 @@ export default {
             if (vo.hasX) {
                 let lo = (re.left - rs.left) / kx + divShell.scrollLeft
                 let cover = (vo.hasY && vo.contentHeightEff > 0 && !vo.isMobile) ? barThickness : 0
-                let s = nearest(divShell.scrollLeft, divShell.clientWidth - cover, lo, lo + re.width / kx)
+                let s = nearest(divShell.scrollLeft, divShell.clientWidth - cover, lo - getMargin('left'), lo + re.width / kx + getMargin('right'))
                 if (s !== divShell.scrollLeft) {
                     values.x = s
                 }
@@ -890,7 +896,7 @@ export default {
             if (vo.hasY) {
                 let lo = (re.top - rs.top) / ky + divShell.scrollTop
                 let cover = (vo.hasX && vo.contentWidthEff > 0 && !vo.isMobile) ? barThickness : 0
-                let s = nearest(divShell.scrollTop, divShell.clientHeight - cover, lo, lo + re.height / ky)
+                let s = nearest(divShell.scrollTop, divShell.clientHeight - cover, lo - getMargin('top'), lo + re.height / ky + getMargin('bottom'))
                 if (s !== divShell.scrollTop) {
                     values.y = s
                 }

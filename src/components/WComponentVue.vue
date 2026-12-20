@@ -26,6 +26,7 @@ import WGroupBaggage from './WGroupBaggage.vue'
 import WGroupBaggageItem from './WGroupBaggageItem.vue'
 import WGroupChipCheck from './WGroupChipCheck.vue'
 import WGroupChipRadio from './WGroupChipRadio.vue'
+import WGroupChipScrollCore from './WGroupChipScrollCore.vue'
 import WGroupDragdrop from './WGroupDragdrop.vue'
 import WGroupIconCheck from './WGroupIconCheck.vue'
 import WGroupIconRadio from './WGroupIconRadio.vue'
@@ -119,6 +120,7 @@ let WComponentVue = {
         Vue.component('w-group-baggage-item', WGroupBaggageItem)
         Vue.component('w-group-chip-check', WGroupChipCheck)
         Vue.component('w-group-chip-radio', WGroupChipRadio)
+        Vue.component('w-group-chip-scroll-core', WGroupChipScrollCore)
         Vue.component('w-group-dragdrop', WGroupDragdrop)
         Vue.component('w-group-icon-check', WGroupIconCheck)
         Vue.component('w-group-icon-radio', WGroupIconRadio)
