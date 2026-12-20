@@ -58,7 +58,12 @@
         <div class="container-overview">
         
             
-                <div class="description usertext"></p></div></div> 
+                <div class="description usertext"><p>捲動面板核心元件, 以原生可捲元素為殼並隱藏原生捲軸, 另以自訂細捲軸與殼雙向同步</p>
+<p>direction決定捲動軸向: 'y'(預設)為縱向, 高度隨內容並以viewHeightMax封頂; 'x'為水平, 寬度隨父層、高度隨內容(不套用viewHeightMax);
+'xy'為兩向, 寬度隨父層、高度以viewHeightMax封頂, 兩捲軸皆存在時讓出右下角。
+'x'與'xy'之內容寬度取其最大內容寬度(max-content, 不自動換行), 不足面板寬時撐滿面板寬。
+父層以內容寬度決定自身寬度者(如inline-block、絕對定位之未設寬度容器)須另給寬度; 本元件僅解除自身作為flex項目時之最小寬度(min-width:0)。
+水平軸之手勢: 觸控與觸控板橫滑為原生; 滑鼠滾輪於'x'預設轉為橫捲(見wheelToX), 於'xy'滾輪縱捲、Shift加滾輪橫捲(原生)。</p></p></div></div> 
 
 
 <h3 class="subsection-title" style="margin-top: 1em" data-jsdoc-vuejs="section-props">Props</h3>
@@ -77,13 +82,43 @@
         <td>Number</td>
         <td><code>400</code></td>
         <td>No</td>
-        <td>輸入顯示區最大高度，單位為px，預設400</td>
+        <td>輸入顯示區最大高度，單位為px，預設400；direction為'x'時不套用</td>
     </tr><tr>
         <td><code>scrollTop</code></td>
         <td>Number</td>
         <td><code>0</code></td>
         <td>No</td>
-        <td>輸入目前捲動值數字，預設0</td>
+        <td>輸入目前捲動值數字，預設0；direction為'x'時不套用</td>
+    </tr><tr>
+        <td><code>scrollLeft</code></td>
+        <td>Number</td>
+        <td><code>0</code></td>
+        <td>No</td>
+        <td>輸入目前水平捲動值數字，預設0；direction為'y'時不套用</td>
+    </tr><tr>
+        <td><code>direction</code></td>
+        <td>String</td>
+        <td><code>'y'</code></td>
+        <td>No</td>
+        <td>輸入捲動軸向字串，可選'y'、'x'、'xy'，其他值視為'y'，預設'y'</td>
+    </tr><tr>
+        <td><code>clipPadding</code></td>
+        <td>Object</td>
+        <td><code>{top:0,bottom:0}</code></td>
+        <td>No</td>
+        <td>輸入水平或兩向時內容上下之預留邊距物件，使子元素之陰影不被裁切，鍵為top與bottom，單位為px，非有限非負數之值視為0；direction為'y'時不套用；左右需預留者請自行於內容加內距</td>
+    </tr><tr>
+        <td><code>barAt</code></td>
+        <td>String</td>
+        <td><code>'content'</code></td>
+        <td>No</td>
+        <td>輸入水平捲軸位置字串，'content'為置於內容下緣(clipPadding.bottom之上緣)並疊在內容之上，'panel'為面板最底，其他值視為'content'，預設'content'；面板有縱向溢出時一律置於面板最底</td>
+    </tr><tr>
+        <td><code>wheelToX</code></td>
+        <td>Boolean</td>
+        <td><code>true</code></td>
+        <td>No</td>
+        <td>輸入direction為'x'時是否將滑鼠滾輪之縱向捲動轉為橫捲布林值，已達該方向盡頭或無橫向可捲時不攔截(由頁面接手)，預設true</td>
     </tr><tr>
         <td><code>barOpacity</code></td>
         <td>Number</td>
@@ -95,7 +130,7 @@
         <td>Number</td>
         <td><code>1</code></td>
         <td>No</td>
-        <td>輸入滑鼠移入時捲軸透明度數字，預設1</td>
+        <td>輸入滑鼠移入時捲軸透明度數字，預設1事件: resize, mutation, visible, scroll(from為'shell'、'bar'或'barX'), change-infor, update:scrollTop, update:scrollLeft方法: scrollToElement(ele) 將內容區之子元素捲入可見範圍, 回傳是否已處理布林值(ele非本面板內容區之子元素或面板未繪製時為false); 須於面板尺寸偵測完成後呼叫</td>
     </tr></tbody>
 </table>
 
@@ -120,7 +155,12 @@
 <dl class="details">
     
     <dt class="tag-description">Description:</dt>
-    <dd class="tag-description"><ul class="dummy"><li></p></div></div> 
+    <dd class="tag-description"><ul class="dummy"><li><p>捲動面板核心元件, 以原生可捲元素為殼並隱藏原生捲軸, 另以自訂細捲軸與殼雙向同步</p>
+<p>direction決定捲動軸向: 'y'(預設)為縱向, 高度隨內容並以viewHeightMax封頂; 'x'為水平, 寬度隨父層、高度隨內容(不套用viewHeightMax);
+'xy'為兩向, 寬度隨父層、高度以viewHeightMax封頂, 兩捲軸皆存在時讓出右下角。
+'x'與'xy'之內容寬度取其最大內容寬度(max-content, 不自動換行), 不足面板寬時撐滿面板寬。
+父層以內容寬度決定自身寬度者(如inline-block、絕對定位之未設寬度容器)須另給寬度; 本元件僅解除自身作為flex項目時之最小寬度(min-width:0)。
+水平軸之手勢: 觸控與觸控板橫滑為原生; 滑鼠滾輪於'x'預設轉為橫捲(見wheelToX), 於'xy'滾輪縱捲、Shift加滾輪橫捲(原生)。</p></p></div></div> 
 
 
 <h3 class="subsection-title" style="margin-top: 1em" data-jsdoc-vuejs="section-props">Props</h3>
@@ -139,13 +179,43 @@
         <td>Number</td>
         <td><code>400</code></td>
         <td>No</td>
-        <td>輸入顯示區最大高度，單位為px，預設400</td>
+        <td>輸入顯示區最大高度，單位為px，預設400；direction為'x'時不套用</td>
     </tr><tr>
         <td><code>scrollTop</code></td>
         <td>Number</td>
         <td><code>0</code></td>
         <td>No</td>
-        <td>輸入目前捲動值數字，預設0</td>
+        <td>輸入目前捲動值數字，預設0；direction為'x'時不套用</td>
+    </tr><tr>
+        <td><code>scrollLeft</code></td>
+        <td>Number</td>
+        <td><code>0</code></td>
+        <td>No</td>
+        <td>輸入目前水平捲動值數字，預設0；direction為'y'時不套用</td>
+    </tr><tr>
+        <td><code>direction</code></td>
+        <td>String</td>
+        <td><code>'y'</code></td>
+        <td>No</td>
+        <td>輸入捲動軸向字串，可選'y'、'x'、'xy'，其他值視為'y'，預設'y'</td>
+    </tr><tr>
+        <td><code>clipPadding</code></td>
+        <td>Object</td>
+        <td><code>{top:0,bottom:0}</code></td>
+        <td>No</td>
+        <td>輸入水平或兩向時內容上下之預留邊距物件，使子元素之陰影不被裁切，鍵為top與bottom，單位為px，非有限非負數之值視為0；direction為'y'時不套用；左右需預留者請自行於內容加內距</td>
+    </tr><tr>
+        <td><code>barAt</code></td>
+        <td>String</td>
+        <td><code>'content'</code></td>
+        <td>No</td>
+        <td>輸入水平捲軸位置字串，'content'為置於內容下緣(clipPadding.bottom之上緣)並疊在內容之上，'panel'為面板最底，其他值視為'content'，預設'content'；面板有縱向溢出時一律置於面板最底</td>
+    </tr><tr>
+        <td><code>wheelToX</code></td>
+        <td>Boolean</td>
+        <td><code>true</code></td>
+        <td>No</td>
+        <td>輸入direction為'x'時是否將滑鼠滾輪之縱向捲動轉為橫捲布林值，已達該方向盡頭或無橫向可捲時不攔截(由頁面接手)，預設true</td>
     </tr><tr>
         <td><code>barOpacity</code></td>
         <td>Number</td>
@@ -157,7 +227,7 @@
         <td>Number</td>
         <td><code>1</code></td>
         <td>No</td>
-        <td>輸入滑鼠移入時捲軸透明度數字，預設1</td>
+        <td>輸入滑鼠移入時捲軸透明度數字，預設1事件: resize, mutation, visible, scroll(from為'shell'、'bar'或'barX'), change-infor, update:scrollTop, update:scrollLeft方法: scrollToElement(ele) 將內容區之子元素捲入可見範圍, 回傳是否已處理布林值(ele非本面板內容區之子元素或面板未繪製時為false); 須於面板尺寸偵測完成後呼叫</td>
     </tr></tbody>
 </table>
 
@@ -273,7 +343,7 @@
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Sun Dec 20 2026 18:47:41 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Mon Dec 21 2026 00:19:54 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>
