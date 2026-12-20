@@ -1,11 +1,18 @@
 <template>
     <div
+        :style="hasX?'min-width:0;':null"
         v-domresize
         @domresize="resizePanel"
     >
         <WPanelScrollyCore
+            ref="core"
             :viewHeightMax="viewHeight"
             :scrollTop="scrollTop"
+            :scrollLeft="scrollLeft"
+            :direction="direction"
+            :clipPadding="clipPadding"
+            :barAt="barAt"
+            :wheelToX="wheelToX"
             :barOpacity="barOpacity"
             :barOpacityHover="barOpacityHover"
             v-on="$listeners"
@@ -22,10 +29,22 @@ import domResize from '../js/domResize.mjs'
 
 
 /**
+ * 捲動面板元件, 以自身之尺寸封頂WPanelScrollyCore; 軸向、水平捲軸與邊距之行為見WPanelScrollyCore
+ *
+ * direction為'y'(預設)與'xy'時高度以自身高度封頂(須由外部給高度); 'x'時寬度隨父層、高度隨內容。
+ * 父層以內容寬度決定自身寬度者(如inline-block、絕對定位之未設寬度容器)須另給寬度。
+ *
  * @vue-prop {Number} [viewHeightMax=400] 輸入顯示區最大高度數字，單位為px，預設400
  * @vue-prop {Number} [scrollTop=0] 輸入目前捲動值數字，預設0
+ * @vue-prop {Number} [scrollLeft=0] 輸入目前水平捲動值數字，預設0
+ * @vue-prop {String} [direction='y'] 輸入捲動軸向字串，可選'y'、'x'、'xy'，其他值視為'y'，預設'y'
+ * @vue-prop {Object} [clipPadding={top:0,bottom:0}] 輸入水平或兩向時內容上下之預留邊距物件，鍵為top與bottom，單位為px
+ * @vue-prop {String} [barAt='content'] 輸入水平捲軸位置字串，可選'content'、'panel'，預設'content'
+ * @vue-prop {Boolean} [wheelToX=true] 輸入direction為'x'時是否將滑鼠滾輪轉為橫捲布林值，預設true
  * @vue-prop {Number} [barOpacity=0.6] 輸入捲軸透明度數字，預設0.6
  * @vue-prop {Number} [barOpacityHover=1] 輸入滑鼠移入時捲軸透明度數字，預設1
+ *
+ * 方法: scrollToElement(ele) 將內容區之子元素捲入可見範圍, 回傳是否已處理布林值
  */
 export default {
     directives: {
@@ -42,6 +61,26 @@ export default {
         scrollTop: {
             type: Number,
             default: 0,
+        },
+        scrollLeft: {
+            type: Number,
+            default: 0,
+        },
+        direction: {
+            type: String,
+            default: 'y',
+        },
+        clipPadding: {
+            type: Object,
+            default: () => ({ top: 0, bottom: 0 }),
+        },
+        barAt: {
+            type: String,
+            default: 'content',
+        },
+        wheelToX: {
+            type: Boolean,
+            default: true,
         },
         barOpacity: {
             type: Number,
@@ -62,6 +101,11 @@ export default {
         }
     },
     computed: {
+
+        hasX: function() {
+            return this.direction === 'x' || this.direction === 'xy'
+        },
+
     },
     methods: {
 
@@ -73,6 +117,11 @@ export default {
             //save
             vo.viewHeight = msg.snew.offsetHeight
 
+        },
+
+        scrollToElement: function(ele) {
+            let core = this.$refs.core
+            return core ? core.scrollToElement(ele) : false
         },
 
         // resizeContent: function(msg) {

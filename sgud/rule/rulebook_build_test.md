@@ -129,6 +129,7 @@
 ### 4.2 規則
 
 - **R-PW-ONLY**:`src`、`test`、`toolg` 之 `.mjs`／`.js`(含動態 import、`require`)不得引用 `playwright`／`playwright-core`;`package.json` 不得宣告兩者。盤點指令(命中數須為 0;防空集合以 w-playwright 之 `src/_pw.mjs` 必命中):`rg -n --glob '*.{mjs,js}' --glob '!**/node_modules/**' --glob '!**/dist/**' "(from\s+|import\(\s*|require\(\s*)['\"\`]playwright(-core)?['\"\`/]" .` 與 `rg -n --glob '**/package.json' --glob '!**/node_modules/**' "\"playwright(-core)?\"\s*:" .`。
+- `launchBrowser({ showScrollbars: true })` 另傳 `ignoreDefaultArgs: ['--hide-scrollbars']`(量原生捲軸佔位之測試用,如 `unit-panelScrollyDirection`);未傳者不變。
 - **R-PW-AUTO**:`launchBrowser` 傳 `autoInstall: true`(缺 Playwright 指定版本之受管瀏覽器時首次啟動下載一次,與改前 w-package-tools-e2e 之行為一致);不傳 `installDeps`(Linux 缺系統相依時不自動安裝,見 4.4)。受管瀏覽器亦可先以 `wpw.ensureChromium()` 取得;不用 `npx playwright install`;離線以 `PLAYWRIGHT_BROWSERS_PATH`(載入前設定)。
 - **R-PW-WIRING**:啟動點送出之選項含守門(`args` 最後一個元素為恰一串之 `--disable-features`,含 `AutofillAiWalletPrivatePasses` 與 Playwright 預設),以 `wpw.setBrowserTypeForTest` 斷言且**斷言替身呼叫次數 >0**;至少一案以替身之 `next()` 走真路徑。
 - **R-PW-HEADLESS**:本套件測試只啟動 Playwright 受管之 headless shell(`headless: true`、無通道;不觸發 Chromium 之登入呼叫);每案新啟瀏覽器(`beforeEach`)為案例隔離所需,不共用。**若日後測試改啟動真 Chrome、Edge 或完整 Chromium**(`channel`、`headless: false`),須改為每檔最多啟動一次(`before` 起、`after` 關,案例各開 `newContext()`),以 `findSystemChrome` 判可用性(不以真啟動探測),並於跑前後讀錯誤密碼次數。

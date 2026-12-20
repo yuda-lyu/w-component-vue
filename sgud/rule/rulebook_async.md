@@ -55,7 +55,7 @@
 | `src/components/WListVertical.vue` `updateUseItems` | `___tagUseItemsNow___` | `funFilter` 回 Promise 並 `await` 之後 | `e2e-listVerticalOverlap`(5) |
 | `src/components/WTree.vue` `setData` | `___tagSetDataNow___` | `getRowsFromData`、`waitFun(wdl)`、`wdl.setRows` 各之後 | `e2e-treeDataOverlap`(WTree 7) |
 | `src/components/WJsonView.vue` `setData` | `___tagSetDataNow___` | `parseData`、`waitFun(wt)`、`wt.setData` 各之後;`finally` 只讓最後一次解鎖 `lockFromSetData` | `e2e-treeDataOverlap`(WJsonView 8) |
-| `src/components/WPanelScrollyCore.vue` `updateScrollTop` | `___tagScrollTopNow___`(另持待套用值 `___scrollTopWait___`,見 R-LW-PENDING) | `waitFun(divShell、divBar)` 之後(寫入 `scrollTop` 前);放棄者不改待套用值 | `e2e-scrollyCoreOverlap`(24) |
+| `src/components/WPanelScrollyCore.vue` `updateScrollPos`(`updateScrollTop`／`updateScrollLeft` 之共同實作) | 各軸各自持有:`___tagScrollTopNow___`／`___tagScrollLeftNow___`(另持待套用值 `___scrollTopWait___`／`___scrollLeftWait___`,見 R-LW-PENDING;欄名集中於 `AXES`) | `waitFun(divShell、捲軸)` 之後(寫入捲動值前);放棄者不改待套用值 | `e2e-scrollyCoreOverlap`(24)、`unit-panelScrollyDirection` |
 
 盤點指令(新增 async 狀態寫入站點或改動上列函式前先跑,逐筆判是否同類):
 

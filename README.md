@@ -82,8 +82,8 @@ Vue2通用UI元件庫:按鈕、輸入、彈窗、清單、樹與版面等
 | WPanelDivideVerticalTriple | [ratio1], [ratio2], [ratio1Min], [ratio1Max], [ratio2Min], [ratio2Max], [sectionHeightMin], [sectionHeightMax], [topHeightMin], [topHeightMax], [centerHeightMin], [centerHeightMax], [bottomHeightMin], [bottomHeightMax], [barColor], [barSize], [barBorderColor], [barBorderSize] | 三分垂直分割組件，由上、中、下3個分區與2條可拖曳分隔條組成，各分區內容以具名scoped slot(top、center、bottom)帶出，各slot帶出ratio(分區比例)、width(分區寬px)、height(分區高px) 事件:update:ratio1、update:ratio2、resize |
 | WPanelLabelItem | [label], [labelWidth], [labelHeight], [labelColor], [labelFontSize], [labelHorizontalAlign], [labelVerticalAlign], [labelShiftTop], [space], [seplines], [floatForItemSub] |  |
 | WPanelScale | [scale] |  |
-| WPanelScrolly | [viewHeightMax], [scrollTop], [barOpacity], [barOpacityHover] |  |
-| WPanelScrollyCore | [viewHeightMax], [scrollTop], [barOpacity], [barOpacityHover] |  |
+| WPanelScrolly | [viewHeightMax], [scrollTop], [scrollLeft], [direction], [clipPadding], [barAt], [wheelToX], [barOpacity], [barOpacityHover] | 捲動面板元件, 以自身之尺寸封頂WPanelScrollyCore; 軸向、水平捲軸與邊距之行為見WPanelScrollyCore |
+| WPanelScrollyCore | [viewHeightMax], [scrollTop], [scrollLeft], [direction], [clipPadding], [barAt], [wheelToX], [barOpacity], [barOpacityHover] | 捲動面板核心元件, 以原生可捲元素為殼並隱藏原生捲軸, 另以自訂細捲軸與殼雙向同步 |
 | WPanelStripe | [hasHeader], [hasFooter], [padding], [borderRadius], [headerBackgroundColor], [contentBackgroundColor], [footerBackgroundColor], [shadow] |  |
 | WPickSurface | [width], [height], [cursorSize], [axis], [locLeft], [locTop], [cursorColor], [cursorBorderColor], [editable] | 拾取面，於一個平面上以指標(滑鼠、觸控、觸控筆)挑選一個位置 事件:pick、update:locLeft、update:locTop、pick-end |
 | WPopup | [value], [displayType], [cmpZIndex], [isolated], [minWidth], [maxWidth], [autoFitMinWidth], [autoFitMaxWidth], [placement], [placementDistX], [placementDistY], [borderRadius], [textFontSize], [textColor], [backgroundColor], [paddingStyle], [modeHide], [shadow], [shadowStyle], [transitionTime], [labelContent], [editable], [triggerTabindex] | 彈窗本體(teleport至body之.WPopperFix)提供可偵測之state屬性(hidden、opening、opened), 詳見WTooltip, 內層內容淡入與滑入結束才為opened |
@@ -270,6 +270,29 @@ await page.locator('.WPopperFix[state="opened"]').waitFor()
 
 //dialog: give the wrapper element of WDialog an id, then wait until opened (after maximize/restore, until back to opened)
 await page.locator('#myDialog [state="opened"]').waitFor()
+```
+
+## Scroll directions of WPanelScrolly
+
+`WPanelScrolly` (and `WPanelScrollyCore`) scroll vertically by default. Since versions after 2.5.116 the `direction` prop adds horizontal and two-axis scrolling; without it (or with any other value) styles and behavior are as before.
+
+| Prop | Default | Meaning |
+|---|---|---|
+| `direction` | `'y'` | `'y'`, `'x'` or `'xy'`. |
+| `scrollLeft` | `0` | Horizontal scroll position in px, two-way with `.sync` like `scrollTop` (`update:scrollLeft` reports it). Used with `'x'` and `'xy'`. |
+| `clipPadding` | `{ top: 0, bottom: 0 }` | Space in px reserved above and below the content inside the panel, so that box shadows of the content are not cut. Applied for `'x'` and `'xy'` only. |
+| `barAt` | `'content'` | Vertical position of the horizontal bar: at the lower edge of the content (above `clipPadding.bottom`) or at the bottom of the panel (`'panel'`). |
+| `wheelToX` | `true` | With `'x'`, turn vertical wheel movement into horizontal scrolling; the page scrolls again at either end. |
+
+- Size: with `'x'` the width follows the parent and the height follows the content, so `viewHeightMax` has no effect; with `'xy'` `viewHeightMax` caps the height. The content is as wide as it needs to be (`width: max-content`), so give it its own width limit if it should wrap. A parent that shrinks to fit its content needs an explicit width.
+- Touch scrolling is native. `Shift` + wheel and horizontal wheel movement are handled by the browser.
+- `scrollToElement(element)` scrolls a descendant of the content into the nearest visible position on each active axis (without `scrollIntoView`, so the page does not move) and returns `true`, or `false` when the element is not part of the content or the panel is not rendered. Call it after the panel has measured its content.
+- The horizontal bar uses the same `barOpacity` and `barOpacityHover` as the vertical one. The `scroll` events carry `from: 'barX'` for the horizontal bar, and `change-infor` adds `sli`, `sln`, `cw` and `cwe` with `'x'` and `'xy'`.
+
+```vue
+<w-panel-scrolly direction="x" :clipPadding="{ top: 10, bottom: 14 }" :scrollLeft.sync="scrollLeft">
+    <div style="white-space:nowrap;">...</div>
+</w-panel-scrolly>
 ```
 
 ## Breaking changes

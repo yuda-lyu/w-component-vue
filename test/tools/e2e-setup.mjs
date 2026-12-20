@@ -98,10 +98,15 @@ function removeBundle(name) {
 
 
 //launchBrowser, 全專案唯一Chromium啟動出口, 一律經w-playwright(規則帳本四: R-PW-ONLY、R-PW-WIRING)
-async function launchBrowser() {
+//  opt.showScrollbars: true時去掉Playwright預設之--hide-scrollbars, 原生捲軸佔版面(如桌面瀏覽器), 供驗證原生捲軸之隱藏與自訂捲軸; 未給時與修前相同(原生捲軸寬0, 等同覆蓋式捲軸)
+async function launchBrowser(opt = {}) {
     //wpw.launchChromium: 無頭預設為Playwright受管之headless shell; 命令列恰一個--disable-features(Playwright預設+AutofillAiWalletPrivatePasses), 免真Chrome/Chromium於每次啟動呼叫登入驗證
     //autoInstall: 缺Playwright指定版本之瀏覽器時首次啟動自動下載一次(與改前一致), 版本由w-playwright所依之playwright-core決定
-    return await wpw.launchChromium({ headless: true, autoInstall: true })
+    let optLaunch = { headless: true, autoInstall: true }
+    if (opt.showScrollbars === true) {
+        optLaunch.ignoreDefaultArgs = ['--hide-scrollbars']
+    }
+    return await wpw.launchChromium(optLaunch)
 }
 
 

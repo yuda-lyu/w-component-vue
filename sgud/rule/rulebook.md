@@ -13,5 +13,6 @@
 | `rulebook_trigger.md` | `WTooltip`／`WPopup` 觸發層(tabindex 選項、鍵盤、Esc、觸控) | 十一 | R-TRG-* |
 | `rulebook_keyboard.md` | 鍵盤可及性(停駐點、啟動鍵、焦點輪廓、彈窗與對話框焦點) | 十二 | R-KB-* |
 | `rulebook_outside.md` | 浮動 `WDrawer`、`WDialog` 之點外側判定(以按下之處為準)、`WDrawer` 關閉過場中之事件穿透、站點盤點、已知限制 | 十三、十四 | R-OUT-*、R-FADE-* |
+| `rulebook_scroll.md` | `WPanelScrolly`／`WPanelScrollyCore` 之捲動軸向(`direction`)、水平捲軸、滾輪、`scrollToElement`、`clipPadding`、`barAt` | 十五 | R-SCR-* |
 
 新增規則寫入所屬分檔;新增節時於上表加列。

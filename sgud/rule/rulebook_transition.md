@@ -68,6 +68,8 @@
 | `WExplorer.vue`(`convertItems` 之錯誤處理) | `e2e-explorerError` |
 | `WTimedayCore.vue`(日曆核心;`WTimeday`、`WTimedayRange(Core)`、`WTimeminute(Core)`、`WTimeminuteRange(Core)` 共用)、`WTimeday.vue` | `e2e-timeday`、`unit-timedayWeekday` |
 | `src/js/verifyInputValue.mjs`、`WTextCore.vue`、`WTextIntCore.vue`、`WText.vue`、`WTextInt.vue` | `unit-verifyInputValue`、`e2e-textVerify` |
+| `WPanelScrolly.vue`、`WPanelScrollyCore.vue` | `unit-panelScrollyDirection`、`e2e-panelScrolly`、`e2e-scrollyCoreOverlap`、`e2e-listVerticalOverlap`、`e2e-expandItemOverlap`、`e2e-hiddenMeasure`、`e2e-transitionState`(後四者為使用 `WPanelScrolly` 之元件回歸;第十五節) |
+| `src/AppZoneWPanelScrolly.vue` | `e2e-panelScrolly`、`unit-exampleNames` |
 | `src/js/isPropUnchanged.mjs`(尚無元件呼叫,無須跑 e2e) | `unit-isPropUnchanged` |
 | `src/js/cvCellText.mjs`、`pickRowsByKeys.mjs`、`autoComparator.mjs`、`filterRowsByAll.mjs`(尚無元件呼叫,無須跑 e2e) | 各自同名之 `unit-cvCellText`、`unit-pickRowsByKeys`、`unit-autoComparator`、`unit-filterRowsByAll` |
 
