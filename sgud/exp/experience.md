@@ -66,3 +66,12 @@
 - **`scrollbar-width: thin` 會使 `::-webkit-scrollbar` 樣式失效**(Chromium);原生捲軸式之自訂細捲軸,thumb 之前有箭鈕區,以座標拖曳須自其下方起(本機實測距頂 20 px 可拖,10 px 拖不動)。
 - **面板自掛載起即零尺寸者量不到原生捲軸寬**(`v-domresize` 不回報,維持預設值):測零寬高須先以正常尺寸掛載再縮小。
 - **`afterEach` 內之記錄斷言一失敗即中止整個套件**:修前版之紅測會只跑到第一個紅案,須以 `--grep … --invert` 排除該案另跑,兩次合計。
+
+## 2026-12-21 自訂捲軸 Tab 停點與外層裁切殼被捲動(cv1428,Gitea #380,規則帳本 R-SCR-BAR-TAB、R-SCR-OUTER-CLIP、15.5)
+
+- **`tabindex="-1"` 只擋 Tab 一條路**:`.focus()`、`scrollIntoView`(預設、`start`、`center`)、網址錨點仍會逐層捲動所有捲動容器,`overflow:hidden` 之外層也是捲動容器。要根除須使外層不成為捲動容器(`overflow:clip`)。先量路徑全集(Tab、Shift+Tab、`.focus()`、各種對齊之 `scrollIntoView`、錨點、鍵盤、滾輪、選取拖曳、滑鼠按捲軸、元件方法)再選手法;只加 `tabindex` 時覆蓋式捲軸之 `.focus()` 仍位移 8px。
+- **`overflow:clip` 不是一換即可**:`hidden` 另使元素成為區塊格式化脈絡(避讓浮動、不與子元素邊距合併),`clip` 不會;須加 `display:flow-root`,並以「左側有浮動元素」之案量版面矩形與 `hidden` 逐一相同。
+- **Vue 2 之 `:style` 字串會被解析為物件,同屬性之重複宣告後者覆蓋前者**(`overflow:hidden; overflow:clip` 不能當 CSS 後備);退回只能以 JS 偵測(`CSS.supports('overflow','clip')`)。測試以替身把 `CSS.supports` 改為假、非函式、整個刪除 `window.CSS` 三種驗退回;`delete window.CSS.supports` 之後無法還原,須先存原函式。
+- **Chrome 序列化 `style` 屬性之宣告次序隨套用路徑而異**(首次渲染依樣式字串之次序,切換 `direction` 之更新依既有物件之次序,實測同一元素兩種次序):斷言樣式字串須比宣告集合(排序後相接),不比原字串。
+- **聚焦「僅部分可見」之元素,Chrome 不一定把它整個捲入**(`xy` 末項實測只露出左緣約 38px;同內容之原生 `overflow:auto` 純 div 相同,修前修後之位置亦相同)。「聚焦後捲入可見」之斷言以同內容、同可視尺寸之原生純 div 之聚焦捲動位置為對照,不假設整個可見;對照組之尺寸取殼之 `offsetWidth`／`offsetHeight`,原生捲軸寬 15 時其可視區才與殼相同。
+- **探針之 Tab 路徑須設上限且涵蓋到 `.sb`**:內容項數多者先在項上耗盡按鍵,修前之 Tab 欄被低估(結構相同);要看 `.sb` 是否為停點,取內容項少之組態。

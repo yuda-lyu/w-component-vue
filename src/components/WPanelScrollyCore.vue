@@ -60,9 +60,11 @@
                 `"
             >
 
+                <!-- 自訂捲軸為原生可捲元素, 瀏覽器會使其可經Tab聚焦(Chromium之鍵盤可聚焦捲動容器、Firefox), 故帶tabindex=-1不為Tab停點(同原生捲軸); 鍵盤捲動經內容(divShell或其內可聚焦之元素), 滑鼠拖曳與點擊照舊 -->
                 <div
                     ref="divBar"
                     class="sb"
+                    tabindex="-1"
                     :style="`
                         width:8px; height:${barHeightY}px;
                         box-sizing:content-box;
@@ -88,9 +90,11 @@
                 `"
             >
 
+                <!-- 同divBar不在Tab順序; 覆蓋式捲軸(isMobile)時本捲軸置於外層裁切殼之外, 外層不可被捲動(見styleOuter)故聚焦亦不使內容位移 -->
                 <div
                     ref="divBarX"
                     class="sb"
+                    tabindex="-1"
                     :style="`
                         width:100%; height:8px;
                         box-sizing:content-box;
@@ -135,6 +139,12 @@ let AXES = {
 }
 
 
+//supportsOverflowClip, 瀏覽器是否支援overflow:clip(Chrome與Edge 90、Firefox 81、Safari 16起); 無CSS.supports(非瀏覽器環境、極舊瀏覽器)者視為不支援
+function supportsOverflowClip() {
+    return typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('overflow', 'clip')
+}
+
+
 //canScrollY, 元素是否尚可於d方向(正值向下)縱向捲動
 function canScrollY(ele, d) {
     if (ele.scrollHeight <= ele.clientHeight || !/(auto|scroll)/.test(window.getComputedStyle(ele).overflowY)) {
@@ -164,6 +174,8 @@ function nearest(s, v, lo, hi) {
  * 'x'與'xy'之內容寬度取其最大內容寬度(max-content, 不自動換行), 不足面板寬時撐滿面板寬。
  * 父層以內容寬度決定自身寬度者(如inline-block、絕對定位之未設寬度容器)須另給寬度; 本元件僅解除自身作為flex項目時之最小寬度(min-width:0)。
  * 水平軸之手勢: 觸控與觸控板橫滑為原生; 滑鼠滾輪於'x'預設轉為橫捲(見wheelToX), 於'xy'滾輪縱捲、Shift加滾輪橫捲(原生)。
+ * 鍵盤: 自訂捲軸帶tabindex=-1, 不為Tab停點(同原生捲軸); 內容無可聚焦元素時內容殼為停點並可用方向鍵捲動, 內容有可聚焦元素時聚焦即捲入可見。
+ * 外層裁切殼以overflow:clip(不支援之瀏覽器退回hidden)使焦點、scrollIntoView與錨點導向不致捲動它而令內容整體位移, 位移由內容殼吸收。
  *
  * @vue-prop {Number} [viewHeightMax=400] 輸入顯示區最大高度，單位為px，預設400；direction為'x'時不套用
  * @vue-prop {Number} [scrollTop=0] 輸入目前捲動值數字，預設0；direction為'x'時不套用
@@ -375,10 +387,15 @@ export default {
 
         styleOuter: function() {
             let vo = this
+
+            //外層只負責裁切, 不可被捲動: overflow:hidden之外層仍是捲動容器, 子孫被聚焦、scrollIntoView或錨點導向時瀏覽器會捲動它(覆蓋式捲軸置於其外, 原生捲軸被推出其外), 使內容整體位移且不復原; overflow:clip不是捲動容器, 任何路徑皆不能捲動它, 位移改由殼(divShell)吸收
+            //display:flow-root使外層仍為區塊格式化脈絡(同hidden: 不與浮動元素重疊、不與子元素之邊距合併); 瀏覽器不支援clip時退回hidden(同先前, 外層可被捲動)
+            let clip = supportsOverflowClip()
+
             if (!vo.hasX) {
-                return `position:relative; width:100%; overflow-x:hidden;`
+                return clip ? `position:relative; width:100%; overflow-x:clip; display:flow-root;` : `position:relative; width:100%; overflow-x:hidden;`
             }
-            return `position:relative; z-index:0; width:100%; height:${vo.panelHeight}px; overflow:hidden;`
+            return `position:relative; z-index:0; width:100%; height:${vo.panelHeight}px; ${clip ? 'overflow:clip; display:flow-root;' : 'overflow:hidden;'}`
         },
 
         styleShell: function() {

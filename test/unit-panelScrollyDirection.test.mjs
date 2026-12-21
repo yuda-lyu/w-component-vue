@@ -12,6 +12,12 @@ import { bundleEntry, removeBundle, launchBrowser, openPage } from './tools/e2e-
 let NAME = 'unit-panelScrollyDirection'
 let SRC = process.env.W_SRC_DIR ? path.resolve(process.env.W_SRC_DIR) : null
 
+//樣式字串之宣告集合(排序後以'; '相接): style屬性之序列化次序隨套用路徑而異(首次渲染依樣式字串之次序, 切換direction之更新依既有物件之次序), 故只比宣告之集合, 不比次序
+let ns = (s) => s.split(';').map((x) => x.trim()).filter(Boolean).sort().join('; ')
+
+//縱向版(未給direction)之外層樣式: 外層為overflow-x:clip(不可被捲動, Gitea #380; 修前為overflow-x:hidden), display:flow-root保留其區塊格式化脈絡
+let OUTER_Y = ns('position: relative; width: 100%; overflow-x: clip; display: flow-root;')
+
 
 describe(NAME, function() {
     this.timeout(180000)
@@ -140,7 +146,8 @@ describe(NAME, function() {
             root: root.getAttribute('style'),
             hasTopAttr: root.hasAttribute('changescrolltop'),
             hasLeftAttr: root.hasAttribute('changescrollleft'),
-            outer: shell.parentElement.getAttribute('style'),
+            //外層之宣告集合(排序), 理由見檔首ns
+            outer: shell.parentElement.getAttribute('style').split(';').map((x) => x.trim()).filter(Boolean).sort().join('; '),
             shell: shell.getAttribute('style'),
             content: core.$refs.divContent.getAttribute('style') || '',
             bars: root.querySelectorAll('.sb').length,
@@ -162,7 +169,7 @@ describe(NAME, function() {
             assert.strictEqual(a.root, 'box-sizing: content-box;')
             assert.strictEqual(a.hasTopAttr, true)
             assert.strictEqual(a.hasLeftAttr, false)
-            assert.strictEqual(a.outer, 'position: relative; width: 100%; overflow-x: hidden;')
+            assert.strictEqual(a.outer, OUTER_Y)
             let s = await snap()
             assert.strictEqual(a.shell, `position: relative; width: calc(100% + ${s.nativeW}px); height: 100px; box-sizing: content-box; overflow: hidden scroll;`)
             assert.strictEqual(a.content, '')
@@ -179,7 +186,7 @@ describe(NAME, function() {
         it('direction為未列之值者視為y', async function() {
             await mount({ rows: 5, height: 100, direction: 'X' })
             let a = await attrs()
-            assert.strictEqual(a.outer, 'position: relative; width: 100%; overflow-x: hidden;')
+            assert.strictEqual(a.outer, OUTER_Y)
             assert.strictEqual(a.bars, 1)
             assert.strictEqual(a.hasLeftAttr, false)
         })
@@ -865,7 +872,7 @@ describe(NAME, function() {
             await set('direction', 'y')
             a = await attrs()
             s = await snap()
-            assert.deepStrictEqual([a.bars, s.sl, a.outer, a.content], [1, 0, 'position: relative; width: 100%; overflow-x: hidden;', ''])
+            assert.deepStrictEqual([a.bars, s.sl, a.outer, a.content], [1, 0, OUTER_Y, ''])
         })
 
     })
@@ -936,6 +943,370 @@ describe(NAME, function() {
             await page.keyboard.press('Tab')
             assert.strictEqual(await page.evaluate(() => document.activeElement.id), 'item-1-1')
         })
+
+    })
+
+
+    //Gitea #380: 自訂捲軸不為Tab停點(R-SCR-BAR-TAB), 外層裁切殼不可被捲動(R-SCR-OUTER-CLIP)
+    //  兩種原生捲軸寬各驗: 佔版面(寬15, launchBrowser之showScrollbars)與覆蓋式(寬0, Playwright預設之--hide-scrollbars)
+    let DIRS = [
+        { key: 'y', cfg: { rows: 8, n: 2, height: 100 }, bars: 1, X: false, Y: true },
+        { key: 'x', cfg: { direction: 'x', rows: 1, n: 12, height: 0 }, bars: 1, X: true, Y: false },
+        { key: 'xy', cfg: { direction: 'xy', rows: 8, n: 4, itemW: 200, height: 100 }, bars: 2, X: true, Y: true },
+    ]
+    //自內容前後各置一個按鈕, 從前者起依序Tab; 回傳全部.sb與其tabindex
+    let addButtons = () => page.evaluate(() => {
+        let a = document.createElement('button')
+        a.id = 'btn-before'
+        document.body.insertBefore(a, document.body.firstChild)
+        let b = document.createElement('button')
+        b.id = 'btn-after'
+        document.body.appendChild(b)
+        a.focus()
+    })
+    let stopName = () => page.evaluate(() => {
+        let a = document.activeElement
+        if (a === window.core().$refs.divShell) {
+            return 'shell'
+        }
+        if (a && a.classList && a.classList.contains('sb')) {
+            return 'sb'
+        }
+        return a ? (a.id || a.tagName) : 'none'
+    })
+    let tabUntil = async (key, stopId) => {
+        let stops = []
+        for (let i = 0; i < 80; i++) {
+            await page.keyboard.press(key)
+            let s = await stopName()
+            stops.push(s)
+            if (s === stopId) {
+                break
+            }
+        }
+        return stops
+    }
+    //外層、捲軸外殼與根元素(殼與捲軸本身除外)被捲動者, 空陣列為皆未被捲動
+    let shiftedEles = () => page.evaluate(() => {
+        let core = window.core()
+        let list = {
+            root: core.$el,
+            outer: core.$refs.divShell.parentElement,
+            wrapY: core.$refs.divBar ? core.$refs.divBar.parentElement : null,
+            wrapX: core.$refs.divBarX ? core.$refs.divBarX.parentElement : null,
+        }
+        return Object.keys(list).filter((k) => list[k] && (list[k].scrollTop !== 0 || list[k].scrollLeft !== 0)).map((k) => `${k}(${list[k].scrollTop},${list[k].scrollLeft})`)
+    })
+    let resetPos = () => page.evaluate(() => {
+        let core = window.core()
+        let shell = core.$refs.divShell
+        for (let e of [core.$el, shell.parentElement, shell, core.$refs.divBar ? core.$refs.divBar.parentElement : null, core.$refs.divBarX ? core.$refs.divBarX.parentElement : null]) {
+            if (e) {
+                e.scrollTop = 0
+                e.scrollLeft = 0
+            }
+        }
+        window.scrollTo(0, 0)
+        if (document.activeElement && document.activeElement.blur) {
+            document.activeElement.blur()
+        }
+    })
+    let itemIds = () => page.evaluate(() => [...document.querySelectorAll('[id^="item-"]')].map((e) => e.id))
+    let makeFocusable = () => page.evaluate(() => document.querySelectorAll('[id^="item-"]').forEach((e) => e.setAttribute('tabindex', '0')))
+    //目標元素之矩形是否落在外層之可視矩形內(容差1px)
+    let insideOuter = (id) => page.evaluate((i) => {
+        let o = window.core().$refs.divShell.parentElement.getBoundingClientRect()
+        let q = document.getElementById(i).getBoundingClientRect()
+        return q.left >= o.left - 1 && q.right <= o.right + 1 && q.top >= o.top - 1 && q.bottom <= o.bottom + 1
+    }, id)
+
+    //目標元素是否至少部分落在外層之可視矩形內(兩軸皆有交集)
+    let touchesOuter = (id) => page.evaluate((i) => {
+        let o = window.core().$refs.divShell.parentElement.getBoundingClientRect()
+        let q = document.getElementById(i).getBoundingClientRect()
+        return Math.min(q.right, o.right) - Math.max(q.left, o.left) > 0 && Math.min(q.bottom, o.bottom) - Math.max(q.top, o.top) > 0
+    }, id)
+    //對照組: 同內容(複製內容殼之內容)、同可視尺寸之原生overflow:auto純div, 另置一個按鈕於其前; 回傳其內可聚焦項數
+    //  瀏覽器對聚焦元素之捲動不一定把整個元素捲入(僅部分可見者, 原生亦不再捲), 故以原生捲動區之聚焦捲動位置為判準, 不假設末項整個可見
+    let mountNativeRef = () => page.evaluate(() => {
+        let shell = window.core().$refs.divShell
+        let box = document.createElement('div')
+        box.id = 'ref-box'
+        box.style.cssText = `position:fixed;left:0;top:0;z-index:-1;width:${shell.offsetWidth}px;height:${shell.offsetHeight}px;overflow:auto`
+        let clone = shell.firstElementChild.cloneNode(true)
+        clone.removeAttribute('id')
+        clone.querySelectorAll('[id]').forEach((e) => {
+            e.id = `ref-${e.id}`
+        })
+        box.appendChild(clone)
+        let b = document.createElement('button')
+        b.id = 'ref-before'
+        document.body.appendChild(b)
+        document.body.appendChild(box)
+        return box.querySelectorAll('[id^="ref-item-"]').length
+    })
+    let nativeRefPos = () => page.evaluate(() => {
+        let b = document.getElementById('ref-box')
+        return [b.scrollTop, b.scrollLeft]
+    })
+    let nativeRefFocusLast = () => page.evaluate(() => {
+        let b = document.getElementById('ref-box')
+        b.scrollTop = 0
+        b.scrollLeft = 0
+        let all = b.querySelectorAll('[id^="ref-item-"]')
+        all[all.length - 1].focus()
+        return [b.scrollTop, b.scrollLeft]
+    })
+
+    for (let [modeName, openOpt] of [['原生捲軸佔版面(寬15)', { showScrollbars: true }], ['覆蓋式捲軸(寬0)', {}]]) {
+
+        describe(`自訂捲軸不為Tab停點、外層裁切殼不被捲動(Gitea #380): ${modeName}`, function() {
+
+            beforeEach(async function() {
+                this.timeout(600000)
+                await open(openOpt)
+            })
+
+            for (let d of DIRS) {
+
+                it(`direction=${d.key}: 自訂捲軸帶tabindex=-1; 內容無可聚焦元素時Tab只停在內容殼, Shift+Tab亦然`, async function() {
+                    await mount(d.cfg)
+                    let s = await snap()
+                    assert.strictEqual(s.nativeW, openOpt.showScrollbars ? 15 : 0, '原生捲軸寬')
+                    assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.sb')].map((e) => e.getAttribute('tabindex'))), Array(d.bars).fill('-1'))
+                    await addButtons()
+                    assert.deepStrictEqual(await tabUntil('Tab', 'btn-after'), ['shell', 'btn-after'])
+                    assert.deepStrictEqual(await shiftedEles(), [], '前進後')
+                    assert.deepStrictEqual(await tabUntil('Shift+Tab', 'btn-before'), ['shell', 'btn-before'])
+                    assert.deepStrictEqual(await shiftedEles(), [], '後退後')
+                })
+
+                it(`direction=${d.key}: 內容有可聚焦元素時Tab只依序停在內容項, 不停在自訂捲軸, 外層不被捲動`, async function() {
+                    await mount(d.cfg)
+                    await makeFocusable()
+                    let ids = await itemIds()
+                    await addButtons()
+                    assert.deepStrictEqual(await tabUntil('Tab', 'btn-after'), [...ids, 'btn-after'])
+                    assert.deepStrictEqual(await shiftedEles(), [], '前進後')
+                    assert.deepStrictEqual(await tabUntil('Shift+Tab', 'btn-before'), [...ids.slice().reverse(), 'btn-before'])
+                    assert.deepStrictEqual(await shiftedEles(), [], '後退後')
+                })
+
+                it(`direction=${d.key}: 程式聚焦自訂捲軸、各種對齊之scrollIntoView與網址錨點導向皆不捲動外層, 目標由內容殼捲入可見`, async function() {
+                    await mount(d.cfg)
+                    let ids = await itemIds()
+                    let pick = [ids[0], ids[Math.floor(ids.length / 2)], ids[ids.length - 1]]
+                    for (let i = 0; i < d.bars; i++) {
+                        await resetPos()
+                        await page.evaluate((k) => document.querySelectorAll('.sb')[k].focus(), i)
+                        assert.deepStrictEqual(await shiftedEles(), [], `聚焦.sb[${i}]`)
+                    }
+                    for (let [name, opt] of [['default', undefined], ['start', { block: 'start', inline: 'start' }], ['center', { block: 'center', inline: 'center' }], ['end', { block: 'end', inline: 'end' }], ['nearest', { block: 'nearest', inline: 'nearest' }]]) {
+                        for (let id of pick) {
+                            await resetPos()
+                            await page.evaluate(({ id, opt }) => document.getElementById(id).scrollIntoView(opt), { id, opt })
+                            assert.deepStrictEqual(await shiftedEles(), [], `scrollIntoView[${name}] ${id}`)
+                            assert.strictEqual(await insideOuter(id), true, `scrollIntoView[${name}] ${id}之目標可見`)
+                        }
+                    }
+                    await resetPos()
+                    await page.evaluate((id) => {
+                        location.hash = ''
+                        location.hash = `#${id}`
+                    }, ids[ids.length - 1])
+                    assert.deepStrictEqual(await shiftedEles(), [], '網址錨點導向')
+                    let s = await snap()
+                    assert.ok(s.st > 0 || s.sl > 0, `錨點導向由內容殼捲動(對照): ${s.st},${s.sl}`)
+                    assert.strictEqual(await insideOuter(ids[ids.length - 1]), true, '錨點目標可見')
+                })
+
+                it(`direction=${d.key}: 鍵盤捲動仍可行: 內容殼為停點, 方向鍵與PageDown捲動內容並帶動捲軸, 外層不被捲動`, async function() {
+                    await mount(d.cfg)
+                    await addButtons()
+                    assert.deepStrictEqual(await tabUntil('Tab', 'shell'), ['shell'])
+                    let a = await snap()
+                    assert.deepStrictEqual([a.st, a.sl], [0, 0])
+                    if (d.Y) {
+                        await page.keyboard.press('ArrowDown')
+                        await page.keyboard.press('ArrowDown')
+                        await settle()
+                        let b = await snap()
+                        assert.ok(b.st > 0, `ArrowDown: ${b.st}`)
+                        assert.strictEqual(b.barT, b.st, '縱向捲軸跟上')
+                        await page.keyboard.press('PageDown')
+                        await settle()
+                        let c = await snap()
+                        assert.ok(c.st > b.st, `PageDown: ${b.st} -> ${c.st}`)
+                        assert.strictEqual(c.barT, c.st)
+                    }
+                    if (d.X) {
+                        await page.keyboard.press('ArrowRight')
+                        await page.keyboard.press('ArrowRight')
+                        await settle()
+                        let b = await snap()
+                        assert.ok(b.sl > 0, `ArrowRight: ${b.sl}`)
+                        assert.strictEqual(b.barL, b.sl, '水平捲軸跟上')
+                    }
+                    assert.deepStrictEqual(await shiftedEles(), [])
+                    assert.strictEqual(await stopName(), 'shell', '焦點仍在內容殼')
+                })
+
+                it(`direction=${d.key}: 內容有可聚焦元素時聚焦末個可聚焦元素(Tab或focus())即由內容殼捲動、位置同原生捲動區之聚焦捲動, 外層不被捲動`, async function() {
+                    await mount(d.cfg)
+                    await makeFocusable()
+                    let ids = await itemIds()
+                    let last = ids[ids.length - 1]
+                    await addButtons()
+                    let stops = await tabUntil('Tab', last)
+                    assert.strictEqual(stops.length, ids.length, 'Tab次數')
+                    await settle()
+                    let s = await snap()
+                    assert.ok(d.X ? s.sl > 0 : s.sl === 0, `sl=${s.sl}`)
+                    assert.ok(d.Y ? s.st > 0 : s.st === 0, `st=${s.st}`)
+                    assert.strictEqual(await touchesOuter(last), true, 'Tab至末項後至少部分可見')
+                    assert.deepStrictEqual(await shiftedEles(), [])
+                    //對照: 原生純div自其前之按鈕起同樣Tab至末項, 捲動位置須相同
+                    let n = await mountNativeRef()
+                    assert.strictEqual(n, ids.length, '對照組之可聚焦項數')
+                    await page.evaluate(() => document.getElementById('ref-before').focus())
+                    for (let i = 0; i < n; i++) {
+                        await page.keyboard.press('Tab')
+                    }
+                    await settle()
+                    assert.deepStrictEqual([s.st, s.sl], await nativeRefPos(), 'Tab至末項: 內容殼捲動位置同原生')
+                    //focus(): 先歸零使末項完全不可見(正對照), 聚焦後捲動位置同原生
+                    await resetPos()
+                    await settle()
+                    assert.strictEqual(await insideOuter(last), false, '歸零後末項不可見(對照)')
+                    await page.evaluate((id) => document.getElementById(id).focus(), last)
+                    await settle()
+                    let f = await snap()
+                    assert.deepStrictEqual([f.st, f.sl], await nativeRefFocusLast(), 'focus()末項: 內容殼捲動位置同原生')
+                    assert.ok(f.st > 0 || f.sl > 0, '聚焦後確實捲動')
+                    assert.strictEqual(await touchesOuter(last), true, 'focus()末項後至少部分可見')
+                    assert.deepStrictEqual(await shiftedEles(), [])
+                })
+
+            }
+
+        })
+
+    }
+
+
+    describe('外層裁切殼之樣式與退回(Gitea #380)', function() {
+
+        beforeEach(async function() {
+            this.timeout(600000)
+            await open()
+        })
+
+        let outerCss = () => page.evaluate(() => {
+            let cs = getComputedStyle(window.core().$refs.divShell.parentElement)
+            return { ox: cs.overflowX, oy: cs.overflowY, display: cs.display }
+        })
+        let layout = () => page.evaluate(() => {
+            let s = window.snap()
+            return { panel: s.panel, outer: s.outer, shell: s.shell, content: s.content, wrapY: s.wrapY, wrapX: s.wrapX, cw: s.cw, ch: s.ch }
+        })
+        let addFloat = async () => {
+            await page.evaluate(() => {
+                let f = document.createElement('div')
+                f.id = 'float'
+                f.style.cssText = 'float:left; width:100px; height:30px;'
+                document.getElementById('host').insertBefore(f, document.getElementById('host').firstChild)
+            })
+            await settle()
+        }
+        //外層之樣式字串: 縱向版無高度, 水平與兩向版高度為面板高(量得之外層高)
+        let outerStr = async (key, kind) => {
+            if (key === 'y') {
+                return kind === 'clip' ? OUTER_Y : ns('position: relative; width: 100%; overflow-x: hidden;')
+            }
+            let h = (await snap()).outer.height
+            return ns(`position: relative; z-index: 0; width: 100%; height: ${h}px; ${kind === 'clip' ? 'overflow: clip; display: flow-root;' : 'overflow: hidden;'}`)
+        }
+
+        it('支援overflow:clip時外層為clip(不可捲動之容器)並仍為區塊格式化脈絡(flow-root), 三種direction', async function() {
+            for (let d of DIRS) {
+                await mount(d.cfg)
+                assert.strictEqual((await attrs()).outer, await outerStr(d.key, 'clip'), d.key)
+                let cs = await outerCss()
+                assert.deepStrictEqual(cs, { ox: 'clip', oy: d.key === 'y' ? 'visible' : 'clip', display: 'flow-root' }, d.key)
+            }
+        })
+
+        it('瀏覽器不支援overflow:clip時(CSS.supports為假、非函式、無CSS)退回hidden, 樣式同修前', async function() {
+            let stubs = [
+                ['CSS.supports回false', () => {
+                    window.CSS.supports = () => false
+                }],
+                ['CSS.supports非函式', () => {
+                    window.CSS.supports = undefined
+                }],
+                ['無CSS', () => {
+                    delete window.CSS
+                }],
+            ]
+            for (let [name, stub] of stubs) {
+                await page.evaluate(stub)
+                for (let d of DIRS) {
+                    await mount(d.cfg)
+                    assert.strictEqual((await attrs()).outer, await outerStr(d.key, 'hidden'), `${name} ${d.key}`)
+                    let cs = await outerCss()
+                    assert.deepStrictEqual(cs, { ox: 'hidden', oy: d.key === 'y' ? 'auto' : 'hidden', display: 'block' }, `${name} ${d.key}`)
+                }
+            }
+        })
+
+        it('只支援overflow:clip一項時才採用clip(詢問之屬性與值為overflow與clip)', async function() {
+            await page.evaluate(() => {
+                window.CSS.supports = (p, v) => p === 'overflow' && v === 'clip'
+            })
+            await mount(DIRS[0].cfg)
+            assert.strictEqual((await attrs()).outer, OUTER_Y, '只回答overflow:clip為真')
+            await page.evaluate(() => {
+                window.CSS.supports = (p, v) => !(p === 'overflow' && v === 'clip')
+            })
+            await mount(DIRS[0].cfg)
+            assert.strictEqual((await attrs()).outer, await outerStr('y', 'hidden'), '只回答overflow:clip為假')
+        })
+
+        for (let withFloat of [false, true]) {
+
+            it(`clip與hidden之版面完全相同(三種direction${withFloat ? ', 左側有浮動元素' : ''}): 面板、外層、殼、內容與捲軸外殼之矩形一致`, async function() {
+                await page.evaluate(() => {
+                    window.__supportsOrig = window.CSS.supports
+                })
+                for (let d of DIRS) {
+                    await mount(d.cfg)
+                    if (withFloat) {
+                        await addFloat()
+                    }
+                    let a = await layout()
+                    assert.strictEqual((await outerCss()).ox, 'clip', `${d.key}: 支援時為clip`)
+                    if (withFloat) {
+                        //區塊格式化脈絡不與浮動元素重疊: 寬度放不下於浮動旁時移到其下(同hidden); 單純clip則會與浮動元素重疊
+                        let f = await page.evaluate(() => document.getElementById('float').getBoundingClientRect().bottom)
+                        assert.ok(a.outer.top >= f - 0.5, `${d.key}: 外層頂 ${a.outer.top} 應在浮動元素下緣 ${f} 之下`)
+                    }
+                    await page.evaluate(() => {
+                        window.CSS.supports = () => false
+                    })
+                    await mount(d.cfg)
+                    if (withFloat) {
+                        await addFloat()
+                    }
+                    assert.strictEqual((await outerCss()).ox, 'hidden', `${d.key}: 退回時為hidden`)
+                    let b = await layout()
+                    assert.deepStrictEqual(a, b, `${d.key}: clip與hidden之版面`)
+                    await page.evaluate(() => {
+                        window.CSS.supports = window.__supportsOrig
+                    })
+                }
+            })
+
+        }
 
     })
 

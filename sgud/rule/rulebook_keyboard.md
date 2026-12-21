@@ -18,7 +18,7 @@
 | 範圍 | 指令 | 命中 |
 |---|---|---|
 | 正整數 tabindex(R-KB-ORDER) | `git grep -nE "tabindex=\"[1-9]" -- src` | 0 筆 |
-| 帶 `tabindex` 之元件 | `git grep -liE "tabindex" -- "src/components/W*.vue"` | 13 檔(WButtonChip、WButtonCircle、WCheckbox、WDialog、WIcon、WImageCascading、WImageViewer、WPopup、WShellEllipse、WTextSuggestCore、WTooltip、WTreeIconCheckbox、WTreeIconToggle;WPopup 只有 `triggerTabindex` 轉傳與註解,WIcon 只有註解) |
+| 帶 `tabindex` 之元件 | `git grep -liE "tabindex" -- "src/components/W*.vue"` | 14 檔(WButtonChip、WButtonCircle、WCheckbox、WDialog、WIcon、WImageCascading、WImageViewer、WPanelScrollyCore、WPopup、WShellEllipse、WTextSuggestCore、WTooltip、WTreeIconCheckbox、WTreeIconToggle;WPopup 只有 `triggerTabindex` 轉傳與註解,WIcon 只有註解,WPanelScrollyCore 之 `divDetect`、`divBar`、`divBarX` 皆為 `tabindex="-1"`〔不為停點,R-SCR-DETECT-TAB、R-SCR-BAR-TAB,見 `rulebook_scroll.md`〕) |
 | 鍵盤事件綁定 | `git grep -nE "@(keydown\|keyup)" -- "src/components/W*.vue"` | 27 筆、14 檔(含預設無 `tabindex` 之 WIcon、WTextCore、WTextareaCore) |
 | 放開 `Enter` 之綁定(R-KB-ENTERUP;站點全集) | `git grep -nE "@keyup\.enter" -- "src/components/W*.vue"` | 13 筆:走 `evKeyupEnter`／`isPlainKey` 之控制項 11 筆(WButtonChip 2、WButtonCircle、WIcon〔方法 `evKeyupIcon`〕、WImageCascading、WImageViewer、WShellEllipse 2〔方法 `evKeyupIcon`〕、WTextSuggestCore〔方法 `evKeyupItem`〕、WTreeIconCheckbox、WTreeIconToggle);不走者 2 筆(WTextCore、WTextareaCore,見 R-KB-ENTERUP) |
 | `evKeyupEnter` 之呼叫點 | `git grep -nE "evKeyupEnter\(" -- src` | 11 筆(定義 1;呼叫 9:WButtonChip 2、WButtonCircle、WIcon、WImageViewer、WShellEllipse、WTextSuggestCore、WTreeIconCheckbox、WTreeIconToggle;另 WImageCascading 自有同名方法之呼叫 1) |
