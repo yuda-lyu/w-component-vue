@@ -66,7 +66,7 @@ import WTimedayRangeCore from './WTimedayRangeCore.vue'
  * @vue-prop {Number} [borderRadius=30] 輸入框圓角度數字，單位為px，預設30
  * @vue-prop {Boolean} [shadow=true] 輸入是否為陰影模式，預設true
  * @vue-prop {String} [dayStart=''] 輸入起始日期字串，預設''
- * @vue-prop {String} [dayEnd=''] 輸入結束日期字串，預設''
+ * @vue-prop {String} [dayEnd=''] 輸入結束日期字串，早於起始時照原樣顯示且不改寫，由使用端檢查，預設''
  * @vue-prop {String} [between='to'] 輸入兩日期連接文字字串，預設'to'
  * @vue-prop {String} [icon=mdiClockOutline] 輸入圖標字串，可為mdi,md,fa代號或mdi/js路徑，預設mdiClockOutline
  * @vue-prop {Number} [iconSize=24] 輸入左側圖標大小，單位為px，預設24

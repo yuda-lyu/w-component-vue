@@ -776,8 +776,6 @@ export default {
                 'text': 'The Woodman(樵夫) set to work at once, and so sharp was his axe that the tree was soon chopped nearly through.',
                 'emptytext': ''
             },
-            'actions': [
-            ],
         }
     },
     methods: {

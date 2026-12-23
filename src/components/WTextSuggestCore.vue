@@ -546,6 +546,11 @@ export default {
                 return
             }
 
+            //check, select模式無項目時不視為展開: 面板不會開啟, 故其後亦無關閉事件可將focused與showPanel改回(suggest模式之focused由文字框失焦改回)
+            if (showPanel && vo.mode === 'select' && size(vo.items) === 0) {
+                return
+            }
+
             //triggerAll, 須於triggerEvent之後觸發
             vo.triggerAll({
                 showPanel,

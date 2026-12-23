@@ -235,8 +235,6 @@ export default {
                     }
                 },
             },
-            'actions': [
-            ],
         }
     },
 }

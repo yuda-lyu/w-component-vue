@@ -95,8 +95,6 @@ export default {
                     opt: {},
                 },
             },
-            'actions': [
-            ],
         }
     },
 }

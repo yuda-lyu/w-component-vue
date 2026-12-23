@@ -12,7 +12,6 @@ import getExampleFn from './getExampleFn.mjs'
 
 let fdSrc = './src/'
 let fdTestHtml = './test-html/'
-let fdTestSrc = './test-action/'
 
 
 let $setting = {
@@ -166,10 +165,8 @@ function writeHtml(v) {
         mounted: v.mounted,
         computed: v.computed,
         methods: v.methods,
-        action: v.action,
         procHtml,
         fpHtml: `${fdTestHtml}${v.fn}.html`,
-        fpAction: `${fdTestSrc}${v.fn}.action.json`,
     }
 
     //extractHtml, 為async函式, 其內失敗(如寫檔失敗)為rejected promise, 回傳由main統一處理
@@ -184,7 +181,7 @@ function extractAppZone(fn) {
     // console.log('hh', hh)
 
     //parseVueCode
-    let { tmp, data, mounted, computed, methods, action } = parseVueCode(hh)
+    let { tmp, data, mounted, computed, methods } = parseVueCode(hh)
 
     //vue屬性轉kebab, 記得要在cheerio處理前, 否則attr都會被改成小寫
     tmp = kebabPropsVueTemp(tmp)
@@ -248,7 +245,7 @@ function extractAppZone(fn) {
         let fn = getExampleFn(kbname, casename)
 
         //push, 全部範例取完並檢查撞名後才寫出
-        rs.push({ src, name, kbname, casename, tmp, data, mounted, computed, methods, action, fn })
+        rs.push({ src, name, kbname, casename, tmp, data, mounted, computed, methods, fn })
 
     })
 
@@ -305,11 +302,6 @@ function main() {
     cleanFolder(fdTestHtml)
     //fs.mkdirSync(fdTestHtml)
     //await fs.promises.mkdir(fdTestHtml)
-
-    //fdTestSrc
-    cleanFolder(fdTestSrc)
-    //fs.mkdirSync(fdTestSrc)
-    //await fs.promises.mkdir(fdTestSrc)
 
     //writeHtml
     let ps = _.map(exs, (v) => {

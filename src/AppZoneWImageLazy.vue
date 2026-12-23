@@ -102,8 +102,6 @@ export default {
                     'https://cdn.jsdelivr.net/npm/w-demores/res/img/view/015.jpg',
                 ],
             },
-            'actions': [
-            ],
         }
     },
     methods: {

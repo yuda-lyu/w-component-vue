@@ -560,8 +560,6 @@ export default {
                     type: 'Default',
                 },
             },
-            'actions': [
-            ],
         }
     },
 }

@@ -263,6 +263,36 @@ describe(NAME, function() {
             await waitWhere(page, 'trigger@box-select')
         })
 
+        it('WTextSelect: 無項目時點擊與按Enter皆不開啟、不發事件; 項目到齊後不自行開啟, 再點一次即開啟, 點外部關閉', async function() {
+            let { page } = await openCase('select')
+            let log = () => page.evaluate(() => window.vm.log.slice())
+            //settle, 等組件之計時器(20ms)與重繪皆已執行
+            let settle = () => page.evaluate(() => new Promise((resolve) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(resolve)), 100)))
+            let list = await page.evaluate(() => {
+                let r = window.vm.list
+                window.vm.list = []
+                return r
+            })
+            await page.locator('#box-select .WTooltipTrigger').click()
+            await settle()
+            await tabTo(page, 'trigger@box-select')
+            await page.keyboard.press('Enter')
+            await settle()
+            assert.deepStrictEqual(await log(), [])
+            await page.evaluate((v) => {
+                window.vm.list = v
+            }, list)
+            await settle()
+            await waitShown(page, 0)
+            assert.deepStrictEqual(await log(), [])
+            await page.locator('#box-select .WTooltipTrigger').click()
+            await waitShown(page, 1)
+            await page.mouse.click(780, 680)
+            await waitShown(page, 0)
+            await page.waitForFunction(() => window.vm.log.length >= 4, null, { timeout: 5000 })
+            assert.deepStrictEqual((await log()).sort(), ['focused-false', 'focused-true', 'panel-false', 'panel-true'])
+        })
+
         it('WPopupEditText: 鍵盤開啟焦點移至輸入框, Tab至儲存鈕按Enter後交回觸發層', async function() {
             let { page } = await openCase('editText')
             await openByKey(page, 'Enter', 'input:@popup', 'trigger@box-edit')

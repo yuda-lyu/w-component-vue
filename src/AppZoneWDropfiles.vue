@@ -203,8 +203,6 @@ export default {
                 'msg5': '',
                 'msg6': '',
             },
-            'actions': [
-            ],
         }
     },
     methods: {

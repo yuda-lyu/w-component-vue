@@ -773,63 +773,6 @@ export default {
                 'minuteStartEmpty': '',
                 'minuteEndEmpty': '',
             },
-            'actions': [
-                //pickColor測試不到
-
-                //起始時間
-                {
-                    'mode': 'eleclick',
-                    'selector': 'div[TimedayCore="day"]',
-                    'nth': 0,
-                },
-                {
-                    'mode': 'eleclick',
-                    'selector': 'button[type="button"]',
-                    'nth': 11,
-                },
-                {
-                    'mode': 'eleclick',
-                    'selector': 'input[type="text"]',
-                    'nth': 0,
-                },
-                {
-                    'mode': 'eleclick',
-                    'selector': 'div.v-list-item__title',
-                    'nth': 1,
-                },
-
-                //結束時間
-                {
-                    'mode': 'eleclick',
-                    'selector': 'div[TimedayCore="day"]',
-                    'nth': 1,
-                },
-                {
-                    'mode': 'eleclick',
-                    'selector': 'button[type="button"]',
-                    'nth': 14,
-                },
-                {
-                    'mode': 'eleclick',
-                    'selector': 'input[type="text"]',
-                    'nth': 1,
-                },
-                {
-                    'mode': 'eleclick',
-                    'selector': 'div.v-list-item__title',
-                    'nth': 1,
-                },
-
-                {
-                    'mode': 'keypress',
-                    'key': 'Tab'
-                },
-                {
-                    'mode': 'elemove',
-                    'selector': 'div[ShellEllipse="leftIcon"]',
-                    'nth': -1,
-                },
-            ],
         }
     },
 }

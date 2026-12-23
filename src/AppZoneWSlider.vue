@@ -366,8 +366,6 @@ export default {
                 value3: 20,
                 value4: 0.11,
             },
-            'actions': [
-            ],
         }
     },
 }

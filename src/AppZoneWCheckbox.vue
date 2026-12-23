@@ -191,8 +191,6 @@ export default {
                 'valueBol': true,
                 'valueYN': 'y',
             },
-            'actions': [
-            ],
         }
     },
 }

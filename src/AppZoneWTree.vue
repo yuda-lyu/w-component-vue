@@ -1905,8 +1905,6 @@ export default {
                     })(100000), //1000000, 100000, 1000
                 },
             },
-            'actions': [
-            ],
         }
     },
     mounted: function() {

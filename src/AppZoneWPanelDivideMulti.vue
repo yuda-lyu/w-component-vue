@@ -244,6 +244,157 @@
             </div>
 
 
+            <div class="bk" style="display:block;">
+                <demolink
+                    :kbname="'w-panel-divide-multi'"
+                    :casename="'draggable'"
+                ></demolink>
+
+                <div style="display:inline-block; border:1px solid #ddd;">
+                    <w-panel-divide-multi
+                        style="width:800px; height:400px;"
+                        :rows="2"
+                        :cols="2"
+                        :draggable="false"
+                    >
+                        <template v-slot:pane="props">
+                            <div style="padding:5px 8px; font-size:0.7rem;">[{{props.row}},{{props.col}}] {{Math.round(props.width)}} x {{Math.round(props.height)}}</div>
+                        </template>
+                    </w-panel-divide-multi>
+                </div>
+
+            </div>
+
+
+            <div class="bk" style="display:block;">
+                <demolink
+                    :kbname="'w-panel-divide-multi'"
+                    :casename="'dragRowMode'"
+                ></demolink>
+
+                <div style="display:inline-block; border:1px solid #ddd;">
+                    <w-panel-divide-multi
+                        style="width:800px; height:400px;"
+                        :rows="3"
+                        :cols="3"
+                        :dragRowMode="'all-cols'"
+                        :barColorHover="'#64b5f6'"
+                    >
+                        <template v-slot:pane="props">
+                            <div style="padding:5px 8px; font-size:0.7rem;">[{{props.row}},{{props.col}}] {{Math.round(props.width)}} x {{Math.round(props.height)}}</div>
+                        </template>
+                    </w-panel-divide-multi>
+                </div>
+
+            </div>
+
+
+            <div class="bk" style="display:block;">
+                <demolink
+                    :kbname="'w-panel-divide-multi'"
+                    :casename="'scrollable'"
+                ></demolink>
+
+                <div style="display:inline-block; border:1px solid #ddd;">
+                    <w-panel-divide-multi
+                        style="width:800px; height:400px;"
+                        :rows="6"
+                        :cols="9"
+                        :scrollable="true"
+                        :sectionWidthMin="110"
+                        :sectionHeightMin="80"
+                    >
+                        <template v-slot:pane="props">
+                            <div style="padding:5px 8px; font-size:0.7rem;">[{{props.row}},{{props.col}}] {{Math.round(props.width)}} x {{Math.round(props.height)}}</div>
+                        </template>
+                    </w-panel-divide-multi>
+                </div>
+
+            </div>
+
+
+            <div class="bk" style="display:block;">
+                <demolink
+                    :kbname="'w-panel-divide-multi'"
+                    :casename="'showToolbar'"
+                ></demolink>
+
+                <div style="display:inline-block; border:1px solid #ddd;">
+                    <w-panel-divide-multi
+                        style="width:800px; height:400px;"
+                        :rows.sync="WPanelDivideMulti.lyA.rows"
+                        :cols.sync="WPanelDivideMulti.lyA.cols"
+                        :showToolbar="true"
+                    >
+                        <template v-slot:toolbar-left>
+                            <span style="font-size:0.8rem;">Layout</span>
+                        </template>
+                        <template v-slot:toolbar-right="props">
+                            <button @click="props.setLayout(4, 5)">4 x 5</button>
+                            <span style="margin-left:auto; font-size:0.8rem;">{{props.rows}} x {{props.cols}}</span>
+                        </template>
+                        <template v-slot:pane="props">
+                            <div style="padding:5px 8px; font-size:0.7rem;">[{{props.row}},{{props.col}}] {{Math.round(props.width)}} x {{Math.round(props.height)}}</div>
+                        </template>
+                    </w-panel-divide-multi>
+                </div>
+
+            </div>
+
+
+            <div class="bk" style="display:block;">
+                <demolink
+                    :kbname="'w-panel-divide-multi'"
+                    :casename="'showToolbar & layouts with text'"
+                ></demolink>
+
+                <div style="display:inline-block; border:1px solid #ddd;">
+                    <w-panel-divide-multi
+                        style="width:800px; height:400px;"
+                        :rows.sync="WPanelDivideMulti.lyB.rows"
+                        :cols.sync="WPanelDivideMulti.lyB.cols"
+                        :showToolbar="true"
+                        :layouts="WPanelDivideMulti.layoutsText"
+                    >
+                        <template v-slot:pane="props">
+                            <div style="padding:5px 8px; font-size:0.7rem;">[{{props.row}},{{props.col}}] {{Math.round(props.width)}} x {{Math.round(props.height)}}</div>
+                        </template>
+                    </w-panel-divide-multi>
+                </div>
+
+            </div>
+
+
+            <div class="bk" style="display:block;">
+                <demolink
+                    :kbname="'w-panel-divide-multi'"
+                    :casename="'showToolbar & selectProps'"
+                ></demolink>
+
+                <div style="display:inline-block; border:1px solid #ddd;">
+                    <w-panel-divide-multi
+                        style="width:800px; height:400px;"
+                        :rows.sync="WPanelDivideMulti.lyC.rows"
+                        :cols.sync="WPanelDivideMulti.lyC.cols"
+                        :showToolbar="true"
+                        :toolbarHeight="30"
+                        :toolbarPaddingStyle="{v:0,h:10}"
+                        :toolbarBackgroundColor="'#3c4047'"
+                        :toolbarBorderColor="'#4a4f57'"
+                        :paneBackgroundColor="'#0b1220'"
+                        :barColor="'#fff'"
+                        :barColorHover="'#ff4081'"
+                        :selectProps="WPanelDivideMulti.selectPropsDark"
+                    >
+                        <template v-slot:pane="props">
+                            <div style="padding:5px 8px; font-size:0.7rem; color:#fff;">[{{props.row}},{{props.col}}] {{Math.round(props.width)}} x {{Math.round(props.height)}}</div>
+                        </template>
+                    </w-panel-divide-multi>
+                </div>
+
+            </div>
+
+
         </div>
 
 
@@ -277,9 +428,35 @@ export default {
                 'ratiosYA': [[0.5], [0.5]],
                 'ratiosXB': [0.5],
                 'ratiosYB': [[0.5], [0.5]],
+                'lyA': { rows: 2, cols: 2 },
+                'lyB': { rows: 1, cols: 2 },
+                'lyC': { rows: 2, cols: 2 },
+                'layoutsText': [
+                    { rows: 1, cols: 1, text: 'Single' },
+                    { rows: 1, cols: 2, text: 'Side by side' },
+                    { rows: 2, cols: 2, text: 'Four' },
+                ],
+                'selectPropsDark': {
+                    textFontSize: '0.72rem',
+                    textColor: '#fff',
+                    borderRadius: 5,
+                    backgroundColor: 'rgba(255,255,255,0.08)',
+                    backgroundColorHover: 'rgba(255,255,255,0.14)',
+                    backgroundColorFocus: 'rgba(255,255,255,0.14)',
+                    borderColor: 'rgba(255,255,255,0.25)',
+                    borderColorHover: 'rgba(255,255,255,0.45)',
+                    borderColorFocus: 'rgba(255,255,255,0.45)',
+                    expansionIconColor: '#aab4bd',
+                    itemTextFontSize: '0.72rem',
+                    itemTextColor: '#fff',
+                    itemTextColorHover: '#fff',
+                    itemTextColorActive: '#fff',
+                    itemBackgroundColor: '#141a23',
+                    itemBackgroundColorHover: '#232b36',
+                    itemBackgroundColorActive: '#5a1d3c',
+                    defItemHeight: 24,
+                },
             },
-            'actions': [
-            ],
         }
     },
 }

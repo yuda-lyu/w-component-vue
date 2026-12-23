@@ -381,8 +381,6 @@ export default {
                 'valueWaiting': 0,
                 'valueFinish': 100,
             },
-            'actions': [
-            ],
         }
     },
     mounted: function() {

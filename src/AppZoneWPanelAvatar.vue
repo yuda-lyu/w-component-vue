@@ -456,8 +456,6 @@ export default {
                 'title': '52/128',
                 'subTitle': 'Recovery rate',
             },
-            'actions': [
-            ],
         }
     },
 }

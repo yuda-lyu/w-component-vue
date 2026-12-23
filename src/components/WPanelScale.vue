@@ -34,7 +34,7 @@ import domMutation from '../js/domMutation.mjs'
 
 
 /**
- * @vue-prop {Number} [scale=1] 輸入放大比率數字，預設1
+ * @vue-prop {Number} [scale=1] 輸入放大比率數字，須為正數，預設1
  */
 export default {
     directives: {

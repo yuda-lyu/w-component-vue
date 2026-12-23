@@ -144,8 +144,6 @@ export default {
                 'colorPanel2': '#930031', //非飽和色, 會自動改為#FF0055
 
             },
-            'actions': [
-            ],
         }
     },
     methods: {

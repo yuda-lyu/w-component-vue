@@ -165,12 +165,6 @@ export default {
                 'textLong': 'A123',
                 'labelText': '測試中文Label',
             },
-            'actions': [
-                {
-                    'mode': 'eleclick',
-                    'selector': 'span[class="v-chip__content"]'
-                }
-            ],
         }
     },
     methods: {

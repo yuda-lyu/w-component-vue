@@ -99,8 +99,6 @@ export default {
             'WColorPickHexagonGray': {
                 'colorPick': '#FF6600',
             },
-            'actions': [
-            ],
         }
     },
     methods: {

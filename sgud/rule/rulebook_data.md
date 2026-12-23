@@ -41,7 +41,7 @@
 - 上下月翻頁(`prevMonth`／`nextMonth`)之 12↔1 進退年仍為元件自算,未改用 `addMonth`:後者越界回 `''`,改用即須同時改「可翻出再翻回」之互動(待裁示)。
 - 空值/無效值時之「今日」由 computed 快取:頁面開著跨過本機午夜,重開彈窗仍標示前一日(改前即如此,未改)。
 - `data` 之 `displayYear`／`displayMonth` 初值仍為 `new Date()`,不作曆法運算且隨即被覆寫。
-- `WTimedayRange`、`WTimeminute` 系列未另寫 e2e:其日曆即本核心;值之串接(日字串併時間)不在本節範圍。
+- `WTimedayRange`、`WTimeminute` 系列之日曆即本核心;其值之串接(日字串併時間)、事件與開合由 `test/e2e-timeRange.test.mjs` 涵蓋(對應表見規則帳本十七)。
 
 ## 七、輸入框之值檢測:`type` 詞彙與錯誤訊息之單一擁有者 `verifyInputValue`
 

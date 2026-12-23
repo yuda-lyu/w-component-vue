@@ -233,12 +233,6 @@ export default {
                 'text': 'Capacity',
                 'value': 30
             },
-            'actions': [
-                {
-                    'mode': 'elehover',
-                    'selector': 'div[role="progressbar"]'
-                },
-            ],
             't': null,
         }
     },

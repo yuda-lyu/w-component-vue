@@ -608,8 +608,6 @@ export default {
                     editable: true,
                 },
             },
-            'actions': [
-            ],
         }
     },
 }

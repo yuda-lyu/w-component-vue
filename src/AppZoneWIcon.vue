@@ -147,8 +147,6 @@ export default {
                 mdiAccessPoint,
                 mdiOctagramEditOutline,
             },
-            'actions': [
-            ],
         }
     },
 }

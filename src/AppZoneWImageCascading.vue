@@ -146,8 +146,6 @@ export default {
                     opt: {},
                 },
             },
-            'actions': [
-            ],
         }
     },
 }

@@ -896,8 +896,6 @@ export default {
                     ]
                 },
             },
-            'actions': [
-            ],
         }
     },
     methods: {

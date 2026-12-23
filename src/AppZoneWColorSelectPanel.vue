@@ -151,8 +151,6 @@ export default {
                 'colorPick4': 'rgba(0, 204, 0, 0.874)',
                 'colorPick5': 'rgba(153, 204, 0, 0.874)',
             },
-            'actions': [
-            ],
         }
     },
     methods: {

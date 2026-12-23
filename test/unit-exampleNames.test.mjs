@@ -104,7 +104,6 @@ describe(NAME, function() {
             let sbx = mkSbx(name)
             _.each(zones, (c, f) => put(sbx, `src/${f}`, c))
             put(sbx, 'test-html/zz-stale.html', 'stale')
-            put(sbx, 'test-action/zz-stale.action.json', '[]')
             return sbx
         }
 
@@ -116,7 +115,6 @@ describe(NAME, function() {
                 assert.ok(r.stderr.indexOf(s) >= 0, `stderr lacks[${s}]: ${r.stderr}`)
             }
             assert.deepStrictEqual(list(sbx, 'test-html'), ['zz-stale.html'], msg)
-            assert.deepStrictEqual(list(sbx, 'test-action'), ['zz-stale.action.json'], msg)
         }
 
         it('他檔之範例誤植同一kbname而撞名時離開碼非0, stderr列出撞名檔名與兩處來源, 不清空且不寫出範例頁', function() {
@@ -150,7 +148,7 @@ describe(NAME, function() {
             expectCollision(r, sbx, 'w-badge_Default', ['AppZoneWBadge.vue'])
         })
 
-        it('無撞名時離開碼為0, 產出之範例頁與action檔名集合等於getExampleFn之結果(含超過4段之casename)', function() {
+        it('無撞名時離開碼為0, 產出之範例頁檔名集合等於getExampleFn之結果(含超過4段之casename)', function() {
             let c = rep(rep(badge, cn('default'), cn('a & b & c & d & e1')), cn('badgeAlign'), cn('a & b & c & e & f'))
             let sbx = mkCase('l11-unique', { 'AppZoneWBadge.vue': c })
             let r = run(sbx, 'toolg/gExtractHtml.mjs')
@@ -158,7 +156,7 @@ describe(NAME, function() {
             let fns = scanExamples(c).map((it) => getExampleFn(it.kbname, it.casename))
             assert.ok(fns.indexOf('w-badge_a_b_c_d') >= 0 && fns.indexOf('w-badge_a_b_c_e') >= 0, JSON.stringify(fns))
             assert.deepStrictEqual(list(sbx, 'test-html').sort(), fns.map((fn) => `${fn}.html`).sort())
-            assert.deepStrictEqual(list(sbx, 'test-action').sort(), fns.map((fn) => `${fn}.action.json`).sort())
+            assert.strictEqual(list(sbx, 'test-action'), null) //範例頁不另附動作檔
         })
 
     })

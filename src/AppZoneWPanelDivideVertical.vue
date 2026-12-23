@@ -264,8 +264,6 @@ export default {
                 'htmlTop': '<h2 style="margin:20px;">Top</h2>' + h,
                 'htmlBottom': '<h2 style="margin:20px;">Bottom</h2>' + h,
             },
-            'actions': [
-            ],
         }
     },
 }

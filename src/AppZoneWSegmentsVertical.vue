@@ -705,8 +705,6 @@ export default {
                     { depthStart: 45.1, depthEnd: 46.7, code: '106', description: 'Gray Clay' },
                 ],
             },
-            'actions': [
-            ],
         }
     },
     methods: {

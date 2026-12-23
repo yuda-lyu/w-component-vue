@@ -238,28 +238,6 @@ export default {
             'WTextInt': {
                 'int': 123
             },
-            'actions': [
-                {
-                    'mode': 'eletype',
-                    'selector': 'input.basic',
-                    'str': 'a'
-                },
-                {
-                    'mode': 'eleclick',
-                    'selector': 'div[ShellMaterial="rightIcon"]',
-                    'nth': -1,
-                },
-                {
-                    'mode': 'eleclick',
-                    'selector': 'div[ShellMaterial="rightIcon"]',
-                    'nth': -1,
-                },
-                {
-                    'mode': 'eleclick',
-                    'selector': 'div[ShellMaterial="leftIcon"]',
-                    'nth': -1,
-                },
-            ],
         }
     },
 }

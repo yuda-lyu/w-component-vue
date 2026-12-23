@@ -455,12 +455,6 @@ export default {
             mdiCheckUnderlineCircle,
             'WButtonCircle': {
             },
-            'actions': [
-                {
-                    'mode': 'elemove',
-                    'selector': 'button[type="button"]'
-                }
-            ],
         }
     },
     methods: {

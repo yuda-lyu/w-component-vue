@@ -120,8 +120,6 @@ export default {
                 'colorPanel4': '#95A300',
 
             },
-            'actions': [
-            ],
         }
     },
     methods: {

@@ -771,8 +771,6 @@ export default {
                     },
                 },
             },
-            'actions': [
-            ],
         }
     },
     methods: {

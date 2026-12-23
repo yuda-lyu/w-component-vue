@@ -1256,21 +1256,6 @@ export default {
                 strItems: ['orange(橘子)', 'banana(香蕉)', 'strawberry(草莓)'],
                 strValue: 'strawberry(草莓)',
             },
-            'actions': [
-                {
-                    'mode': 'eleclick',
-                    'selector': 'input[type="text"]',
-                },
-                {
-                    'mode': 'eleclick',
-                    'selector': 'div[tabindex="0"]',
-                    'nth': 2,
-                },
-                {
-                    'mode': 'keypress',
-                    'key': 'Tab'
-                },
-            ],
         }
     },
     methods: {

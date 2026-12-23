@@ -1431,8 +1431,6 @@ export default {
                 ],
                 'empty': [],
             },
-            'actions': [
-            ],
         }
     },
     methods: {

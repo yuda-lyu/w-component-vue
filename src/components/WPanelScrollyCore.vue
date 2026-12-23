@@ -127,6 +127,7 @@ import isenum from 'wsemi/src/isenum.mjs'
 import domResize from '../js/domResize.mjs'
 import domMutation from '../js/domMutation.mjs'
 import domVisible from '../js/domVisible.mjs'
+import supportsOverflowClip from '../js/supportsOverflowClip.mjs'
 
 
 //自訂捲軸之粗細(px), 同.sb之樣式
@@ -136,12 +137,6 @@ let barThickness = 8
 let AXES = {
     y: { ref: 'divBar', prop: 'scrollTop', evName: 'update:scrollTop', from: 'bar', wait: '___scrollTopWait___', tag: '___tagScrollTopNow___', held: '___scrollTopHeld___' },
     x: { ref: 'divBarX', prop: 'scrollLeft', evName: 'update:scrollLeft', from: 'barX', wait: '___scrollLeftWait___', tag: '___tagScrollLeftNow___', held: '___scrollLeftHeld___' },
-}
-
-
-//supportsOverflowClip, 瀏覽器是否支援overflow:clip(Chrome與Edge 90、Firefox 81、Safari 16起); 無CSS.supports(非瀏覽器環境、極舊瀏覽器)者視為不支援
-function supportsOverflowClip() {
-    return typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('overflow', 'clip')
 }
 
 

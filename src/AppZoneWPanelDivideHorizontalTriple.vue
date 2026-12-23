@@ -428,8 +428,6 @@ export default {
                 'ratio1B': 1 / 3,
                 'ratio2B': 2 / 3,
             },
-            'actions': [
-            ],
         }
     },
 }

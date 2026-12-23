@@ -872,8 +872,6 @@ export default {
                     }
                 },
             },
-            'actions': [
-            ],
         }
     },
     methods: {

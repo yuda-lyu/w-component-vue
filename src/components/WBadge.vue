@@ -39,8 +39,8 @@ import domResize from '../js/domResize.mjs'
 
 
 /**
- * @vue-prop {String} [text=''] 輸入文字字串，預設''
- * @vue-prop {String|Number} [badgeAlign='center'] 輸入標記對齊位置字串，預設'center'
+ * @vue-prop {String} [text=''] 輸入文字字串，空字串時仍顯示無文字之徽章，預設''
+ * @vue-prop {String|Number} [badgeAlign='center'] 輸入標記對齊位置字串，center與right適用短文字(長文字會向左超出組件)，預設'center'
  * @vue-prop {String} [textFontSize='0.7rem'] 輸入文字字型大小字串，預設'0.7rem'
  * @vue-prop {String} [textColor='white'] 輸入文字顏色字串，預設'white'
  * @vue-prop {String} [backgroundColor='red'] 輸入背景顏色字串，預設'red'

@@ -1209,11 +1209,6 @@ export default {
                 'bShow124': true,
                 'bAfloat124': false,
             },
-            'actions': [
-                {
-
-                }
-            ],
         }
     },
     methods: {

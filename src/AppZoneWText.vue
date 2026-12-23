@@ -982,18 +982,6 @@ export default {
                 'int': 15,
                 'custom': 3,
             },
-            'actions': [
-                {
-                    'mode': 'eletype',
-                    'selector': 'input.basic',
-                    'str': '新增文字',
-                    'noEnter': true,
-                },
-                {
-                    'mode': 'elemove',
-                    'selector': 'div[ShellEllipse="rightIcon"]'
-                },
-            ],
         }
     },
     methods: {

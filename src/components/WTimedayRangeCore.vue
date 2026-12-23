@@ -57,7 +57,7 @@ import WTimedayCore from './WTimedayCore.vue'
 
 /**
  * @vue-prop {String} [dayStart=''] 輸入起始日期字串，預設''
- * @vue-prop {String} [dayEnd=''] 輸入結束日期字串，預設''
+ * @vue-prop {String} [dayEnd=''] 輸入結束日期字串，早於起始時照原樣顯示且不改寫，由使用端檢查，預設''
  * @vue-prop {String} [between='to'] 輸入兩日期連接文字字串，預設'to'
  * @vue-prop {String} [textFontSize='0.85rem'] 輸入文字大小字串，預設'0.85rem'
  * @vue-prop {String} [textColor='black'] 輸入文字顏色字串，預設'black'

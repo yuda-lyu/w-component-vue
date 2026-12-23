@@ -90,8 +90,6 @@ export default {
                 'colorPick': '#FF9800',
 
             },
-            'actions': [
-            ],
         }
     },
     methods: {

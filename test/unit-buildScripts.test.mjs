@@ -388,23 +388,6 @@ describe(NAME, function() {
             }
         })
 
-        it('test-action內子資料夾無法刪除而清空不了時離開碼非0', async function() {
-            if (!canLock) {
-                this.skip()
-            }
-            let sbx = mkExtractSbx('l11-action-locked')
-            put(sbx, 'test-action/zz-stale.action.json', '[]')
-            let lk = lock(path.join(sbx, 'test-action'))
-            try {
-                await lk.ready
-                let r = run(sbx, 'toolg/gExtractHtml.mjs')
-                assert.notStrictEqual(r.code, 0, r.stdout + r.stderr)
-            }
-            finally {
-                await lk.release()
-            }
-        })
-
     })
 
 

@@ -241,7 +241,7 @@ window.mountCase = function(cfg) {
                 </div>
 
                 <div v-if="cfg.cmp==='select'" style="padding:60px 0 0 100px; width:300px;">
-                    <div id="box-select"><WTextSelect :items="list" v-model="sel"></WTextSelect></div>
+                    <div id="box-select"><WTextSelect :items="list" v-model="sel" @update:focused="(v)=>log.push('focused-'+v)" @update:showPanel="(v)=>log.push('panel-'+v)"></WTextSelect></div>
                 </div>
 
                 <div v-if="cfg.cmp==='suggest'" style="padding:60px 0 0 100px; width:300px;">

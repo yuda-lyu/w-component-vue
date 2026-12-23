@@ -789,8 +789,6 @@ export default {
                     ]
                 },
             },
-            'actions': [
-            ],
         }
     },
     methods: {

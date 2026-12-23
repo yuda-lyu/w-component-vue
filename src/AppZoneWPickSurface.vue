@@ -256,8 +256,6 @@ export default {
                 'loc8': 140,
 
             },
-            'actions': [
-            ],
         }
     },
     methods: {

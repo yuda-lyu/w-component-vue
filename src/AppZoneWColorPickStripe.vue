@@ -113,8 +113,6 @@ export default {
                 'colorPick2': 'rgba(68, 23, 255, 0.533)',
                 'colorPick3': 'rgb(208, 141, 208, 1)',
             },
-            'actions': [
-            ],
         }
     },
     methods: {

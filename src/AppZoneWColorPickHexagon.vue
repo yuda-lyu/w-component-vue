@@ -68,8 +68,6 @@ export default {
             'WColorPickHexagon': {
                 'colorPick': '#FF6600',
             },
-            'actions': [
-            ],
         }
     },
     methods: {

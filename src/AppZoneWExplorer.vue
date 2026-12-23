@@ -2152,12 +2152,6 @@ export default {
                     },
                 ],
             },
-            'actions': [
-                {
-                    'mode': 'eleclick',
-                    'selector': 'span[class="v-chip__content"]'
-                }
-            ],
         }
     },
     methods: {

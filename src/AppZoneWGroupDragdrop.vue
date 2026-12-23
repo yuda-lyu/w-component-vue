@@ -267,8 +267,6 @@ export default {
                     },
                 ],
             },
-            'actions': [
-            ],
         }
     },
     methods: {

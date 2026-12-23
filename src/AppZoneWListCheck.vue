@@ -819,8 +819,6 @@ export default {
                     },
                 ],
             },
-            'actions': [
-            ],
         }
     },
 }

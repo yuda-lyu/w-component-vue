@@ -664,39 +664,6 @@ export default {
                 'dayStartEmpty': '',
                 'dayEndEmpty': '',
             },
-            'actions': [
-                //pickColor測試不到
-
-                //起始時間
-                {
-                    'mode': 'eleclick',
-                    'selector': 'div[TimedayCore="day"]',
-                    'nth': 0,
-                },
-                {
-                    'mode': 'eleclick',
-                    'selector': 'button[type="button"]',
-                    'nth': 11,
-                },
-
-                //結束時間
-                {
-                    'mode': 'eleclick',
-                    'selector': 'div[TimedayCore="day"]',
-                    'nth': 1,
-                },
-                {
-                    'mode': 'eleclick',
-                    'selector': 'button[type="button"]',
-                    'nth': 14,
-                },
-
-                {
-                    'mode': 'elemove',
-                    'selector': 'div[ShellEllipse="leftIcon"]',
-                    'nth': -1,
-                },
-            ],
         }
     },
 }

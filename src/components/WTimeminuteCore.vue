@@ -60,8 +60,8 @@ import range from 'lodash-es/range.js'
 import flattenDeep from 'lodash-es/flattenDeep.js'
 import filter from 'lodash-es/filter.js'
 import strleft from 'wsemi/src/strleft.mjs'
-import strright from 'wsemi/src/strright.mjs'
 import isp0int from 'wsemi/src/isp0int.mjs'
+import ispint from 'wsemi/src/ispint.mjs'
 import isarr from 'wsemi/src/isarr.mjs'
 import istime from 'wsemi/src/istime.mjs'
 import isday from 'wsemi/src/isday.mjs'
@@ -70,12 +70,16 @@ import WTimedayCore from './WTimedayCore.vue'
 import WTextSuggestCore from './WTextSuggestCore.vue'
 
 
+//isHourMinute, 是否為有效時分字串(HH:mm, 00:00至23:59); 與changeContent之檢查同一判準, 故顯示與可選之時分皆送得出事件
+let isHourMinute = (v) => istime(`2000-01-01T${v}:00`)
+
+
 /**
  * @vue-prop {String} [value=''] 輸入日期字串，預設''
- * @vue-prop {Number} [hourMin=8] 輸入可選最小小時，單位為小時，預設8
- * @vue-prop {Number} [hourMax=18] 輸入可選最大小時，單位為小時，預設18
- * @vue-prop {Number} [minuteInter=15] 輸入每小時的切分區間，單位為分鐘，預設15
- * @vue-prop {Array} [minutesCustom=null] 輸入自訂可選的時分點字串陣列，單位為時分(00:00)，若給予，則上述hourMin,hourMax,minuteInter自動失效，預設null
+ * @vue-prop {Number} [hourMin=8] 輸入可選最小小時，單位為小時，須為非負整數且不大於hourMax，否則無可選時分，預設8
+ * @vue-prop {Number} [hourMax=18] 輸入可選最大小時，單位為小時，須為非負整數，超過23時只列至23時，預設18
+ * @vue-prop {Number} [minuteInter=15] 輸入每小時的切分區間，單位為分鐘，須為正整數，否則無可選時分，預設15
+ * @vue-prop {Array} [minutesCustom=null] 輸入自訂可選的時分點字串陣列，單位為時分(00:00)，不成立之時分不列出，若給予，則上述hourMin,hourMax,minuteInter自動失效，預設null
  * @vue-prop {String} [textFontSize='0.85rem'] 輸入文字大小字串，預設'0.85rem'
  * @vue-prop {String} [textColor='black'] 輸入文字顏色字串，預設'black'
  * @vue-prop {String} [pickColor='deep-orange darken-1'] 輸入日期彈窗中選擇指定日期之顏色字串，預設'deep-orange darken-1'
@@ -215,13 +219,7 @@ export default {
 
             //time, 外部傳入2019-01-01T10:00:00時, 只取10:00共5字元長度來處理, 代表不處理秒, 預設為00秒
             let valueTime = strleft(get(s, 1), 5)
-            let bt1 = strleft(valueTime, 2)
-            bt1 = isp0int(bt1)
-            let bt2 = strright(valueTime, 2)
-            bt2 = isp0int(bt2)
-            let bt3 = strright(strleft(valueTime, 3), 1)
-            bt3 = bt3 === ':'
-            if (!(bt1 && bt2 && bt3)) {
+            if (!isHourMinute(valueTime)) {
                 valueTime = '00:00' //預設0時0分
             }
 
@@ -238,11 +236,11 @@ export default {
             let vo = this
 
             if (isarr(vo.minutesCustom)) {
-                return vo.minutesCustom
+                return filter(vo.minutesCustom, isHourMinute)
             }
 
             let b1 = isp0int(vo.hourMin) && isp0int(vo.hourMax) && vo.hourMin <= vo.hourMax
-            let b2 = isp0int(vo.minuteInter)
+            let b2 = ispint(vo.minuteInter) //0會使每小時產生60個相同時分
             if (!b1 || !b2) {
                 return
             }
@@ -267,17 +265,7 @@ export default {
             })
             rs = flattenDeep(rs)
 
-            //hMax
-            let hMax = cstr(vo.hourMax)
-            if (vo.hourMax < 10) {
-                hMax = '0' + hMax
-            }
-            hMax = hMax + ':59'
-            rs = filter(rs, function(r) {
-                return r <= hMax
-            })
-
-            return rs
+            return filter(rs, isHourMinute) //hourMax超過23時, 濾除不成立之時分(24:00等)
         },
 
     },

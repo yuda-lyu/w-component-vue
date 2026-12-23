@@ -301,8 +301,6 @@ export default {
                     ]
                 },
             },
-            'actions': [
-            ],
         }
     },
     methods: {

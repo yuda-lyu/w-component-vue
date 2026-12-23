@@ -252,8 +252,6 @@ export default {
                     { 'color': '#8BC34A', 'low': 0, 'up': 0.2, 'delimiter': '', 'text': '(Low)' },
                 ],
             },
-            'actions': [
-            ],
         }
     },
     methods: {

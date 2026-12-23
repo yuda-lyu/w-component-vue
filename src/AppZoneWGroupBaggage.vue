@@ -556,8 +556,6 @@ export default {
                     },
                 ],
             },
-            'actions': [
-            ],
         }
     },
     methods: {
