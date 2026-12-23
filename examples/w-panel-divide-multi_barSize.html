@@ -190,9 +190,36 @@
           ratiosXA: [0.5],
           ratiosYA: [[0.5], [0.5]],
           ratiosXB: [0.5],
-          ratiosYB: [[0.5], [0.5]]
-        },
-        actions: []
+          ratiosYB: [[0.5], [0.5]],
+          lyA: { rows: 2, cols: 2 },
+          lyB: { rows: 1, cols: 2 },
+          lyC: { rows: 2, cols: 2 },
+          layoutsText: [
+            { rows: 1, cols: 1, text: "Single" },
+            { rows: 1, cols: 2, text: "Side by side" },
+            { rows: 2, cols: 2, text: "Four" }
+          ],
+          selectPropsDark: {
+            textFontSize: "0.72rem",
+            textColor: "#fff",
+            borderRadius: 5,
+            backgroundColor: "rgba(255,255,255,0.08)",
+            backgroundColorHover: "rgba(255,255,255,0.14)",
+            backgroundColorFocus: "rgba(255,255,255,0.14)",
+            borderColor: "rgba(255,255,255,0.25)",
+            borderColorHover: "rgba(255,255,255,0.45)",
+            borderColorFocus: "rgba(255,255,255,0.45)",
+            expansionIconColor: "#aab4bd",
+            itemTextFontSize: "0.72rem",
+            itemTextColor: "#fff",
+            itemTextColorHover: "#fff",
+            itemTextColorActive: "#fff",
+            itemBackgroundColor: "#141a23",
+            itemBackgroundColorHover: "#232b36",
+            itemBackgroundColorActive: "#5a1d3c",
+            defItemHeight: 24
+          }
+        }
       };
     },
     mounted: function() {
