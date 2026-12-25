@@ -45,12 +45,13 @@ import isNumber from 'lodash-es/isNumber.js'
 import domDragBarAndScroll from 'wsemi/src/domDragBarAndScroll.mjs'
 import domResize from '../js/domResize.mjs'
 import convertColor from '../js/convertColor.mjs'
+import numOr from '../js/numOr.mjs'
 
 
 /**
- * @vue-prop {Number} [ratio=0.5] 輸入分隔條位置比例數字，範圍為0~1，預設0.5
- * @vue-prop {Number} [ratioMin=0] 輸入分隔條位置最小比例數字，範圍為0~1，需小於ratioMax，若ratioMin大於ratioMax則由ratioMin主導，預設0
- * @vue-prop {Number} [ratioMax=1] 輸入分隔條位置最大比例數字，範圍為0~1，需大於ratioMin，若ratioMin大於ratioMax則由ratioMin主導，預設1
+ * @vue-prop {Number} [ratio=0.5] 輸入分隔條位置比例數字，範圍為0~1，非有效數字時視同未給，預設0.5
+ * @vue-prop {Number} [ratioMin=0] 輸入分隔條位置最小比例數字，範圍為0~1，需小於ratioMax，若ratioMin大於ratioMax則由ratioMin主導，非有效數字時視同未給，預設0
+ * @vue-prop {Number} [ratioMax=1] 輸入分隔條位置最大比例數字，範圍為0~1，需大於ratioMin，若ratioMin大於ratioMax則由ratioMin主導，非有效數字時視同未給，預設1
  * @vue-prop {Number} [topHeightMin=null] 輸入左側區最小寬度數字，處理優先權大於ratioMin與ratioMax，預設null
  * @vue-prop {Number} [topHeightMax=null] 輸入左側區最大寬度數字，處理優先權大於ratioMin與ratioMax，預設null
  * @vue-prop {Number} [bottomHeightMin=null] 輸入右側區最小寬度數字，處理優先權大於ratioMin、ratioMax、topHeightMin與topHeightMax，預設null
@@ -150,7 +151,7 @@ export default {
             let vo = this
 
             //ratio
-            let r = vo.ratio
+            let r = numOr(vo.ratio, 0.5)
 
             //limitRatio
             r = vo.limitRatio(r)
@@ -200,8 +201,8 @@ export default {
             let vo = this
 
             //ratioMin, ratioMax
-            r = Math.min(r, vo.ratioMax)
-            r = Math.max(r, vo.ratioMin)
+            r = Math.min(r, numOr(vo.ratioMax, 1))
+            r = Math.max(r, numOr(vo.ratioMin, 0))
 
             //check
             if (vo.panelHeight > 0) {

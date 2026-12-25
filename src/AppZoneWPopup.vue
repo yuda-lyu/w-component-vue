@@ -1155,6 +1155,35 @@
             <div class="bk">
                 <demolink
                     :kbname="'w-popup'"
+                    :casename="'outlineColorFocus'"
+                ></demolink>
+
+                <div style="display:inline-block; padding:20px; background:#26272a;">
+                    <w-popup
+                        v-model="WPopup.bShow25"
+                        :outlineColorFocus="'#ffb300'"
+                        :backgroundColor="'#26272a'"
+                        @show="evShow"
+                        @hide="evHide"
+                    >
+
+                        <template v-slot:trigger>
+                            <div style="padding:6px 12px; color:#ececee; font-size:0.8rem;">{{'show('+WPopup.bShow25+')'}}</div>
+                        </template>
+
+                        <template v-slot:content>
+                            <div style="padding:15px; color:#ececee; font-size:0.8rem;">{{WPopup.itemsL.join(', ')}}</div>
+                        </template>
+
+                    </w-popup>
+                </div>
+
+            </div>
+
+
+            <div class="bk">
+                <demolink
+                    :kbname="'w-popup'"
                     :casename="'not editable'"
                 ></demolink>
 
@@ -1255,6 +1284,7 @@ export default {
                 'bShow22': false,
                 'bShow23': false,
                 'bShow24': false,
+                'bShow25': false,
                 'items': ['Item foo', 'Item bar', 'Item fizz', 'Item buzz'],
                 'itemsExpand': ['Item foo', 'Item bar', 'Item fizz', 'Item buzz'],
                 'itemsL': ['Lorem ipsum', 'Met consectetur', 'Aquis praesentium', 'Quis praesentium'],

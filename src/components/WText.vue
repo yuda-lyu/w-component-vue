@@ -47,6 +47,7 @@
                     :textColor="textColor"
                     :textAlign="textAlign"
                     :placeholder="placeholder"
+                    :inputAttrs="inputAttrs"
                     :height="height"
                     :password="password"
                     :editable="editable"
@@ -110,6 +111,7 @@ import WTextCore from './WTextCore.vue'
  * @vue-prop {Number} [bottomLineBorderWidthFocus=2] 輸入取得焦點時底部線寬度數字，單位為px，預設2
  * @vue-prop {String} [placeholder=''] 輸入無文字時的替代字符字串，預設''
  * @vue-prop {Number} [height=28] 輸入高度數字，單位為px，預設28
+ * @vue-prop {Object} [inputAttrs={}] 輸入附加至內部input元素之HTML屬性物件，例如{'aria-label':'name'}，元件自身設定之屬性(type、style、readonly、placeholder、value、class，不分大小寫)不採用，非物件時視為{}，預設{}
  * @vue-prop {Boolean} [password=false] 輸入是否輸入密碼狀態布林值，預設false
  * @vue-prop {Boolean} [editable=true] 輸入是否為編輯模式布林值，預設true
  * @vue-prop {Boolean} [focused=false] 輸入是否為取得焦點狀態，預設false
@@ -272,6 +274,12 @@ export default {
         height: {
             type: Number,
             default: 28,
+        },
+        inputAttrs: {
+            type: Object,
+            default: () => {
+                return {}
+            },
         },
         password: {
             type: Boolean,

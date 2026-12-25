@@ -10,6 +10,8 @@
         <div
             ref="divTrigger"
             class="WTooltipTrigger"
+            :class="useOutlineColorFocusVar?'WTooltipTriggerOutlineColor':''"
+            :style="useOutlineColorFocusVar"
             :tabindex="useTriggerTabindex"
             @click="evShow('popup','click')"
             @pointerenter="evEnter"
@@ -34,7 +36,7 @@
             <div
                 ref="divContent"
                 class="WPopperFix"
-                :style="`z-index:${useCmpZIndex};`"
+                :style="`z-index:${useCmpZIndex};${mode==='popup'?useOutlineColorFocusVar:''}`"
                 :state="state"
                 :wtlp="labelContent"
                 v-show="valueTrans"
@@ -66,6 +68,7 @@ import replace from 'wsemi/src/replace.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
 import Teleport from './Teleport.vue'
 import convertColor from '../js/convertColor.mjs'
+import getColorVar from '../js/getColorVar.mjs'
 import domZIndex from '../js/domZIndex.mjs'
 import parseSpace from '../js/parseSpace.mjs'
 import domResize from '../js/domResize.mjs'
@@ -122,6 +125,7 @@ function funRemoveTrigger(mode, mmkey) {
  * @vue-prop {Boolean} [touchLongPress=false] 輸入mode為'tooltip'時，觸控裝置是否以長按顯示提示窗布林值，預設false(觸控點擊與觸控捲動不顯示提示窗)。啟用後按住觸發層達touchLongPressTime顯示，放開後經touchHideTime隱藏，亦會於下一次任何pointerdown或捲動時隱藏，按住期間暫停觸發層之文字選取。限制：觸發層內為連結時，長按亦會跳出瀏覽器之連結選單，本組件不處理
  * @vue-prop {Number} [touchLongPressTime=700] 輸入觸控長按判定時間數字，單位為ms，預設700，僅touchLongPress為true時有效
  * @vue-prop {Number} [touchHideTime=1500] 輸入觸控長按顯示之提示窗於放開後之隱藏時間數字，單位為ms，預設1500，僅touchLongPress為true時有效
+ * @vue-prop {String} [outlineColorFocus='#1e88e5'] 輸入觸發層以鍵盤取得焦點時之輪廓顏色字串，未給或給空字串時為預設，預設'#1e88e5'
  */
 export default {
     directives: {
@@ -244,6 +248,10 @@ export default {
             type: Number,
             default: 1500,
         },
+        outlineColorFocus: {
+            type: String,
+            default: '#1e88e5',
+        },
     },
     data: function() {
         return {
@@ -318,6 +326,12 @@ export default {
 
     },
     computed: {
+
+        useOutlineColorFocusVar: function() {
+            //與預設色相同或未給時為空字串, 觸發層與彈窗本體之DOM皆與未提供此prop時相同
+            let vo = this
+            return getColorVar('--w-outline-color-focus', vo.outlineColorFocus, '#1e88e5')
+        },
 
         changeValueTrans: function () {
             //console.log('computed changeValueTrans')
@@ -615,6 +629,10 @@ export default {
 .WTooltipTrigger:focus-visible {
     outline: 2px solid #1e88e5;
     outline-offset: 1px;
+}
+/* 自訂輪廓顏色(outlineColorFocus): 變數與本class同在觸發層, 觸發層內之其他提示窗未給者無本class故仍為預設色; 只覆寫顏色, 使無效之顏色字串不致令輪廓消失 */
+.WTooltipTriggerOutlineColor:focus-visible {
+    outline-color: var(--w-outline-color-focus, #1e88e5);
 }
 .WPopperFix[data-popper-reference-hidden] {
     visibility: hidden;

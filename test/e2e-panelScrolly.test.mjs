@@ -48,7 +48,7 @@ describe(NAME, function() {
             browser = null
         }
         if (l) {
-            assert.deepStrictEqual(l, { warn: [], error: [], pageerror: [] })
+            assert.deepStrictEqual(l, { warn: [], error: [], pageerror: [], external: [] })
         }
     })
 
@@ -127,6 +127,22 @@ describe(NAME, function() {
         assert.ok(b.sl > 50, `sl=${b.sl}`)
         assert.ok(b.text.indexOf(`scrollLeft: ${b.sl}`) >= 0, b.text)
         await assertPic(await capture(c), 'panel-scrolly-x-02-dragged')
+    })
+
+    it('捲軸顏色範例: 深色底之捲軸為所給之色, 滑鼠移入時改為移入色, 移出復原; 他例之捲軸仍為預設色', async function() {
+        let c = 'barColor & barColorHover'
+        let color = (casename) => block(casename).evaluate((bk) => getComputedStyle(bk.querySelector('.sb')).scrollbarColor)
+        await block(c).scrollIntoViewIfNeeded()
+        await settle(c)
+        assert.strictEqual(await color(c), 'rgba(255, 255, 255, 0.6) rgba(0, 0, 0, 0)')
+        assert.strictEqual(await color('default'), 'rgba(0, 0, 0, 0.3) rgba(0, 0, 0, 0)')
+        let q = (await info(c)).barY
+        await page.mouse.move(q.left - 60, q.top + 50)
+        await settle(c)
+        assert.strictEqual(await color(c), 'rgba(255, 255, 255, 0.9) rgba(0, 0, 0, 0)')
+        await page.mouse.move(790, 590)
+        await settle(c)
+        assert.strictEqual(await color(c), 'rgba(255, 255, 255, 0.6) rgba(0, 0, 0, 0)')
     })
 
     it('兩向捲軸範例: 拖水平與縱向捲軸各帶動對應軸', async function() {

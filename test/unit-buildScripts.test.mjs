@@ -189,7 +189,7 @@ describe(NAME, function() {
             {
                 name: '來源不存在',
                 set: (sbx) => fs.rmSync(path.join(sbx, 'src/js/convertToTreeWk.mjs')),
-                reason: 'opt.fpSrc is not file',
+                reason: 'invalid opt.fpSrc: must be an existing file',
             },
             {
                 name: '來源語法錯誤',

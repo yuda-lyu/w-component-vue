@@ -100,6 +100,7 @@ import replace from 'wsemi/src/replace.mjs'
 import domDragPointer from 'wsemi/src/domDragPointer.mjs'
 import domResize from '../js/domResize.mjs'
 import convertColor from '../js/convertColor.mjs'
+import numOr from '../js/numOr.mjs'
 import { createPopper } from '@popperjs/core/lib/popper-lite.js' //不用安裝@popperjs/core, 因wsemi安裝tippy.js內有依賴@popperjs/core
 import flip from '@popperjs/core/lib/modifiers/flip.js'
 import offset from '@popperjs/core/lib/modifiers/offset.js'
@@ -110,10 +111,10 @@ import hide from '@popperjs/core/lib/modifiers/hide.js'
 
 
 /**
- * @vue-prop {Number} [value=0] 輸入值數字，介於valueMin與valueMax之間，預設0
- * @vue-prop {Number} [valueMin=0] 輸入最小值數字，預設0
- * @vue-prop {Number} [valueMax=100] 輸入最大值數字，預設100
- * @vue-prop {Number} [valueStep=1] 輸入間隔數字，預設1
+ * @vue-prop {Number} [value=0] 輸入值數字，介於valueMin與valueMax之間，非有效數字時視同未給，預設0
+ * @vue-prop {Number} [valueMin=0] 輸入最小值數字，非有效數字時視同未給，預設0
+ * @vue-prop {Number} [valueMax=100] 輸入最大值數字，與valueMin相等時拖曳球固定於最左，非有效數字時視同未給，預設100
+ * @vue-prop {Number} [valueStep=1] 輸入間隔數字，非有效數字或為0時視同未給，預設1
  * @vue-prop {Number} [valueDecimal=0] 輸入值取小數位數字，用於可拖選值具有小數時，預設0
  * @vue-prop {Number} [progBorderRadius=5] 輸入值域條框圓角度數字，單位為px，預設5
  * @vue-prop {Number} [progHeight=4] 輸入值域條高度數字，單位為px，預設4
@@ -279,17 +280,32 @@ export default {
     },
     computed: {
 
+        useValueMin: function() {
+            let vo = this
+            return numOr(vo.valueMin, 0)
+        },
+
+        useValueRange: function() {
+            let vo = this
+            //valueMin大於valueMax(反向範圍)時為負, 兩者相等時為0
+            return numOr(vo.valueMax, 100) - vo.useValueMin
+        },
+
+        useValueStep: function() {
+            let vo = this
+            return numOr(vo.valueStep, 1) || 1 //0無法作為間隔, 視同未給
+        },
+
         changeParam: function() {
             // console.log('computed changeParam')
 
             let vo = this
 
-            //ratio
+            //ratio, 兩端相等時無從換算比例, 固定於最左
             let r = 0
-            try {
-                r = (vo.value - vo.valueMin) / (vo.valueMax - vo.valueMin)
+            if (vo.useValueRange !== 0) {
+                r = (numOr(vo.value, 0) - vo.useValueMin) / vo.useValueRange
             }
-            catch (err) {}
 
             //limitRatio
             r = vo.limitRatio(r)
@@ -458,7 +474,7 @@ export default {
             let vo = this
 
             //t
-            let t = (vo.rt) * (vo.valueMax - vo.valueMin) + vo.valueMin
+            let t = (vo.rt) * vo.useValueRange + vo.useValueMin
 
             //dig
             let c = dig(t, vo.valueDecimal)
@@ -499,24 +515,20 @@ export default {
 
             let vo = this
 
-            //rt
-            let rt = 0
-            try {
-
-                //rtk
-                let rng = vo.valueMax - vo.valueMin
-                let rtk = vo.valueStep / rng
-
-                //round
-                let i = round(r / rtk)
-
-                //rt
-                rt = i * rtk
-                // console.log('r', r, 'rt', rt)
-
+            //check, 兩端相等時固定於最左
+            if (vo.useValueRange === 0) {
+                return 0
             }
-            catch (err) { }
 
+            //rtk
+            let rtk = vo.useValueStep / vo.useValueRange
+
+            //round
+            let i = round(r / rtk)
+
+            //rt
+            let rt = i * rtk
+            // console.log('r', r, 'rt', rt)
 
             return rt
         },

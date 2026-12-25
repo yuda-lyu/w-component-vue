@@ -70,6 +70,7 @@
                         box-sizing:content-box;
                         overflow-x:hidden; overflow-y:auto;
                         opacity:${mouseEntering?barOpacityHover:barOpacity};
+                        ${useBarColorVar}
                     `"
                     @scroll="scrollBar"
                 >
@@ -100,6 +101,7 @@
                         box-sizing:content-box;
                         overflow-x:auto; overflow-y:hidden;
                         opacity:${mouseEntering?barOpacityHover:barOpacity};
+                        ${useBarColorVar}
                     `"
                     @scroll="scrollBarX"
                 >
@@ -124,10 +126,12 @@ import waitFun from 'wsemi/src/waitFun.mjs'
 import genID from 'wsemi/src/genID.mjs'
 import debounce from 'wsemi/src/debounce.mjs'
 import isenum from 'wsemi/src/isenum.mjs'
+import isestr from 'wsemi/src/isestr.mjs'
 import domResize from '../js/domResize.mjs'
 import domMutation from '../js/domMutation.mjs'
 import domVisible from '../js/domVisible.mjs'
 import supportsOverflowClip from '../js/supportsOverflowClip.mjs'
+import getColorVar from '../js/getColorVar.mjs'
 
 
 //自訂捲軸之粗細(px), 同.sb之樣式
@@ -181,6 +185,8 @@ function nearest(s, v, lo, hi) {
  * @vue-prop {Boolean} [wheelToX=true] 輸入direction為'x'時是否將滑鼠滾輪之縱向捲動轉為橫捲布林值，已達該方向盡頭或無橫向可捲時不攔截(由頁面接手)，預設true
  * @vue-prop {Number} [barOpacity=0.6] 輸入捲軸透明度數字，預設0.6
  * @vue-prop {Number} [barOpacityHover=1] 輸入滑鼠移入時捲軸透明度數字，預設1
+ * @vue-prop {String} [barColor='rgba(0,0,0,0.3)'] 輸入捲軸顏色字串，縱橫捲軸同色，顯示時另乘barOpacity或barOpacityHover，未給或給空字串時為預設，深色底可給'rgba(255,255,255,0.6)'，預設'rgba(0,0,0,0.3)'
+ * @vue-prop {String} [barColorHover=''] 輸入滑鼠移入時捲軸顏色字串，未給或給空字串時同barColor，預設''
  *
  * 事件: resize, mutation, visible, scroll(from為'shell'、'bar'或'barX'), change-infor, update:scrollTop, update:scrollLeft
  * 方法: scrollToElement(ele, opt) 將內容區之子元素捲入可見範圍, 回傳是否已處理布林值(ele非本面板內容區之子元素或面板未繪製時為false); 須於面板尺寸偵測完成後呼叫。opt.margin為{top,right,bottom,left}之預留距離(px, 非有限非負數視為0), 目標連同預留距離捲入可見, 供子元素之陰影不被裁切
@@ -230,6 +236,14 @@ export default {
             type: Number,
             default: 1,
         },
+        barColor: {
+            type: String,
+            default: 'rgba(0,0,0,0.3)',
+        },
+        barColorHover: {
+            type: String,
+            default: '',
+        },
     },
     data: function() {
         return {
@@ -261,6 +275,16 @@ export default {
 
         hasX: function() {
             return this.dirEff !== 'y'
+        },
+
+        useBarColorVar: function() {
+            //縱橫捲軸共用; 與預設色相同或未給時為空字串, 捲軸之行內樣式與未提供此prop時相同
+            let vo = this
+            let c = vo.barColor
+            if (vo.mouseEntering && isestr(vo.barColorHover)) {
+                c = vo.barColorHover
+            }
+            return getColorVar('--w-scrolly-bar-color', c, 'rgba(0,0,0,0.3)')
         },
 
         hasY: function() {
@@ -1178,7 +1202,7 @@ export default {
     transition: opacity 0.3s;
     /* Works on Firefox */
     scrollbar-width: thin;
-    scrollbar-color: rgba(0,0,0,0.3) transparent;
+    scrollbar-color: var(--w-scrolly-bar-color, rgba(0,0,0,0.3)) transparent;
 }
 /* Works on Chrome, Edge, and Safari */
 .sb::-webkit-scrollbar {
@@ -1189,7 +1213,7 @@ export default {
     background: transparent;
 }
 .sb::-webkit-scrollbar-thumb {
-    background: rgba(0,0,0,0.3);
+    background: var(--w-scrolly-bar-color, rgba(0,0,0,0.3));
     border-radius: 20px;
     border: 3px solid transparent;
 }

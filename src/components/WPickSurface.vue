@@ -70,6 +70,7 @@
 <script>
 import domDragPointer from 'wsemi/src/domDragPointer.mjs'
 import convertColor from '../js/convertColor.mjs'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -90,8 +91,8 @@ import convertColor from '../js/convertColor.mjs'
  * @vue-prop {Number} [height=20] 輸入高度數字，單位px，預設20
  * @vue-prop {Number} [cursorSize=7] 輸入游標尺寸數字，單位px，預設7
  * @vue-prop {String} [axis='x'] 輸入追蹤維度字串，可選'x'、'xy'，'x'為滿高直條游標且只追蹤橫向，'xy'為圓點游標且追蹤橫縱向，預設'x'
- * @vue-prop {Number} [locLeft=0] 輸入游標橫向位置數字，單位px，可用.sync雙向綁定，預設0
- * @vue-prop {Number} [locTop=0] 輸入游標縱向位置數字，單位px，僅axis為'xy'時使用，可用.sync雙向綁定，預設0
+ * @vue-prop {Number} [locLeft=0] 輸入游標橫向位置數字，單位px，可用.sync雙向綁定，非有效數字時視同未給，預設0
+ * @vue-prop {Number} [locTop=0] 輸入游標縱向位置數字，單位px，僅axis為'xy'時使用，可用.sync雙向綁定，非有效數字時視同未給，預設0
  * @vue-prop {String} [cursorColor='#fff'] 輸入游標內框顏色字串，預設'#fff'
  * @vue-prop {String} [cursorBorderColor='#666'] 輸入游標外框顏色字串，預設'#666'
  * @vue-prop {Boolean} [editable=true] 輸入是否為編輯模式布林值，預設true
@@ -189,12 +190,12 @@ export default {
 
         curLocLeft: function() {
             let vo = this
-            return vo.locLeft
+            return numOr(vo.locLeft, 0)
         },
 
         curLocTop: function() {
             let vo = this
-            return vo.locTop
+            return numOr(vo.locTop, 0)
         },
 
         useCursorColor: function() {

@@ -69,7 +69,7 @@ describe(NAME, function() {
             ctx = null
         }
         if (l) {
-            assert.deepStrictEqual(l, { warn: [], error: [], pageerror: [] })
+            assert.deepStrictEqual(l, { warn: [], error: [], pageerror: [], external: [] })
         }
     })
 
@@ -916,6 +916,116 @@ describe(NAME, function() {
                 await set('viewHeightMax', h)
                 assert.strictEqual(await call(), want, `viewHeightMax=${h}`)
             }
+        })
+
+    })
+
+
+    describe('捲軸顏色(barColor、barColorHover)', function() {
+
+        beforeEach(async function() {
+            await open({ showScrollbars: true })
+        })
+
+        //bars, 各自訂捲軸之行內樣式、計算後scrollbar-color(瀏覽器之標準屬性)、滑塊底色(不支援該標準屬性之瀏覽器所用)與透明度(過場終值), nested為是否屬內層捲動面板
+        let bars = () => page.evaluate(() => Array.from(document.querySelectorAll('.sb')).map((b) => ({
+            nested: !!b.closest('#nested'),
+            style: b.getAttribute('style'),
+            color: getComputedStyle(b).scrollbarColor,
+            thumb: getComputedStyle(b, '::-webkit-scrollbar-thumb').backgroundColor,
+            opacity: b.style.opacity,
+        })))
+        let colors = async () => (await bars()).map((b) => b.color)
+        let DEF = 'rgba(0, 0, 0, 0.3) rgba(0, 0, 0, 0)'
+
+        //hover, 滑鼠移入內容(自內容殼中央)或移出
+        let hover = async (b) => {
+            let s = await snap()
+            await page.mouse.move(b ? (s.shell.left + s.shell.right) / 2 : 790, b ? (s.shell.top + s.shell.bottom) / 2 : 590)
+            await settle()
+        }
+
+        let STYLE = ns('width: 8px; height: 200px; box-sizing: content-box; overflow: hidden auto; opacity: 0.6;')
+
+        for (let [name, cfg] of [['未給', {}], ['給預設色(空白不同)', { barColor: 'rgba(0, 0, 0, 0.3)' }], ['null與空字串', { barColor: null, barColorHover: '' }]]) {
+            it(`${name}: 行內樣式不含變數而與未提供此prop時相同, 顏色為預設色`, async function() {
+                await mount({ rows: 10, ...cfg })
+                let r = await bars()
+                assert.strictEqual(r.length, 1)
+                assert.strictEqual(ns(r[0].style), STYLE)
+                assert.deepStrictEqual([r[0].color, r[0].thumb], [DEF, 'rgba(0, 0, 0, 0.3)'])
+                await hover(true)
+                r = await bars()
+                assert.deepStrictEqual([r[0].color, r[0].opacity], [DEF, '1'])
+                assert.doesNotMatch(r[0].style, /--/)
+            })
+        }
+
+        it('給barColor: 縱橫捲軸同色(含顏色名稱), 移入時未給barColorHover者仍同色', async function() {
+            await mount({ rows: 10, direction: 'xy', barColor: 'blue darken-2' })
+            assert.deepStrictEqual(await colors(), ['rgb(25, 118, 210) rgba(0, 0, 0, 0)', 'rgb(25, 118, 210) rgba(0, 0, 0, 0)'])
+            assert.deepStrictEqual((await bars()).map((b) => b.thumb), ['rgb(25, 118, 210)', 'rgb(25, 118, 210)'])
+            await hover(true)
+            assert.deepStrictEqual(await colors(), ['rgb(25, 118, 210) rgba(0, 0, 0, 0)', 'rgb(25, 118, 210) rgba(0, 0, 0, 0)'])
+        })
+
+        it('單獨橫向(direction為x)亦套用, 移入時改用barColorHover', async function() {
+            await mount({ rows: 1, direction: 'x', barColor: '#ff6600', barColorHover: '#00aa00' })
+            let r = await bars()
+            assert.deepStrictEqual(r.map((b) => [b.color, b.thumb]), [['rgb(255, 102, 0) rgba(0, 0, 0, 0)', 'rgb(255, 102, 0)']])
+            assert.match(ns(r[0].style), /overflow: ?auto hidden/)
+            await hover(true)
+            assert.deepStrictEqual(await colors(), ['rgb(0, 170, 0) rgba(0, 0, 0, 0)'])
+        })
+
+        it('給barColorHover: 只於滑鼠移入時改用, 移出復原; 只給barColorHover者平時為預設色', async function() {
+            await mount({ rows: 10, barColor: '#ff6600', barColorHover: '#00aa00' })
+            assert.deepStrictEqual(await colors(), ['rgb(255, 102, 0) rgba(0, 0, 0, 0)'])
+            await hover(true)
+            assert.deepStrictEqual(await colors(), ['rgb(0, 170, 0) rgba(0, 0, 0, 0)'])
+            await hover(false)
+            assert.deepStrictEqual(await colors(), ['rgb(255, 102, 0) rgba(0, 0, 0, 0)'])
+            await set('barColor', undefined)
+            assert.deepStrictEqual(await colors(), [DEF])
+            await hover(true)
+            assert.deepStrictEqual(await colors(), ['rgb(0, 170, 0) rgba(0, 0, 0, 0)'])
+        })
+
+        it('直接使用WPanelScrollyCore亦同', async function() {
+            await mount({ rows: 10, core: true, height: 0, viewHeightMax: 200, barColor: '#ff6600', barColorHover: '#00aa00' })
+            assert.deepStrictEqual(await colors(), ['rgb(255, 102, 0) rgba(0, 0, 0, 0)'])
+            await hover(true)
+            assert.deepStrictEqual(await colors(), ['rgb(0, 170, 0) rgba(0, 0, 0, 0)'])
+        })
+
+        it('巢狀而未給者仍為預設色', async function() {
+            await mount({ rows: 10, nest: true, barColor: '#ff6600' })
+            let r = await bars()
+            assert.deepStrictEqual(r.map((b) => [b.nested, b.color]).sort(), [[false, 'rgb(255, 102, 0) rgba(0, 0, 0, 0)'], [true, DEF]])
+        })
+
+        it('同頁兩個實例各給不同顏色, 各用各的; 執行中只改其一時另一不變', async function() {
+            await mount({ rows: 10, nest: true, barColor: '#ff6600', nestBarColor: '#0000ff' })
+            let look = async () => (await bars()).map((b) => [b.nested, b.color]).sort()
+            assert.deepStrictEqual(await look(), [[false, 'rgb(255, 102, 0) rgba(0, 0, 0, 0)'], [true, 'rgb(0, 0, 255) rgba(0, 0, 0, 0)']])
+            await set('barColor', undefined)
+            assert.deepStrictEqual(await look(), [[false, DEF], [true, 'rgb(0, 0, 255) rgba(0, 0, 0, 0)']])
+        })
+
+        it('執行中變更: 有效改null、空字串、數字、物件皆回預設色且不留變數, 再改回即生效', async function() {
+            await mount({ rows: 10, barColor: '#ff6600' })
+            for (let v of [null, '', 123, { a: 1 }]) {
+                await set('barColor', v)
+                let r = await bars()
+                assert.strictEqual(r[0].color, DEF, JSON.stringify(v))
+                assert.strictEqual(ns(r[0].style), STYLE, JSON.stringify(v))
+                await set('barColor', '#ff6600')
+                assert.deepStrictEqual(await colors(), ['rgb(255, 102, 0) rgba(0, 0, 0, 0)'])
+            }
+            //型別不符(數字、物件)之開發期警告為Vue所發, 每次傳入由外層元件與內層元件各一
+            let e = logs.error
+            logs.error = []
+            assert.ok(e.length > 0 && e.every((t) => /Invalid prop: type check failed for prop "barColor"/.test(t)), e.join('\n'))
         })
 
     })

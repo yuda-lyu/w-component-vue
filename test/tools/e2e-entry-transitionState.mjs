@@ -136,7 +136,7 @@ window.mountCase = function(cfg) {
                     </WDialog>
                 </div>
                 <div v-if="cfg.cmp==='pop'">
-                    <WPopup v-model="popShow" :isolated="false">
+                    <WPopup v-model="popShow" :isolated="false" :transitionTime="cfg.transitionTime||200">
                         <template v-slot:trigger><button id="btnPop" @click="popShow=!popShow">pop</button></template>
                         <template v-slot:content><div id="popBody" style="width:160px; height:60px;">popup body text</div></template>
                     </WPopup>

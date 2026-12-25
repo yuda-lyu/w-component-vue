@@ -39,8 +39,8 @@
                 <template v-if="segmentWithPopup">
                     <div
                         :style="`position:absolute; top:${s.y}px; left:-${segmentSize+1}px; display:flex;`"
-                        :key="'sample-block'+ks"
-                        v-for="(s,ks) in useSamplesLocs"
+                        :key="'sample-block'+s.index"
+                        v-for="s in useSamplesLocs"
                     >
                         <!-- placement為right-start, 使彈窗出現於區塊右側且上緣對齊區塊上緣(即起始刻度線) -->
                         <WPopup
@@ -52,7 +52,7 @@
 
                             <template v-slot:trigger>
                                 <div
-                                    :style="`width:${segmentSize*2+1}px; height:${s.height}px; box-sizing:border-box; ${getSegmentBackground(ks)} ${getSegmentBorder(ks)} ${useSegmentCursor}`"
+                                    :style="`width:${segmentSize*2+1}px; height:${s.height}px; box-sizing:border-box; ${getSegmentBackground(s.index)} ${getSegmentBorder(s.index)} ${useSegmentCursor}`"
                                     @click="(ev)=>{clickSegment(ev,s.data)}"
                                 ></div>
                             </template>
@@ -61,7 +61,7 @@
                                 <slot
                                     name="segment-popup"
                                     :item="s.data"
-                                    :index="ks"
+                                    :index="s.index"
                                 ></slot>
                             </template>
 
@@ -70,9 +70,9 @@
                 </template>
                 <template v-else>
                     <div
-                        :style="`position:absolute; top:${s.y}px; left:-${segmentSize+1}px; width:${segmentSize*2+1}px; height:${s.height}px; box-sizing:border-box; ${getSegmentBackground(ks)} ${getSegmentBorder(ks)} ${useSegmentCursor}`"
-                        :key="'sample-block'+ks"
-                        v-for="(s,ks) in useSamplesLocs"
+                        :style="`position:absolute; top:${s.y}px; left:-${segmentSize+1}px; width:${segmentSize*2+1}px; height:${s.height}px; box-sizing:border-box; ${getSegmentBackground(s.index)} ${getSegmentBorder(s.index)} ${useSegmentCursor}`"
+                        :key="'sample-block'+s.index"
+                        v-for="s in useSamplesLocs"
                         @click="(ev)=>{clickSegment(ev,s.data)}"
                     >
                     </div>
@@ -94,8 +94,8 @@
 
                 <div
                     :style="`position:absolute; top:${s.yc}px; left:${useTextShift}px;`"
-                    :key="'sample-text'+ks"
-                    v-for="(s,ks) in useSamplesLocs"
+                    :key="'sample-text'+s.index"
+                    v-for="s in useSamplesLocs"
                 >
 
                     <!-- 內容區依照定位點垂直置中 -->
@@ -108,7 +108,7 @@
                                 <slot
                                     name="text"
                                     :item="s.data"
-                                    :index="ks"
+                                    :index="s.index"
                                 >
 
                                     <template v-if="textWithPopup">
@@ -150,7 +150,7 @@
                                                     <slot
                                                         name="text-popup"
                                                         :item="s.data"
-                                                        :index="ks"
+                                                        :index="s.index"
                                                     ></slot>
                                                 </template>
 
@@ -203,6 +203,7 @@
 <script>
 import get from 'lodash-es/get.js'
 import each from 'lodash-es/each.js'
+import filter from 'lodash-es/filter.js'
 import map from 'lodash-es/map.js'
 import isNumber from 'lodash-es/isNumber.js'
 import min from 'lodash-es/min.js'
@@ -214,24 +215,24 @@ import isestr from 'wsemi/src/isestr.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
 import isnum from 'wsemi/src/isnum.mjs'
 import isobj from 'wsemi/src/isobj.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
 import replace from 'wsemi/src/replace.mjs'
 import WPopup from './WPopup.vue'
 import parseSpace from '../js/parseSpace.mjs'
 import parseDirection from '../js/parseDirection.mjs'
 import convertColor from '../js/convertColor.mjs'
+import numOr from '../js/numOr.mjs'
 
 
 /**
- * @vue-prop {Array} [items=[]] 輸入項目的物件陣列，預設[]
+ * @vue-prop {Array} [items=[]] 輸入項目的物件陣列，起始值或結束值非有效數字之項目不繪製(區塊、刻度、標籤、文字)且不計入範圍，其他項目之索引不變，預設[]
  * @vue-prop {Number} [width=230] 輸入組件寬度數字，單位為px，預設230
  * @vue-prop {Number} [height=600] 輸入組件寬度數字，單位為px，預設600
  * @vue-prop {Object} [paddingStyle={top:10,bottom:10,left:50,right:0}] 輸入內寬距離設定物件，可用鍵值為v、h、left、right、top、bottom，v代表同時設定top與bottom，h代表設定left與right，若有重複設定時後面鍵值會覆蓋前面，各鍵值為寬度數字，但因組件無法自動計算text寬度故right無效。單位為px，預設{top:10,bottom:10,left:50,right:0}
  * @vue-prop {String} [keyValueStart='valueStart'] 輸入項目物件存放起始值之欄位字串，預設'valueStart'
  * @vue-prop {String} [keyValueEnd='valueEnd'] 輸入項目物件存放結束值之欄位字串，預設'valueEnd'
  * @vue-prop {String} [keyText='text'] 輸入項目物件存放顯示文字之欄位字串，預設'text'
- * @vue-prop {Number} [valueMin=null] 輸入項目陣列內全部值之最小值數字，預設null
- * @vue-prop {Number} [valueMax=null] 輸入項目陣列內全部值之最大值數字，預設null
+ * @vue-prop {Number} [valueMin=null] 輸入項目陣列內全部值之最小值數字，非有效數字時由項目推算，仍無法取得時不繪製刻度與標籤，預設null
+ * @vue-prop {Number} [valueMax=null] 輸入項目陣列內全部值之最大值數字，非有效數字時由項目推算，仍無法取得時不繪製刻度與標籤，預設null
  * @vue-prop {String} [title=''] 輸入軸標題文字字串，可選'left'與'right'，預設''
  * @vue-prop {String} [titleColor='#444'] 輸入軸標題文字顏色字串，預設'#444'
  * @vue-prop {String} [titleFontSize='1rem'] 輸入軸標題文字字型大小字串，預設'1rem'
@@ -557,14 +558,14 @@ export default {
                 if (!isnum(vs)) {
                     console.log(`value[${vs}] at items[${k}].${vo.keyValueStart} is not a number`)
                 }
-                vs = cdbl(vs)
+                vs = numOr(vs, null)
 
                 //ve
                 let ve = get(v, vo.keyValueEnd, '')
                 if (!isnum(ve)) {
                     console.log(`value[${ve}] at items[${k}].${vo.keyValueEnd} is not a number`)
                 }
-                ve = cdbl(ve)
+                ve = numOr(ve, null)
 
                 //t
                 let t = get(v, vo.keyText, '')
@@ -572,8 +573,10 @@ export default {
                     t = ''
                 }
 
-                //push
+                //push, 無效項只帶標記而不剔除, 使長度與索引同items
                 rs.push({
+                    index: k,
+                    valid: vs !== null && ve !== null,
                     valueStart: vs,
                     valueEnd: ve,
                     text: t,
@@ -589,8 +592,9 @@ export default {
         vsve: function() {
             let vo = this
 
-            let tvs = map(vo.useItemsOri, 'valueStart')
-            let tve = map(vo.useItemsOri, 'valueEnd')
+            let its = filter(vo.useItemsOri, 'valid')
+            let tvs = map(its, 'valueStart')
+            let tve = map(its, 'valueEnd')
 
             return [...tvs, ...tve]
         },
@@ -598,11 +602,8 @@ export default {
         useValueMin: function() {
             let vo = this
 
-            if (isNumber(vo.valueMin)) {
-                return vo.valueMin
-            }
-
-            let r = min(vo.vsve)
+            //無有效項目時min為undefined, 代表無法取得
+            let r = numOr(vo.valueMin, min(vo.vsve))
             // console.log('useValueMin', r)
 
             return r
@@ -611,14 +612,18 @@ export default {
         useValueMax: function() {
             let vo = this
 
-            if (isNumber(vo.valueMax)) {
-                return vo.valueMax
-            }
-
-            let r = max(vo.vsve)
+            //無有效項目時max為undefined, 代表無法取得
+            let r = numOr(vo.valueMax, max(vo.vsve))
             // console.log('useValueMax', r)
 
             return r
+        },
+
+        hasValueRange: function() {
+            let vo = this
+
+            //任一端無法取得時, 值無從換算位置
+            return isNumber(vo.useValueMin) && isNumber(vo.useValueMax)
         },
 
         userValueRange: function() {
@@ -635,6 +640,13 @@ export default {
             //rs
             let rs = []
             each(vo.useItemsOri, (v) => {
+
+                //check, 無效項照列
+                if (!v.valid) {
+                    rs.push(v)
+                    return true //跳下一個
+                }
+
                 let vs = v.valueStart
                 vs = Math.min(Math.max(vs, vo.useValueMin), vo.useValueMax)
                 let ve = v.valueEnd
@@ -653,8 +665,13 @@ export default {
         useLabels: function() {
             let vo = this
 
+            //check
+            if (!vo.hasValueRange) {
+                return []
+            }
+
             let rs = []
-            each(vo.useItems, (v) => {
+            each(filter(vo.useItems, 'valid'), (v) => {
                 rs.push({
                     value: v.valueStart,
                     align: vo.useAlignStart,
@@ -751,21 +768,19 @@ export default {
         useSamplesLocs: function() {
             let vo = this
 
-            //range
-            let range = vo.useValueMax - vo.useValueMin
-
-            //locs
-            let locs = map(vo.useItems, (v) => {
+            //locs, 只含有效項
+            let locs = map(filter(vo.useItems, 'valid'), (v) => {
 
                 //top
-                let top = (v.valueStart - vo.useValueMin) / range * vo.plotHeight
+                let top = vo.convertValueToY(v.valueStart)
 
                 //bottom
-                let bottom = (v.valueEnd - vo.useValueMin) / range * vo.plotHeight
+                let bottom = vo.convertValueToY(v.valueEnd)
 
                 //r, height需含結束刻度線自身之1px, 使區塊上下緣邊框各自正好疊在起訖刻度線上,
                 //且相鄰區塊(前者valueEnd等於後者valueStart)於交界處共用同一條1px邊框, 不會疊成2px
                 let r = {
+                    index: v.index,
                     y: top,
                     yc: (top + bottom) / 2,
                     height: bottom - top + 1,
@@ -878,10 +893,27 @@ export default {
     },
     methods: {
 
+        /**
+         * 值轉為於plot區內之縱向位置，供插槽support-left與support-right使用
+         *
+         * @param {Number} v 輸入值數字
+         * @returns {Number} 回傳位置數字，單位px；v非有效數字，或最小值與最大值任一無法取得時回傳NaN；最小值等於最大值時回傳0
+         */
         convertValueToY: function(v) {
             let vo = this
 
-            let y = (v - vo.useValueMin) / vo.userValueRange * vo.plotHeight
+            //check
+            let t = numOr(v, null)
+            if (t === null || !vo.hasValueRange) {
+                return NaN
+            }
+
+            //check, 兩端相等時無從換算比例, 皆置於起點
+            if (vo.userValueRange === 0) {
+                return 0
+            }
+
+            let y = (t - vo.useValueMin) / vo.userValueRange * vo.plotHeight
 
             return y
         },

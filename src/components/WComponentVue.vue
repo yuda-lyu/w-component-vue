@@ -12,6 +12,7 @@ import WColorPickHsv from './WColorPickHsv.vue'
 import WColorPickHue from './WColorPickHue.vue'
 import WColorPickStripe from './WColorPickStripe.vue'
 import WColorSelect from './WColorSelect.vue'
+import WColorSelectFlatCore from './WColorSelectFlatCore.vue'
 import WColorSelectInput from './WColorSelectInput.vue'
 import WColorSelectPanel from './WColorSelectPanel.vue'
 import WColorSelectPanelBlock from './WColorSelectPanelBlock.vue'
@@ -106,6 +107,7 @@ let WComponentVue = {
         Vue.component('w-color-pick-hue', WColorPickHue)
         Vue.component('w-color-pick-stripe', WColorPickStripe)
         Vue.component('w-color-select', WColorSelect)
+        Vue.component('w-color-select-flat-core', WColorSelectFlatCore)
         Vue.component('w-color-select-input', WColorSelectInput)
         Vue.component('w-color-select-panel', WColorSelectPanel)
         Vue.component('w-color-select-panel-block', WColorSelectPanelBlock)

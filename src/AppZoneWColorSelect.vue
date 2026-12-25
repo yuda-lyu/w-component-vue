@@ -554,6 +554,228 @@
             <div class="bk">
                 <demolink
                     :kbname="'w-color-select'"
+                    :casename="'theme dark'"
+                ></demolink>
+
+                <div style="display:flex; padding:20px; background:#222;">
+                    <w-color-select
+                        v-model="WColorSelect.colorPick36"
+                        :theme="'dark'"
+                    ></w-color-select>
+                </div>
+
+
+            </div>
+
+
+            <div class="bk">
+                <demolink
+                    :kbname="'w-color-select'"
+                    :casename="'theme dark & panelBackgroundColor & inputTextColor'"
+                ></demolink>
+
+                <div style="display:flex; padding:20px; background:#222;">
+                    <w-color-select
+                        v-model="WColorSelect.colorPick37"
+                        :theme="'dark'"
+                        :panelBackgroundColor="'#0d1b2a'"
+                        :inputTextColor="'#90caf9'"
+                    ></w-color-select>
+                </div>
+
+
+            </div>
+
+
+            <div class="bk">
+                <demolink
+                    :kbname="'w-color-select'"
+                    :casename="'btnBorderColor & btnBorderColorHover & btnBorderColorActive'"
+                ></demolink>
+
+                <w-color-select
+                    v-model="WColorSelect.colorPick38"
+                    :btnBorderColor="'#aaa'"
+                    :btnBorderColorHover="'#1e88e5'"
+                    :btnBorderColorActive="'#0d47a1'"
+                ></w-color-select>
+
+
+            </div>
+
+
+            <div class="bk">
+                <demolink
+                    :kbname="'w-color-select'"
+                    :casename="'panelMode flat'"
+                ></demolink>
+
+                <w-color-select
+                    v-model="WColorSelect.colorPick39"
+                    :panelMode="'flat'"
+                    :size="224"
+                    :space="12"
+                ></w-color-select>
+
+            </div>
+
+
+            <div class="bk">
+                <demolink
+                    :kbname="'w-color-select'"
+                    :casename="'panelMode flat & theme dark'"
+                ></demolink>
+
+                <div style="display:flex; padding:20px; background:#222;">
+                    <w-color-select
+                        v-model="WColorSelect.colorPick40"
+                        :panelMode="'flat'"
+                        :theme="'dark'"
+                        :size="224"
+                        :space="12"
+                    ></w-color-select>
+                </div>
+
+            </div>
+
+
+            <div class="bk">
+                <demolink
+                    :kbname="'w-color-select'"
+                    :casename="'panelMode flat & type LUMP'"
+                ></demolink>
+
+                <w-color-select
+                    v-model="WColorSelect.colorPick41"
+                    :panelMode="'flat'"
+                    :type="'LUMP'"
+                    :size="224"
+                    :space="12"
+                ></w-color-select>
+
+            </div>
+
+
+            <div class="bk">
+                <demolink
+                    :kbname="'w-color-select'"
+                    :casename="'panelMode flat & size & space'"
+                ></demolink>
+
+                <w-color-select
+                    v-model="WColorSelect.colorPick42"
+                    :panelMode="'flat'"
+                    :size="300"
+                    :space="16"
+                ></w-color-select>
+
+            </div>
+
+
+            <div class="bk">
+                <demolink
+                    :kbname="'w-color-select'"
+                    :casename="'panelMode flat & panelBorderColor & panelBorderRadius & outlineColorFocus'"
+                ></demolink>
+
+                <w-color-select
+                    v-model="WColorSelect.colorPick43"
+                    :panelMode="'flat'"
+                    :size="224"
+                    :space="12"
+                    :panelBorderColor="'#90caf9'"
+                    :panelBorderRadius="12"
+                    :outlineColorFocus="'#e53935'"
+                ></w-color-select>
+
+            </div>
+
+
+            <div class="bk">
+                <demolink
+                    :kbname="'w-color-select'"
+                    :casename="'panelMode flat & btnText & menuIconHsvaTooltip & menuIconLumpTooltip & menuIconEyeDropperTooltip & hueTooltip & alphaTooltip & colorBlockOriTooltip & colorBlockNewTooltip'"
+                ></demolink>
+
+                <w-color-select
+                    v-model="WColorSelect.colorPick44"
+                    :panelMode="'flat'"
+                    :size="224"
+                    :space="12"
+                    :btnText="'Apply'"
+                    :menuIconHsvaTooltip="'Pick by hue'"
+                    :menuIconLumpTooltip="'Pick from swatches'"
+                    :menuIconEyeDropperTooltip="'Pick any pixel'"
+                    :hueTooltip="'Hue angle'"
+                    :alphaTooltip="'Opacity'"
+                    :colorBlockOriTooltip="'Before'"
+                    :colorBlockNewTooltip="'After'"
+                ></w-color-select>
+
+            </div>
+
+
+            <div class="bk">
+                <demolink
+                    :kbname="'w-color-select'"
+                    :casename="'panelMode flat & theme dark & showColorText & colorBlockSize'"
+                ></demolink>
+
+                <div style="display:flex; padding:20px; background:#222;">
+                    <w-color-select
+                        v-model="WColorSelect.colorPick45"
+                        :panelMode="'flat'"
+                        :theme="'dark'"
+                        :size="224"
+                        :space="12"
+                        :showColorText="false"
+                        :colorBlockSize="22"
+                    ></w-color-select>
+                </div>
+
+            </div>
+
+
+            <div class="bk">
+                <demolink
+                    :kbname="'w-color-select'"
+                    :casename="'switch panelMode & theme'"
+                ></demolink>
+
+                <div style="padding:5px 0px;">
+                    <w-input-radio
+                        :arrange="'horizontal'"
+                        :paddingStyle="{top:0,right:10,bottom:0,left:0}"
+                        :items="['boxed','flat']"
+                        v-model="WColorSelect.panelMode"
+                    ></w-input-radio>
+                </div>
+
+                <div style="padding:5px 0px;">
+                    <w-input-radio
+                        :arrange="'horizontal'"
+                        :paddingStyle="{top:0,right:10,bottom:0,left:0}"
+                        :items="['light','dark']"
+                        v-model="WColorSelect.theme"
+                    ></w-input-radio>
+                </div>
+
+                <div :style="`display:flex; padding:20px; background:${WColorSelect.theme==='dark'?'#222':'#fff'};`">
+                    <w-color-select
+                        v-model="WColorSelect.colorPick46"
+                        :panelMode="WColorSelect.panelMode"
+                        :theme="WColorSelect.theme"
+                        :size="224"
+                        :space="12"
+                    ></w-color-select>
+                </div>
+
+            </div>
+
+
+            <div class="bk">
+                <demolink
+                    :kbname="'w-color-select'"
                     :casename="'not editable'"
                 ></demolink>
 
@@ -628,6 +850,19 @@ export default {
                 'colorPick33': 'rgba(121, 51, 255, 0.53)',
                 'colorPick34': 'rgba(121, 51, 255, 0.53)',
                 'colorPick35': 'rgba(121, 51, 255, 0.53)',
+                'colorPick36': 'rgba(121, 51, 255, 0.53)',
+                'colorPick37': 'rgba(121, 51, 255, 0.53)',
+                'colorPick38': 'rgba(121, 51, 255, 0.53)',
+                'colorPick39': 'rgba(121, 51, 255, 0.53)',
+                'colorPick40': 'rgba(121, 51, 255, 0.53)',
+                'colorPick41': 'rgba(121, 51, 255, 0.53)',
+                'colorPick42': 'rgba(121, 51, 255, 0.53)',
+                'colorPick43': 'rgba(121, 51, 255, 0.53)',
+                'colorPick44': 'rgba(121, 51, 255, 0.53)',
+                'colorPick45': 'rgba(121, 51, 255, 0.53)',
+                'colorPick46': 'rgba(121, 51, 255, 0.53)',
+                'panelMode': 'flat',
+                'theme': 'light',
             },
         }
     },

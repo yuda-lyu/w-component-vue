@@ -63,4 +63,168 @@ git grep -n -E "isolation|z-index|transform|perspective|contain:|container-type|
 | R-LG-VALUE | `value` 不是有效數字(wsemi `isenum`:`null`、未給、空字串、布林、`NaN`、無限值、非數字字串)時不顯示箭頭,不得當成 0;數字字串照常 | `e2e-levelGrade` |
 | R-LG-LIMIT | 級距之上下限有給而不是數字(wsemi `isnum`)者,該級距不參與判定,不得當成 0;未給者視為 0(既有用法);`Infinity` 可作不設限;重疊處取前者 | 同上 |
 
-同類寫法(以 `cdbl` 或寬鬆比較之結果決定「目前值在哪一級或哪個位置」)之其他站點:`WProgressBar`、`WProgressCircle`、`WSlider`、`WColorPickAlpha`、`WPickSurface`、`WPanelDivideHorizontal`/`Vertical`/兩個 `Triple`、`WSegmentsVertical`,其無效值應如何呈現須另定(見 `sgud/state/state.md` 已知缺口第 11 項)。
+同類寫法(以 `cdbl` 或寬鬆比較之結果決定「目前值在哪一級或哪個位置」)之其他站點:`WProgressBar`、`WProgressCircle`、`WSlider`、`WColorPickAlpha`、`WPickSurface`、`WPanelDivideHorizontal`/`Vertical`/兩個 `Triple`、`WSegmentsVertical`,其無效值之處置已於 2026-12-24 完成,見二十之 R-NUM-*。
+
+## 二十、選色器 `WColorSelect` 之兩種版面、配色與換算、無效數值、`WListHorizontal` 底線(2026-12-24;晚於 2.5.120)
+
+### 20.1 選色器配色與取值
+
+除註明版面者外,兩種版面(`panelMode`:`boxed` 分區、`flat` 直式)皆適用。
+
+| 規則 | 內容 | 測試 |
+|---|---|---|
+| R-CS-OWNER | 各顏色屬性之宣告預設一律 `null`,實際預設只寫在 `src/js/colorSelectColors.mjs` 之 `light`、`dark`(兩表鍵相同),由 `resolveColors` 決定(`flat` 之淺色另以 `flatLight` 覆蓋 `light`;深色兩版面同表);元件內不另寫色碼 | `unit-colorSelectColors`、`unit-colorSelect`、`unit-colorSelectFlat`(執行中與不給時之全部顏色) |
+| R-CS-GIVEN | 是否給予以**值**判斷(非空字串),不看是否傳入(`$options.propsData`):執行中由有效改為 `null`、`''`、數字、物件即回到該 `theme` 之預設,改回即恢復 | `unit-colorSelect`、`unit-colorSelectFlat` |
+| R-CS-LIGHT | 未給新屬性者,淺色之 DOM 與改版前逐字相同(改前版產製之夾具 `fixture-colorSelectPlain.json`,不得由現行版重產)。夾具為改前版另套 `inputTextWidth` 預設 48 與觸發區色塊 `flex-shrink:0` 後產製,其餘逐字相同 | `unit-colorSelect` |
+| R-CS-THEME | 只認 `theme="dark"`,其他值皆為淺色。深色或 `flat` 時底色由 WPopup 上色、內容容器透明(只畫一層,半透明底色才不會疊深);深色另加 `color-scheme:dark`;輪廓色仍為套件焦點色,深色頁面以 `outlineColorFocus` 另給 | `unit-colorSelect`、`unit-colorSelectFlat`(半透明底色只上一層)、`e2e-colorSelect`、`e2e-colorExamples` |
+| R-CS-CONTRAST | `dark` 與 `flatLight`(併入 `light` 後)各受檢配對達標:文字 4.5,圖示、輸入框邊框、拖曳球 3;半透明色先疊到其底色再算 | `unit-colorSelectColors` |
+| R-CS-BTN | 確認鈕邊框 `btnBorderColor`、`btnBorderColorHover`、`btnBorderColorActive` 預設 `transparent`(與原呈現相同) | `unit-colorSelect`、`e2e-colorExamples` |
+| R-CS-SIZE | `size`(須大於 0,預設 200)、`space`、`colorBlockSize`(須 0 以上,預設 10、20)無效時用預設;`btnPaddingStyle` 非物件時用預設(`boxed` 為 `{v:1,h:5}`,`flat` 為 `{v:4,h:12}`) | `unit-colorSelect`、`unit-colorSelectFlat` |
+| R-CS-VALUE | `value` 不是可辨識之顏色時,面板以 `#FFFFFF` 起始、色塊旁文字顯示原值,不發 `input`;按確認鈕才以面板之色回寫。面板起始色取 `value` 之原字串,未改即確認發出該字串,不得先經 HSV 換算 | `unit-colorSelect`、`unit-colorSelectFlat` |
+| R-CS-TYPE | `type` 只認 `LUMP`,其他值皆為 `HSVA` | `unit-colorSelect`、`unit-colorSelectFlat` |
+| R-CS-EYE | 螢幕取色以代號判定(R-LW-TAG,`rulebook_async.md` 9.1):收合或銷毀時作廢代號、重設載入狀態並中止。`flat` 取得之顏色保留目前透明度 | `e2e-colorSelect`、`e2e-colorSelectFlat` |
+
+### 20.1.1 兩種版面之屬性
+
+`panelMode` 只認 `flat`,其他值(含初始即給者)之 HTML 與未給時逐字相同(`unit-colorSelectFlat`)。版面不含建議尺寸:`size`、`space` 之預設兩版面相同。
+
+| 作用 | 屬性 |
+|---|---|
+| 兩版面皆有作用 | `value`、`type`、`theme`、`size`、`space`、`colorBlock*`(3 個)、`showColorText`、`colorText*`、`panelBackgroundColor`、`menuIcon*`(3 圖示、3 色、尺寸)、`menuBorderRadius`、`menuText*`、`menuBackground*`、`borderColor`、`input*`(除下列 3 個)、`barSliderBackgroundColor`、`barSliderBackgroundColorHover`、全部 `btn*`、`outlineColorFocus`、`popupPlacementDist`、`labelContent`、`cmpZIndex`、`editable` |
+| 只用於 `boxed` | `toolBackgroundColor`、`borderColorHover`、`borderColorActive`、`barProgColor`、`barProgBackgroundColor`、`barProgHeight`、`barSliderSize`、`inputTextWidth`、`inputTextHeight`、`inputLabelWidth`(`flat` 之欄寬與球徑由版面固定,各列才能對齊) |
+| 只用於 `flat` | `panelBorderColor`、`panelBorderRadius`、`menuIconHsvaTooltip`、`menuIconLumpTooltip`、`menuIconEyeDropperTooltip`、`hueTooltip`、`alphaTooltip`、`colorBlockOriTooltip`、`colorBlockNewTooltip` |
+
+新增屬性須歸入其一並於 JSDoc 註明,不得有「給了沒反應」而未註明者。測試:`unit-colorSelectFlat`(全部顏色互異地給予後各自出現;只用於 `boxed` 者給予後 HTML 相同)。
+
+### 20.1.2 待選色之狀態與換算(兩版面共用)
+
+單一擁有者 `src/js/colorSelectValue.mjs`;元件內不得另寫 HSV 或色碼換算,公式一律用 wsemi 之 `color`。
+
+| 規則 | 內容 | 測試 |
+|---|---|---|
+| R-CS-STATE | 狀態為未取整之 `{h,s,v,a}`:h、s、v 取整後多半轉不回原本之 rgb(`#F519E1` 之 B 會由 225 變 227)。取整只用於顯示與鍵盤、滑桿之步階;由使用者改 r、g、b 者先取整再反算狀態 | `unit-colorSelectValue`、`unit-colorSelect`(只調透明度時 rgb 不變) |
+| R-CS-KEEPHUE | 由顏色反算狀態時,灰階(s 為 0)沿用目前色相,黑色(v 為 0)沿用目前色相與飽和度,滑桿與游標才不跳動 | `unit-colorSelectValue`、`e2e-colorSelectFlat`、`unit-colorSelect` |
+| R-CS-NOBACK | 外部傳入之顏色字串與「目前狀態轉出之字串」相同時不反算;不得改以「最後送出之值」比對,否則外部改走再改回時不更新 | `e2e-colorSelectFlat` |
+| R-CS-INPUT | 數值框:有效數字(含數字字串)立即夾到該通道範圍而套用,無效者不改色;文字於輸入中照使用者所打,離焦或按 `Enter` 才換成目前值。透明度之小數位數由呼叫端給:`boxed` 之數值框至多 3 位(顏色字串所能載者),滑桿與 `flat` 為 2 位。`flat` 另於無效時標紅框與 `aria-invalid` | `unit-colorSelectInput`、`e2e-colorSelectFlat`、`unit-colorSelect` |
+| R-CS-INPUTSYNC | `WColorSelectInput`(分區版面之數值區)以 `value` 為準,`value` 改變時與送出 `input` 後之 `$nextTick` 各比對一次顏色,依序取:①等於最近一次送出之顏色(父層採用,同步或稍後皆同)→ 送出時之狀態,不反算;②等於送出前之顏色(未採用,或以同一顏色之另一種寫法寫回)→ 還原送出前之狀態,不留下被拒者之色相與飽和度(否則會隨下一次改變一起送出);③其餘(父層改給另一顏色,或由外部改變)→ 由 `value` 反算,灰階與黑色依 R-CS-KEEPHUE 沿用目前狀態:送出當下即被改給另一個灰階者為剛輸入者,已依②還原後才改變者為送出前者 | `unit-colorSelectInput`〈父層對送出值之處置〉 |
+| R-CS-INPUTSENT | 上列之送出紀錄(`___stateSent___`,非響應式)只記最近一次:一經採用即清除,其後由外部改變皆依③(外部改走再改回曾送出之顏色,不還原當時之色相);「送出前之狀態」只於該次 `$nextTick` 之前有效,同一輪內連續改變者取第一次之前者;未採用而其間 `value` 又改變者,送出時之狀態仍保留,供逐字輸入而依序稍後採用者使用(故父層拒絕灰階或黑色後,由外部改為他色再改為該灰階或黑色者,取回被拒者之色相與飽和度);同一輪內連續兩次而只採用前一次者依③反算;只改到灰階或黑色之色相、飽和度而不送出者,尚未被採用之送出者於顏色不變時一併改變 | `unit-colorSelectInput`〈父層對送出值之處置〉 |
+| R-CS-INPUTBAD | `WColorSelectInput` 之 `value` 不是可辨識之顏色時,起始為 `#FFFFFF`、執行中沿用目前狀態,皆不拋錯 | `unit-colorSelectInput`〈無效之value〉 |
+| R-CS-INPUTW | `inputTextWidth` 預設 48(`WColorSelect`、`WColorSelectInput` 同值):8 列數值框皆能完整顯示 5 字元(`0.898`);滑桿寬為其餘,彈窗總寬不變 | `unit-colorSelectInput`、`e2e-colorSelect` |
+| R-CS-HEX | `flat` 之色碼框收 3、6、8 碼,3 與 6 碼保留目前透明度;3 碼於離焦或按 `Enter` 才套用(打 6 碼途中不先變色)。以指標選色前先結束輸入,否則指標按下早於離焦,剛選之色會被該 3 碼蓋掉 | `unit-colorSelectValue`、`e2e-colorSelectFlat` |
+| R-CS-BOXPICK | `boxed` 之選擇區(`WColorSelectPanelHsva`)以取整之 hsv 組色,且色相改變時會自行送出:非按住期間送出者不採用,亦不寫回 `valueBoxed`;調其透明度滑桿者只取透明度,rgb 沿用待選色,色域或色相任一受按者取整個顏色;所送出之字串原樣給回選擇區。色域游標(`WColorPickHsv`)以比例保存,改寬高時顏色不變、不送出 | `unit-colorSelect`(選擇區之多指操作與改變尺寸、只調透明度) |
+| R-CS-PRESS | 按住期間由 `src/js/trackPress.mjs` 以 `pointerId` 追蹤:只計入按下時受理之指標,其全部放開或取消才結束,他指或手掌之放開、取消不影響;無 `pointerId` 者視為同一指標,無 `button` 者視為可按下。放開事件遺失者,由同一 `pointerType` 而 `isPrimary` 為 `true` 之下一次按下恢復:清掉該型之舊指標,因此無指標按住者視同先結束再按下(依序通知 `false`、`true`);不同 `pointerType` 互不影響。確認鈕之按住外觀與選擇區之按住判定同用;選擇區是否只調透明度(`panelPressedAlpha`)於通知 `true` 時重設 | `unit-trackPress`、`unit-colorSelect`(確認鈕之兩版面各案、多指、放開事件遺失)、`e2e-colorSelect`(拖曳途中另有手指觸碰) |
+
+### 20.1.3 `flat` 之尺寸、停點與按鍵
+
+| 規則 | 內容 | 測試 |
+|---|---|---|
+| R-CS-FLATSIZE | 尺寸只由 `src/js/colorSelectLayout.mjs` 之 `calcFlatLayout` 決定(內容寬不小於 160;圖示、色塊與其框線放不下時縮小;色域高為內容寬之 0.67),各列等寬、間距相同;兩種選色方式同高,切換時面板高度不變。須捲動時捲軸寬加在容器外側,不擠壓內容 | `unit-colorSelectLayout`、`unit-colorSelectFlat`、`e2e-colorSelectFlat` |
+| R-CS-STOPS | Tab 停點依序為:選色方式(單選群組)、取色鈕、色域、色相、透明度、數值模式(單選群組)、4 通道各一滑桿與輸入框、色碼框、確認鈕,共 16;`LUMP` 無色域、不支援取色之瀏覽器無取色鈕,各少 1。色票無鍵盤操作(色碼框與滑桿可得同一顏色) | `e2e-colorSelectFlat` |
+| R-CS-SLIDER | 色域與滑桿為 `role="slider"`,帶 `aria-label`、`aria-valuenow`、`aria-valuemin`、`aria-valuemax`,色域另帶 `aria-valuetext`。左、下減而右、上增;h、r、g、b 每步 1,s、v、a 每步 0.01;`Shift`、`PageUp`、`PageDown` 為 10 步;`Home`、`End` 為兩端。色域左右改 s、上下與 `PageUp`、`PageDown` 改 v。帶 `Alt`、`Ctrl`、`Meta` 或組字中不處理(`isPlainKey`);已處理者 `preventDefault`,未使用之鍵不攔 | `e2e-colorSelectFlat` |
+| R-CS-RADIO | 選色方式與數值模式用原生 `radio`(滿版透明置於項目上),同名群組之 `name` 每實例唯一;選色方式改變時發出 `update:type`,數值模式不發事件,每次展開回到 `RGBA` | `e2e-colorSelectFlat` |
+| R-CS-TIP | 提示文字非字串者用預設;給空字串者不顯示提示窗,讀屏名稱仍用預設(控制項不得無名稱)。拖曳滑桿期間收起其提示窗(否則指標移到提示窗上之該次移動不送達,值停在前一點),放開後再移入才顯示 | `e2e-colorSelectFlat` |
+| R-CS-EMIT | `input` 只於按確認鈕時發出一次(兩版面同);收合後才到之顏色不採用 | `e2e-colorSelectFlat`、`unit-colorSelect` |
+
+### 20.2 無效數值視同未給
+
+| 規則 | 內容 | 測試 |
+|---|---|---|
+| R-NUM-OR | 數值屬性以 `numOr(值, 預設, 範圍)`(`src/js/numOr.mjs`,判定同 wsemi `isenum`)取值;不得直接以 `cdbl` 或 `isNumber` 決定位置(`cdbl` 於無效時一律回 0 且收 `Infinity`,無法區分「給 0」與「無效」) | `unit-numOr` |
+| R-NUM-DEFAULT | 無效值視同未給、用宣告預設:`WProgressBar`、`WProgressCircle` 之 `value` 0;`WSlider` 之 `value` 0、`valueMin` 0、`valueMax` 100、`valueStep` 1(0 亦視同未給);`WColorPickAlpha` 之 `value` 1;`WPickSurface` 之 `locLeft`、`locTop` 0;分割面板 `ratio` 0.5、`ratioMin` 0、`ratioMax` 1(`Triple` 之 `ratio1` 1/3、`ratio2` 2/3,上下限同) | `unit-invalidNumber` |
+| R-NUM-NOEMIT | 無效值只改呈現,不回寫:`.sync`、`v-model` 綁定者不得因此收到事件 | `unit-invalidNumber` |
+| R-NUM-SEG | `WSegmentsVertical`:起訖任一無效之項目不繪製(區塊、刻度、標籤、文字)且不計入範圍,其他項目之索引不變(以 `items` 之索引,不以繪製清單之序);`valueMin`、`valueMax` 無效者由有效項推算,仍無法取得時不繪製刻度與標籤;`convertValueToY` 於無效或無範圍時回 `NaN`,兩端相等時回 0 | `unit-invalidNumber` |
+| R-NUM-VALID | 有效值(Number 型別)之 DOM 與改版前逐字相同(改前版產製之夾具 `fixture-numberPlain.json`,不得由現行版重產);例外三項:`WSlider` 之 `valueStep` 為 0、`WSlider` 之 `valueMin` 與 `valueMax` 相等、`WSegmentsVertical` 之兩端相等(改前以 0 為除數而得 `NaN`)。數字字串視為該數字,改前部分元件不收 | `unit-invalidNumber` |
+
+盤點(2026-12-24 實跑):
+
+- `git grep -nE "numOr\(" -- src/components`:36 筆、11 檔(WColorPickAlpha 1、WColorSelect 4、WPanelDivideHorizontal 3、WPanelDivideVertical 3、兩個 Triple 各 6、WPickSurface 2、WProgressBar 1、WProgressCircle 1、WSegmentsVertical 5、WSlider 4)。
+- `git grep -nE "getColorVar\(" -- src/components`:3 筆(WColorSelectFlatCore、WPanelScrollyCore、WTooltip)。
+
+### 20.3 `WListHorizontal` 之底線
+
+| 規則 | 內容 | 測試 |
+|---|---|---|
+| R-LH-LINE | 底線位置與寬度於作用項、`items`(含就地改文字)、`enableActive`、尺寸改變時,皆待繪製後重算;作用項不變而項目重新排序、增減時須跟到新位置 | `unit-listHorizontal` |
+| R-LH-NONE | 無作用項、作用項不在項目內、`enableActive` 為 false 者收起底線(只收寬度,左位置不動);作用項移除後加回即恢復 | `unit-listHorizontal` |
+| R-LH-CLICK | `enableActive` 為 false 時點擊只發出事件,不改內部作用項 | `unit-listHorizontal` |
+
+已知限制:尺寸偵測以元件整體之寬高為準;字型大小以過場改變而整體寬高不變時,過場末段項目寬度之變動不會再觸發重算,底線可差約 2px。
+
+## 二十一、`WDrawer` 依寬度自動切換(2026-12-24;晚於 2.5.120)
+
+名詞:
+
+- **目前寬度**:`afloatByFix` 為 `false` 時為組件寬,組件可見(寬高皆大於 0)才有效;為 `true` 時為視窗可視寬,大於 0 即有效,與組件是否可見無關。
+- **前次寬度**:元件自記之上一次有效之目前寬度與其量測對象(組件或視窗),存於非響應式實例欄位 `___widthPre___`;從未量得者為「初次」。
+- **窄**為小於 `switchWidth`,**寬**為大於等於 `switchWidth`。
+
+### 21.1 判定時點與結果(R-DA-1)
+
+表中未列之組合一律不動作;每次切換至多發出一次 `input` 與一次 `update:afloat`。
+
+| 時點 | 寬度 | `autoSwitchToHide` | `autoSwitchToShow` | `autoSwitchToFloat` | `autoSwitchToFix` |
+|---|---|---|---|---|---|
+| 初次量得有效寬度 | 窄 | 開啟者收合 | — | 開啟且佔版者改浮動 | — |
+| 初次量得有效寬度 | 寬 | — | 關閉者開啟(與 Hide 同開者不動作,R-DA-8) | — | — |
+| 變窄(小於前次寬度) | 窄 | 開啟者收合 | — | 開啟且佔版者改浮動 | — |
+| 變寬(大於前次寬度) | 寬 | — | 關閉者開啟(與 Hide 同開者只限由組件收合者,R-DA-8) | — | 由組件造成之浮動回復佔版 |
+| 每次開啟抽屜 | 窄 | — | — | 佔版者改浮動 | — |
+| 每次開啟抽屜 | 寬 | — | — | — | 由組件造成之浮動回復佔版 |
+| 寬度與前次相同 | 任一 | — | — | — | — |
+
+### 21.2 其他規則
+
+| 規則 | 內容 |
+|---|---|
+| R-DA-0 | 四個 `autoSwitchTo*` 皆未開啟者,DOM、樣式、事件與過場不變;`resize` 事件之內容與次數不論是否開啟皆不變,原樣轉發 |
+| R-DA-2 | 變窄或變寬一律以前次寬度與目前寬度比較,不取事件之 `smode`、`sold`:由隱藏恢復顯示者其 `smode` 恆為 `larger`,`afloatByFix` 而組件寬不變者恆為 `''`。量測對象於執行中改變(改 `afloatByFix`)者,其後第一次量測只更新前次寬度 |
+| R-DA-3 | 同一次判定中由 `autoSwitchToHide` 收合者不再改為浮動、不發 `update:afloat(true)`;是否浮動於下次開啟時判定 |
+| R-DA-4 | 每次開啟(`value` 由 `false` 變 `true`,不分由誰)依開啟當下之目前寬度判定,並記為前次寬度;不可見者依前次寬度;從未量得者留待初次判定。掛載時即開啟者於等待節點期間寬度已改變時,先依變窄變寬判定。`switchWidth` 於執行中改變時不立即判定,於下一個時點採用新值 |
+| R-DA-5 | 呼叫端以 `afloat=true` 指定之浮動不回復佔版(`___afloatFromAuto___`) |
+| R-DA-6 | 初次判定造成之版面改變不經 0.3 秒過場,第一個可見幀起內容區即為判定後之寬度,判定為收合者抽屜不在任何一幀出現;開啟中(`opening`)之抽屜本體與半透明層照常滑入、淡入,滑入完成後 `state` 才成為 `opened`。先以高 0 或隱藏掛載者,量到寬度之前不顯示(通常數十毫秒內)。初次以外之切換照常過場 |
+| R-DA-7 | `switchWidth` 以 `numOr(v, 340)` 讀取;`autoSwitchTo*` 只有 `true` 才算開啟。不發事件、不加警告 |
+| R-DA-8 | 判定當下 `autoSwitchToShow` 與 `autoSwitchToHide` 皆為 `true` 時,只恢復由組件收合之抽屜(`___hideFromAuto___`,抽屜一經開啟即清除);只開 `autoSwitchToShow` 者不分由誰關閉 |
+| R-DA-9 | 寬度一律讀當下者,不取尺寸事件所報者;兩者不同時(事件待送期間寬度又變)於下一幀繪製後再量一次,與前次寬度不同才重新判定。否則寬度改回所報之值時偵測器視為未變而不再發事件,抽屜停在錯誤狀態。再量之結果與前次相同即停止,不逐幀重複;重複排定者只有最後一次有效;實例已銷毀者不動作.未涵蓋之兩種情形見 21.4 之已知限制 |
+
+作法之要點:
+
+- 四段切換集中於 `switchByWidth`(`resizePanel` 與 `mounted` 之 `$nextTick` 呼叫)與 `switchByOpen`(`toggleValue` 開啟時,於「被較晚之切換取代則放棄」之後、寫入 `opening` 之前呼叫);改浮動與回復佔版各一個函數,兩處共用。
+- **尚未量得寬度時之遮蔽**:開啟 Hide、Show、Float 任一而尚未量得者,`divPanel` 加 `opacity:0`。`afloatByFix` 為 `true` 者不得加:根元素高 0 而只作浮層時偵測器永不發事件,會一直看不見。不用 `visibility:hidden`:呼叫端於 `mounted` 對內容聚焦會失敗。
+- **暫停過場**(`noTrans`)以連續兩次 `requestAnimationFrame` 解除,不以毫秒計;暫停期間之收合沒有過場事件,直接視為過場已結束,不走 `settleState` 之逾時兜底。
+- **再量一次**(`recheckWidth`,由 `saveWidthPre` 排定)於 `requestAnimationFrame` 之後之巨任務才量,不在其回呼內量:回呼內尚未經該幀之尺寸偵測,同一幀內稍後才改回者會漏掉。
+
+**不新增選項之理由**:需求為「窄容器中開頁即正確」。「每次以寬度判定」直接成為預設,不另設開關:原行為使同一寬度因操作先後不同而得兩種結果。「只於初次過窄時收合」亦不另設:Hide 與 Float 同開已使初次過窄者先收合、其後開啟為浮動、變寬回復;另設者只差在掛載後才變窄時不收合,又會使同一寬度有兩種結果。
+
+### 21.3 規則 ↔ 測試
+
+除註明者外皆於 `e2e-drawerAutoSwitch`,下列為其 `describe`。
+
+| 規則 | 測試 |
+|---|---|
+| R-DA-0 | 〈resize事件與未開選項〉:四個選項皆未給者之各操作與不加遮蔽樣式、`resize` 事件之次數與內容 |
+| R-DA-1 | 〈初次量得有效寬度〉(窄寬、799 與 800、以高 0 掛載、高為 0 期間不判定、寬為 0 而高大於 0 不判定、先隱藏後顯示、四者皆開、事件晚於父層 `mounted`、父層不回寫 `value`);〈變寬而仍窄、變窄而仍寬〉(表中未列之組合不動作);〈每次開啟〉;〈右側抽屜〉;〈afloatByFix〉之根元素高 0。變窄與變寬另見 `e2e-drawerOverlap` 之兩案 |
+| R-DA-2 | 〈變寬而仍窄、變窄而仍寬〉(窄寬範圍內變寬不當成變窄,寬版範圍內變窄不當成變寬);〈由隱藏恢復顯示〉(`display:none`、`keep-alive`);〈afloatByFix〉之組件寬固定、執行中改 `afloatByFix`;〈resize事件與未開選項〉 |
+| R-DA-3 | 〈同一次判定收合者不再浮動〉;〈初次量得有效寬度〉之四者皆開 |
+| R-DA-4 | 〈每次開啟〉(改 `switchWidth`、變窄與開啟同時發生、等待節點期間變窄);〈由隱藏恢復顯示〉之隱藏期間開啟、從未量得;〈初次量得有效寬度〉之開始開啟前一刻才可見 |
+| R-DA-5 | 〈resize事件與未開選項〉之 `afloat=true`;〈回復佔版後由呼叫端指定之浮動〉 |
+| R-DA-6 | 〈首幀〉(逐幀取樣;高負載下滑入之兩種先後以注入重現;成為 `opened` 當下沒有進行中之過場;另可以 `W_CPU_RATE`、`W_REPEAT` 降速重複);〈afloatByFix〉之根元素高 0(不得遮蔽);〈resize事件與未開選項〉之遮蔽樣式(何者加、量得後移除) |
+| R-DA-7 | 〈無效之屬性值〉 |
+| R-DA-8 | 〈Hide與Show同開〉;〈無效之屬性值〉之 `autoSwitchToHide` 為 `'false'`;〈由隱藏恢復顯示〉之只開 Show |
+| R-DA-9 | 〈尺寸事件待送期間寬度又變〉(測試頁扣住待送之事件,使先後固定) |
+
+### 21.4 盤點
+
+`git grep -nE "autoSwitchTo|smode" -- src/components`(2026-12-24 實跑:3 檔)
+
+| 檔 | 站點 | 判準 |
+|---|---|---|
+| `WDrawer.vue` | `autoSwitchTo*` 之判定只在 `switchByWidth`、`canSwitchToFloat`、`canSwitchToFix` 與遮蔽用之 `useUnmeasuredStyle`,皆以 `=== true` 比較;`smode` 只出現於註解 | 已套;新增判定時點者一律呼叫 `switchByWidth` 或 `switchByOpen`,不另讀 `smode` |
+| `WPanelDivideMulti.vue` | `resize` 事件之 `smode` 以上次發出者重算 | 刻意不套(只轉發事件,不切換版面) |
+| `WTextareaCore.vue` | 寬度改變時重算高度 | 刻意不套(只看寬度有無改變,不分變窄變寬) |
+
+已知限制:
+
+- 不可見期間開啟,且寬度於不可見期間由窄變寬,而未開 `autoSwitchToFix` 者,恢復顯示後停在浮動。
+- `afloatByFix` 而根元素高 0 者偵測器不發事件,只於初次與每次開啟時判定;其間改變視窗寬不切換。隱藏中者同,於恢復顯示時判定。
+- 尺寸事件待送之極短期間(通常一幀內),組件之高或寬暫為 0 而於下一幀繪製前復原者,不再判定,抽屜維持前次之狀態,到下次尺寸改變或重新開啟才更新;若恰發生於首次可見,內容區與抽屜於下次尺寸改變前不顯示.其間寬度來回改變兩次者同.
+- 根元素須有自己之版面盒:使用端給 `display:contents` 者恆量不到寬度,也沒有尺寸事件,開啟 Hide、Show、Float 任一者之內容區與抽屜一直不顯示(R-DA-6 之遮蔽)。

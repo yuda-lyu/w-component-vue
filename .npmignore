@@ -10,6 +10,7 @@ test-html
 user_data
 tmp
 test/_tmp
+testPending
 temp-*
 
 # 第 2 條(dspec〈自有套件之npm發布範圍〉):單一資料夾 ≥10MB 之非程式碼資料,使用端用不到

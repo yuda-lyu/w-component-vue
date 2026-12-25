@@ -15,6 +15,8 @@
             :wheelToX="wheelToX"
             :barOpacity="barOpacity"
             :barOpacityHover="barOpacityHover"
+            :barColor="barColor"
+            :barColorHover="barColorHover"
             v-on="$listeners"
         >
             <slot></slot>
@@ -43,6 +45,8 @@ import domResize from '../js/domResize.mjs'
  * @vue-prop {Boolean} [wheelToX=true] 輸入direction為'x'時是否將滑鼠滾輪轉為橫捲布林值，預設true
  * @vue-prop {Number} [barOpacity=0.6] 輸入捲軸透明度數字，預設0.6
  * @vue-prop {Number} [barOpacityHover=1] 輸入滑鼠移入時捲軸透明度數字，預設1
+ * @vue-prop {String} [barColor='rgba(0,0,0,0.3)'] 輸入捲軸顏色字串，縱橫捲軸同色，顯示時另乘barOpacity或barOpacityHover，未給或給空字串時為預設，深色底可給'rgba(255,255,255,0.6)'，預設'rgba(0,0,0,0.3)'
+ * @vue-prop {String} [barColorHover=''] 輸入滑鼠移入時捲軸顏色字串，未給或給空字串時同barColor，預設''
  *
  * 方法: scrollToElement(ele, opt) 將內容區之子元素捲入可見範圍, 回傳是否已處理布林值; opt.margin之預留距離見WPanelScrollyCore
  */
@@ -89,6 +93,14 @@ export default {
         barOpacityHover: {
             type: Number,
             default: 1,
+        },
+        barColor: {
+            type: String,
+            default: 'rgba(0,0,0,0.3)',
+        },
+        barColorHover: {
+            type: String,
+            default: '',
         },
     },
     data: function() {

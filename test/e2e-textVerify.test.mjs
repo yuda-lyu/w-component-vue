@@ -174,6 +174,93 @@ describe(NAME, function() {
         noErrors()
     })
 
+    //inputInfo, 取內部input之屬性(value為執行期之值, 不列入)
+    let inputInfo = async (page) => {
+        return await page.evaluate(() => {
+            let ele = document.querySelector('#t input')
+            let r = {}
+            for (let a of ele.attributes) {
+                r[a.name] = a.value
+            }
+            return r
+        })
+    }
+
+    it(`WText inputAttrs: 未給、null與空物件時內部input之屬性與未有此屬性時相同`, async function() {
+        let page = await openCase('mountText', { placeholder: 'ph' })
+        let base = await inputInfo(page)
+        assert.deepStrictEqual(Object.keys(base).filter((k) => !/^data-v-/.test(k)).sort(), ['placeholder', 'style', 'type'])
+        assert.deepStrictEqual([base.type, base.placeholder], ['text', 'ph'])
+        for (let v of [null, {}]) {
+            await page.evaluate((x) => window.setAttrs({ inputAttrs: x }), v)
+            assert.deepStrictEqual(await inputInfo(page), base, JSON.stringify(v))
+        }
+        noErrors()
+    })
+
+    it(`WText inputAttrs: 給aria-label、maxlength時出現於內部input且不出現於外層, 元件已設之type、placeholder不被覆寫`, async function() {
+        let page = await openCase('mountText', { placeholder: 'ph', inputAttrs: { 'aria-label': 'name', 'maxlength': '3', 'type': 'number', 'placeholder': 'zz' } })
+        let r = await inputInfo(page)
+        assert.deepStrictEqual([r['aria-label'], r.maxlength, r.type, r.placeholder], ['name', '3', 'text', 'ph'])
+        assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#t[aria-label], #t :not(input)[aria-label], #t[inputattrs]').length), 0)
+        await page.locator('#t input').click()
+        await page.keyboard.type('12345')
+        let evs = await waitEvents(page, 'input', 3)
+        await settle(page)
+        assert.deepStrictEqual(evs.map((e) => e.value), ['1', '12', '123'])
+        assert.strictEqual(await boxValue(page, '#t'), '123')
+        noErrors()
+    })
+
+    it(`WText inputAttrs: 元件自身設定之屬性不分大小寫皆不採用, 其餘照傳`, async function() {
+        let page = await openCase('mountText', { placeholder: 'ph', editable: false })
+        let base = await inputInfo(page)
+        assert.strictEqual('readonly' in base, true)
+        for (let f of [(k) => k, (k) => k.toUpperCase(), (k) => k[0].toUpperCase() + k.slice(1), (k) => (k === 'readonly' ? 'readOnly' : k)]) {
+            let own = { type: 'number', style: 'color:red;', readonly: false, placeholder: 'zz', value: 'vv', class: 'cc' }
+            let inputAttrs = Object.fromEntries(Object.keys(own).map((k) => [f(k), own[k]]))
+            await page.evaluate((x) => window.setAttrs({ inputAttrs: x }), { ...inputAttrs, 'data-x': '1' })
+            assert.deepStrictEqual(await inputInfo(page), { ...base, 'data-x': '1' }, JSON.stringify(inputAttrs))
+            assert.strictEqual(await boxValue(page, '#t'), '')
+        }
+        await page.locator('#t input').click({ force: true })
+        await page.keyboard.type('abc')
+        await settle(page)
+        assert.strictEqual(await boxValue(page, '#t'), '')
+        await page.evaluate(() => window.setAttrs({ editable: true, inputAttrs: { readonly: true, readOnly: true, READONLY: true } }))
+        assert.strictEqual('readonly' in await inputInfo(page), false)
+        await page.locator('#t input').click()
+        await page.keyboard.type('abc')
+        await waitEvents(page, 'input', 3)
+        await settle(page)
+        assert.strictEqual(await boxValue(page, '#t'), 'abc')
+        noErrors()
+    })
+
+    it(`WText inputAttrs: 執行中改變時更新, 拿掉之屬性移除, 已輸入之值不變`, async function() {
+        let page = await openCase('mountText', { inputAttrs: { 'aria-label': 'a', 'data-x': '1' } })
+        await paste(page, '#t', 'abc')
+        await waitEvents(page, 'input', 1)
+        await page.evaluate(() => window.setAttrs({ inputAttrs: { 'aria-label': 'b' } }))
+        let r = await inputInfo(page)
+        assert.deepStrictEqual([r['aria-label'], 'data-x' in r], ['b', false])
+        await page.evaluate(() => window.setAttrs({ inputAttrs: {} }))
+        r = await inputInfo(page)
+        assert.strictEqual('aria-label' in r, false)
+        assert.strictEqual(await boxValue(page, '#t'), 'abc')
+        assert.strictEqual((await page.evaluate(() => window.events.length)), 1)
+        noErrors()
+    })
+
+    it(`WText inputAttrs: 非物件(字串、數字、陣列)視同未給`, async function() {
+        let page = await openCase('mountText', {})
+        let base = await inputInfo(page)
+        for (let v of ['abc', 5, ['a']]) {
+            await page.evaluate((x) => window.setAttrs({ inputAttrs: x }), v)
+            assert.deepStrictEqual(await inputInfo(page), base, JSON.stringify(v))
+        }
+    })
+
     it(`WTextInt: 無效輸入歸零, 發input(0)與error`, async function() {
         let { events, box } = await intCase({ value: 3 }, 'abc', 'error', 1)
         assert.deepStrictEqual(events, [{ name: 'input', value: 0, kind: 'number', err: '' }, rejected])

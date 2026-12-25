@@ -89,7 +89,7 @@
 ### 7.4 已知限制(文件化)
 
 - `funCustom` 為已撤銷之函數 Proxy 時,舊版 `verifyValue` 改拋固定訊息,現原樣拋引擎之 `TypeError`(該轉寫在 wsemi 內部模組,不引用;經元件 props 不會出現此形狀)。
-- `WColorSelectInput` 給 `WText` 傳 `funVerify` 但未給 `type='custom'`,該函數從未被呼叫(改前即如此,未改)。
+- `WColorSelectInput` 原給 `WText` 傳 `funVerify` 而未給 `type='custom'`,該函數從未被呼叫;2026-12-24 起改為 `type='custom'` 且保留使用者所打之文字,有效與夾限由 `src/js/colorSelectValue.mjs` 處理(`rulebook_components.md` R-CS-INPUT)。
 
 ## 八、prop 新舊值之比對:`isPropUnchanged` 為公開之深層模組(單一擁有者)
 
@@ -134,7 +134,7 @@
 
 ## 十、表格類共用函數:`cvCellText`、`pickRowsByKeys`、`autoComparator`、`filterRowsByAll` 為公開之深層模組(單一擁有者)
 
-> 狀態:**生效**(2026-12-17;未發布)。來源:排程第 1279 項(使用者 2026-12-16 裁示:下游兩個表格類自有套件各有重複之 4 個函數,統一由本套件提供)。本階段只新增模組與測試,**無任何元件呼叫它們**;下游複本之改接與刪除另案。相依:`wsemi`(`isnull`、`isundefined`、`isstr`、`isnum`、`cstr`、`isarr`、`iser`、`isestr`、`cdbl`、`binstr`)與 `lodash-es`(`get`、`size`、`join`、`values`;由 wsemi 帶入而免宣告,與 `WTree.vue`、`isPropUnchanged.mjs` 同以 `lodash-es/<函數>.js` 匯入)。
+> 狀態:**生效**(2026-12-17;未發布)。來源:排程第 1279 項(使用者 2026-12-16 裁示:下游兩個表格類自有套件各有重複之 4 個函數,統一由本套件提供)。本階段只新增模組與測試,**無任何元件呼叫它們**;下游複本之改接與刪除另案。相依:`wsemi`(`isnull`、`isundefined`、`isstr`、`isnum`、`isnan`、`cstr`、`isarr`、`iser`、`isestr`、`cdbl`、`binstr`)與 `lodash-es`(`get`、`size`、`join`、`values`;由 wsemi 帶入而免宣告,與 `WTree.vue`、`isPropUnchanged.mjs` 同以 `lodash-es/<函數>.js` 匯入)。
 
 ### 10.1 單一擁有者與站點全集
 
@@ -155,7 +155,7 @@
 
 | 規則 | 內容 |
 |---|---|
-| **R-TF-CELLTEXT** | `cvCellText(v)` 恆回字串、不拋錯、不改輸入。依序:①`null`、`undefined` → `''`;②字串或數字(wsemi `isstr`、`isnum`;數字含 `Infinity`、`-Infinity`,不含 `NaN` 與 BigInt)→ `cstr(v)`(`-0` 得 `'0'`);③其餘(物件、陣列、布林、`Date`、`NaN` 等)→ `JSON.stringify(v)`;結果非字串(函數、`Symbol` 得 `undefined`、`toJSON` 回 `undefined`)或拋錯(循環參照、BigInt、`toJSON` 或 getter 拋錯、已撤銷之 Proxy)→ `''`。 |
+| **R-TF-CELLTEXT** | `cvCellText(v)` 恆回字串、不拋錯、不改輸入。依序:①`null`、`undefined` → `''`;②字串或數字(wsemi `isstr`、`isnum`;數字含 `Infinity`、`-Infinity`,不含 BigInt)→ `cstr(v)`(`-0` 得 `'0'`),`NaN`(wsemi `isnan`;字串 `'NaN'` 屬字串)→ `'NaN'`(2026-12-24 起;原依 ③ 得 `'null'`,看似空值);③其餘(物件、陣列、布林、`Date` 等)→ `JSON.stringify(v)`,物件與陣列內之 `NaN` 仍依 JSON 為 `null`;結果非字串(函數、`Symbol` 得 `undefined`、`toJSON` 回 `undefined`)或拋錯(循環參照、BigInt、`toJSON` 或 getter 拋錯、已撤銷之 Proxy)→ `''`。 |
 | **R-TF-PICK** | `pickRowsByKeys(rows, keys)`:`rows` 或 `keys` 非陣列,或 `keys` 為空陣列 → `[]`;否則回新陣列,長度與列序同 `rows`,各列為新物件,鍵序同 `keys`(重複之 key 只留一個),值為 lodash `get(row, key, '')`:`key` 可為路徑(如 `'a.b'`),結果之鍵名為 key 字串本身;預設值只代 `undefined`(`null`、`0`、`false`、`NaN` 維持原值);列為 `null`、`undefined` 或原始值時各鍵為 `''`;列內字面含點之自有鍵優先於巢狀路徑;值為物件或陣列者以同一參照傳出;不改輸入。 |
 | **R-TF-PROTO** | `pickRowsByKeys` 之值一律以**自有鍵**寫入,含鍵名 `'__proto__'`(以賦值寫入會改設原型而非建立自有鍵,值被忽略或改變原型);結果物件之原型恆為 `Object.prototype`;自有 `'__proto__'` 鍵可列舉、可寫入、可設定,經 `JSON.stringify` 保留。僅鍵名為 `'__proto__'` 者以 `Object.defineProperty` 寫入,其餘仍賦值(200 萬次儲存格寫入實測:全用 `defineProperty` 1045 ms、賦值 258 ms、賦值加 `'__proto__'` 守門 172 ms)。 |
 | **R-TF-CMP** | `autoComparator(a, b)` 恆回數字、不拋錯、不改輸入,可直接作 `Array.prototype.sort` 之比較函數。依序:①以 wsemi `iser` 判無效(`null`、`undefined`、`''`、`NaN`、空物件、空陣列;`0`、`false`、`' '`、非空物件與陣列、函數、`Symbol`、BigInt、`Date` 皆非無效):兩者皆無效 `0`,僅 a 無效 `-1`,僅 b 無效 `1`;②兩者皆 `isnum`(數字或數字字串,含前後空白者與 `Infinity`):`cdbl(a) - cdbl(b)`(`Infinity` 經 `cdbl` 取 `Number.MAX_VALUE`,同號相減為 `0` 而非 `NaN`;結果可為 `-0`,如 `(-0, 0)`,數值等於 `0`);③兩者皆非空字串:長度(lodash `size`)不同回長度差(短者在前),相同回 `a.localeCompare(b)`;④其餘(數字對非數字字串、布林、函數、BigInt、`Date`、非空物件等)回 `0`,不轉型比較。 |
@@ -167,7 +167,7 @@
 
 | 規則 | 測試(案數) | 內容 |
 |---|---|---|
-| R-TF-CELLTEXT | `unit-cvCellText`(24 案) | T1 `null`、`undefined`(含不給引數);T2 字串原樣(中文、空字串、空白、換行、數字字串,不加引號、不 `trim`);T3 數字(含 `-0`、`Infinity`、`-Infinity`,不是 JSON 之 `'null'`);T4 物件、陣列、布林、`NaN`(得 `'null'`)、`Date`、`Map`、`Set`、類別實例、成員為 `undefined` 或函數、`toJSON` 回字串、包裝物件;T5 函數、箭頭函數、類別、`async` 函數、`Symbol`、`toJSON` 回 `undefined` 或函數;T6 循環參照(物件與陣列)、BigInt、`toJSON` 與 getter 拋錯、已撤銷之 Proxy;T7 約 38 種輸入逐一恆回字串且不拋錯、不改動輸入 |
+| R-TF-CELLTEXT | `unit-cvCellText`(25 案) | T1 `null`、`undefined`(含不給引數);T2 字串原樣(中文、空字串、空白、換行、數字字串,不加引號、不 `trim`);T3 數字(含 `-0`、`Infinity`、`-Infinity`、`NaN`,不是 JSON 之 `'null'`);T4 物件與陣列(含其內之 `NaN`)、布林、`Date`、`Map`、`Set`、類別實例、成員為 `undefined` 或函數、`toJSON` 回字串、包裝物件;T5 函數、箭頭函數、類別、`async` 函數、`Symbol`、`toJSON` 回 `undefined` 或函數;T6 循環參照(物件與陣列)、BigInt、`toJSON` 與 getter 拋錯、已撤銷之 Proxy;T7 約 38 種輸入逐一恆回字串且不拋錯、不改動輸入 |
 | R-TF-PICK、R-TF-PROTO | `unit-pickRowsByKeys`(25 案) | P1 `rows` 為 `null`、`undefined`、物件、字串、數字、布林、函數、`Set`、類陣列物件、不給引數;P2 `keys` 為空陣列與各種非陣列;P3 取值(缺鍵、`undefined`、`null`、`0`、`false`、`''`、`NaN`、路徑 `'a.b'`、字面含點之自有鍵、同一參照、列為 `null`);P4 自有 `'__proto__'` 鍵(值為物件與原始值、位於 keys 中間與末尾、屬性描述、`JSON.stringify` 往返、列無自有 `'__proto__'` 鍵時原型仍為 `Object.prototype` 且全域原型不被汙染、`constructor`、`toString`、`hasOwnProperty` 鍵);P5 新物件、不改輸入、鍵序、重複 key、端到端鍵集不變式 |
 | R-TF-CMP | `unit-autoComparator`(26 案) | C1 無效值池全部配對;C2 僅一方無效(無效值池 × 有效值池雙向)、`0`、`false`、`' '` 非無效、無效判定先於數字比較;C3 數字、數字字串(含前後空白)、`0` 與 `-0`、`Infinity`;C4 非空字串長度先決、長度相同依 `localeCompare`(只斷言正負號,ASCII 配對另斷言等於 `a.localeCompare(b)`)、含數字與非數字之字串走長度路徑;C5 數字對字串、空白字串、布林、函數、`Symbol`、BigInt、`Date`、物件、類別實例回 `0`;另:各型別輸入池逐對不拋錯且回數字、反對稱與反身、`Array.sort` 實排 |
 | R-TF-FILTER | `unit-filterRowsByAll`(22 案) | F1 `rows` 非陣列(`filterall` 為 `''` 與非空皆然);F2 `''` 回同一參照(含空陣列、含 `null` 列);F3 跨欄位串接、鍵序、大小寫、字面比對(正規式與萬用字元無特殊意義)、`' '` 仍過濾、中文、`null`、`undefined`、布林、巢狀值、空串接結果、稀疏陣列、重複呼叫一致、端到端(10 列 × 多個 `filterall`,期望值以串接字串 `indexOf` 獨立算出);F4 不改動輸入 |
@@ -184,6 +184,6 @@
 
 - **與下游兩份舊複本之差異(使用者於任務中指明①②,其餘為本輪實測發現,皆以本節規則為準)**:①`cvCellText` 對函數(以及 `Symbol`、`toJSON` 回 `undefined` 者)較早之舊複本回 `undefined`(將其交給 DOM 為空白但型別非字串),本模組一律回 `''`;②`pickRowsByKeys` 之自有 `'__proto__'` 鍵,舊複本以賦值寫入而遺失或改變原型,本模組保留為自有鍵;③`pickRowsByKeys` 之 `rows`、`keys` 非陣列時,較早之舊複本以 lodash `map`、`each` 迭代物件之值或字串之字元,本模組回 `[]`;④`filterRowsByAll` 之 `rows` 為非陣列物件且 `filterall` 非空時,較早之舊複本以 lodash `filter` 迭代物件之值,本模組回 `[]`。③④之輸入為下游表格元件不會給之型別。
 - `pickRowsByKeys`:列不具自有 `'__proto__'` 鍵而 `keys` 含 `'__proto__'` 時,lodash `get(row, '__proto__', '')` 沿原型鏈取得該列之原型(`Object.prototype`),成為結果之自有值(結果物件之原型仍為 `Object.prototype`)。屬 lodash 之取值規則,依行為表之 `get(row, key, '')` 不改;`keys` 含 `'__proto__'` 者宜自行避免。
-- `cvCellText`:`NaN` 非 `isnum`,依 JSON 規則得 `'null'`;BigInt 非 `isnum` 且使 `JSON.stringify` 拋錯,得 `''`;`Date` 得帶引號之 ISO 字串(如 `'"1970-01-01T00:00:00.000Z"'`)而非 `toString`。
+- `cvCellText`:BigInt 非 `isnum` 且使 `JSON.stringify` 拋錯,得 `''`;`Date` 得帶引號之 ISO 字串(如 `'"1970-01-01T00:00:00.000Z"'`)而非 `toString`。
 - `autoComparator`:①長度用 lodash `size`(代理對字元算 1 個,如 `'😀'` 為 1,`.length` 為 2),與兩份舊複本相同,行為表未釘此點;②`localeCompare` 之次序依執行環境之 ICU,測試只斷言正負號;③**數字字串與非數字字串混排時不滿足遞移性**(行為表③④所致,兩份舊複本相同):`'0.0001'` 與 `'1'` 皆為數字字串,依數值 `'0.0001' < '1'`;`'0.0001'` 與 `'abc'` 走長度路徑得 `'0.0001' > 'abc'`,`'abc'` 與 `'1'` 得 `'abc' > '1'`,成環;`Array.sort` 之結果隨輸入次序而異(2026-12-17 實測:`['0.0001','1','abc']` 與 `['abc','1','0.0001']` 排為 `['0.0001','1','abc']`,`['1','abc','0.0001']` 排為 `['1','abc','0.0001']`)。同欄資料型別一致(全為數字或全為非數字字串)時不發生;欄位混有兩類字串時,使用端須自行處理或另案修訂行為表。④結果可為 `-0`(如 `(-0, 0)`)。
 - `filterRowsByAll`:各列以全部欄位值串接後比對,無分隔字元,故 `filterall` 可跨欄位誤中(如 `{ a: 'x', b: 'y' }` 被 `'xy'` 命中),此為行為表所定。極大之 `rows` 每次過濾皆重新串接各列,成本隨資料量線性增加,使用端須自行評估是否防抖。

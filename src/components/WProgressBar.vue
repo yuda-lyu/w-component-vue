@@ -55,11 +55,12 @@ import isestr from 'wsemi/src/isestr.mjs'
 import dig from 'wsemi/src/dig.mjs'
 import replace from 'wsemi/src/replace.mjs'
 import convertColor from '../js/convertColor.mjs'
+import numOr from '../js/numOr.mjs'
 import WIcon from './WIcon.vue'
 
 
 /**
- * @vue-prop {Number} [value=0] 輸入進度數字，單位%，介於0至100之間，預設0
+ * @vue-prop {Number} [value=0] 輸入進度數字，單位%，介於0至100之間，非有效數字時視同未給，預設0
  * @vue-prop {Number} [decimal=1] 輸入進度取小數位數字，預設1
  * @vue-prop {String} [title=''] 輸入項目名稱字串，預設''
  * @vue-prop {String} [titleTextColor='grey darken-2'] 輸入文字顏色字串，預設'grey darken-2'
@@ -215,12 +216,17 @@ export default {
             return b
         },
 
+        useValue: function() {
+            let vo = this
+            return numOr(vo.value, 0)
+        },
+
         status: function() {
             let vo = this
-            if (vo.value <= 0) {
+            if (vo.useValue <= 0) {
                 return 'waiting'
             }
-            else if (vo.value >= 100) {
+            else if (vo.useValue >= 100) {
                 return 'finish'
             }
             return 'running'
@@ -228,7 +234,7 @@ export default {
 
         useProg: function() {
             let vo = this
-            let p = vo.value
+            let p = vo.useValue
             p = Math.max(p, 0)
             p = Math.min(p, 100)
             p = vo.digValue(p)

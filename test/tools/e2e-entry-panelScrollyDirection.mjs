@@ -12,6 +12,7 @@ import WPanelScrollyCore from '@src/components/WPanelScrollyCore.vue'
 //    scrollLeft、scrollTop: 初始值; noEcho: true時父層不回寫(單向prop)
 //    pageTall: true時頁面可捲(供滾輪接手案)
 //    core: true時直接掛載WPanelScrollyCore(只給direction與捲動值, 有給viewHeightMax者另傳, 其餘用元件預設)
+//    barColor、barColorHover: 原樣傳給元件(undefined即不給); nest: true時內容內另有一個未給捲軸顏色之WPanelScrolly(#nested)
 //  window.vm: 根實例(data含上列設定鍵, 改值即改元件)
 //  window.log: 元件事件[{ name, v }], name為'update:scrollTop'、'update:scrollLeft'、'scroll'(另記hasEv為是否帶原生事件)、'change-infor'
 //  window.core(): WPanelScrollyCore實例
@@ -82,6 +83,10 @@ window.mountCase = (cfg = {}) => {
         clipPadding: undefined,
         barAt: undefined,
         wheelToX: undefined,
+        barColor: undefined,
+        barColorHover: undefined,
+        nestBarColor: undefined,
+        nest: false,
         show: true,
         ...cfg,
     }
@@ -107,7 +112,7 @@ window.mountCase = (cfg = {}) => {
                 return `${this.height > 0 ? `height:${this.height}px; ` : ''}${this.panelStyle}`
             },
             binds() {
-                let base = { direction: this.direction, scrollLeft: this.scrollLeft, scrollTop: this.scrollTop }
+                let base = { direction: this.direction, scrollLeft: this.scrollLeft, scrollTop: this.scrollTop, barColor: this.barColor, barColorHover: this.barColorHover }
                 if (this.core) {
                     return this.viewHeightMax === undefined ? base : { ...base, viewHeightMax: this.viewHeightMax }
                 }
@@ -146,6 +151,7 @@ window.mountCase = (cfg = {}) => {
                 @scroll="onScroll"
                 @change-infor="onInfor"
             >
+                <WPanelScrolly v-if="nest" id="nested" :barColor="nestBarColor" style="width:150px; height:60px;"><div style="height:200px;">nested</div></WPanelScrolly>
                 <div v-for="r in rows" :key="r" style="white-space:nowrap; font-size:0;">
                     <div
                         v-for="i in n"

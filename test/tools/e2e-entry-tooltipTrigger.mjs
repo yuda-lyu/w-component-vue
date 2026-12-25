@@ -28,6 +28,8 @@ import WProgressCircle from '@src/components/WProgressCircle.vue'
 //    'tipModel'、'popupModel': 同tip、popup但非isolated(v-model="shown", 外部值顯示於#model-state), 供驗證editable轉false收回時外部值同步為false
 //    'tabindexOff': editable為false之提示窗與彈窗之觸發層tabindex(各置於#box-<名>), #box-tip-on為對照(editable為true)
 //    'innerOff': 內部組件於無提示文字或不可編輯時之Tab停駐點盤點(各置於#box-<名>), WShellEllipse之圖示點擊記錄於vm.shellClicks
+//    'outline': 焦點外框顏色, cfg.outlines為[{ id, comp, props }], 各置於#box-<id>, 內容為無可聚焦元素之#content-<id>(props可由window.vm.outlines改寫);
+//        另有巢狀二例: #box-nest為給色之提示窗且觸發區內另有未給者(#box-nestIn), #box-nestPop為給色之彈窗且內容內另有未給之彈窗(#box-nestPopIn, 其內容#content-nestPopIn無可聚焦元素)
 //  cfg.editable: tip、popup、tipModel、popupModel之editable初值(預設true), 之後可由window.vm.editable切換
 
 
@@ -63,6 +65,7 @@ window.mountCase = function(cfg) {
             editable: cfg.editable === undefined ? true : cfg.editable,
             shown: false,
             shellClicks: [],
+            outlines: cfg.outlines || [],
             rows: Array.from({ length: 30 }, (v, i) => i + 1),
             tipProps: (() => {
                 let o = {}
@@ -202,6 +205,27 @@ window.mountCase = function(cfg) {
                 <div v-if="cfg.cmp==='select'" style="padding:60px 0 0 100px; width:300px;">
                     <div id="box-select" style="margin-bottom:60px;"><WTextSelect :items="items" v-model="sel"></WTextSelect></div>
                     <div id="box-suggest" style="margin-bottom:60px;"><WTextSuggest :items="items" v-model="sug"></WTextSuggest></div>
+                </div>
+
+                <div v-if="cfg.cmp==='outline'" style="padding:60px 0 0 100px;">
+                    <div v-for="o in outlines" :key="o.id" :id="'box-'+o.id" style="margin-bottom:15px;">
+                        <component :is="o.comp" :isolated="true" v-bind="o.props">
+                            <template v-slot:trigger><span>a</span></template>
+                            <template v-slot:content><div :id="'content-'+o.id" style="padding:10px;">t</div></template>
+                        </component>
+                    </div>
+                    <div id="box-nest" style="margin-bottom:15px;">
+                        <WTooltip :isolated="true" outlineColorFocus="#ff6600">
+                            <template v-slot:trigger><div style="padding:10px;"><div id="box-nestIn"><WTooltip :isolated="true"><template v-slot:trigger><span>in</span></template><template v-slot:content>ti</template></WTooltip></div></div></template>
+                            <template v-slot:content>to</template>
+                        </WTooltip>
+                    </div>
+                    <div id="box-nestPop" style="margin-bottom:15px;">
+                        <WPopup :isolated="true" outlineColorFocus="#ff6600">
+                            <template v-slot:trigger><span>pop</span></template>
+                            <template v-slot:content><div style="padding:20px;"><div id="box-nestPopIn"><WPopup :isolated="true"><template v-slot:trigger><span>in</span></template><template v-slot:content><div id="content-nestPopIn" style="padding:10px;">deep</div></template></WPopup></div></div></template>
+                        </WPopup>
+                    </div>
                 </div>
 
                 <div v-if="cfg.cmp==='editText'" style="padding:60px 0 0 100px;">

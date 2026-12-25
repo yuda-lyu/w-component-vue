@@ -1074,6 +1074,52 @@
             </div>
 
 
+            <div class="bk" style="display:block;" :key="'bk125'" v-if="filterCaseCat==='autoSwitch'">
+                <demolink
+                    :kbname="'w-drawer'"
+                    :casename="'autoSwitchToHide & autoSwitchToShow & autoSwitchToFloat & autoSwitchToFix & switchWidth & afloat'"
+                ></demolink>
+
+                <!-- 給key使切換分類時不沿用其他範例之抽屜, 一進入即依初次寬度判定 -->
+                <!-- 容器寬度小於switchWidth(600)時抽屜先收合而露出內容, 由內容區左上角之按鈕開啟為浮動, 容器變寬後自動恢復佔版 -->
+                <div style="padding-bottom:10px;">
+                    <w-button-chip style="margin-right:15px;" :text="'container width('+WDrawer.containerWidth125+')'" :borderRadius="4" @click="WDrawer.containerWidth125=(WDrawer.containerWidth125===390?800:390)"></w-button-chip>
+                </div>
+
+                <w-drawer
+                    :style="`width:${WDrawer.containerWidth125}px; box-sizing:border-box; height:400px; border:1px solid #ddd;`"
+                    v-model="WDrawer.bShow125"
+                    :autoSwitchToHide="true"
+                    :autoSwitchToShow="true"
+                    :autoSwitchToFloat="true"
+                    :autoSwitchToFix="true"
+                    :switchWidth="600"
+                    :afloat.sync="WDrawer.bAfloat125"
+                >
+
+                    <template v-slot:drawer>
+                        <w-list-vertical
+                            style="height:100%; border-right:1px solid #ddd; background:#fff;"
+                            :items="WDrawer.listItems"
+                            :itemActive.sync="WDrawer.listItemActive"
+                        ></w-list-vertical>
+                    </template>
+
+                    <template v-slot:content>
+                        <div style="height:100%; overflow-y:auto;">
+                            <div style="padding:10px 10px 0px 10px;">
+                                <w-button-chip :text="'show('+WDrawer.bShow125+')'" :borderRadius="4" @click="WDrawer.bShow125=!WDrawer.bShow125"></w-button-chip>
+                            </div>
+                            <div style="padding:10px; font-size:1.2rem;">{{WDrawer.title}}</div>
+                            <div style="padding:0px 10px 10px 10px; font-size:0.9rem;">{{WDrawer.content}}</div>
+                        </div>
+                    </template>
+
+                </w-drawer>
+
+            </div>
+
+
         </div>
 
 
@@ -1208,6 +1254,10 @@ export default {
 
                 'bShow124': true,
                 'bAfloat124': false,
+
+                'containerWidth125': 390,
+                'bShow125': true,
+                'bAfloat125': false,
             },
         }
     },

@@ -29,6 +29,7 @@
 | **R-SCR-DETECT-TAB** | 量原生捲軸寬之隱藏元素 `divDetect`(`overflow:scroll`)帶 `tabindex="-1"`,不成為 Tab 停點(Chromium 會讓可捲且無可聚焦子元素之元素可鍵盤聚焦)。 |
 | **R-SCR-BAR-TAB**(Gitea #380) | 自訂捲軸(`divBar`、`divBarX`,class `sb`)帶 `tabindex="-1"`,不為 Tab 停點(同原生捲軸;機制同 R-SCR-DETECT-TAB:Chromium 會讓可捲且無可聚焦子元素之元素可鍵盤聚焦),滑鼠按下仍可聚焦。鍵盤捲動不變:內容無可聚焦元素時內容殼 `divShell` 為唯一停點,方向鍵、PageUp／PageDown、Home／End 捲動內容並帶動捲軸;內容有可聚焦元素時 Tab 只依序走內容項(Shift+Tab 反向),聚焦者由內容殼捲入。依賴此行為之元件(`WDynamicList`、`WListVertical`、`WListExpand`、`WTree`、`WTextSelect`、`scrollable` 之 `WGroupChipCheck`／`WGroupChipRadio`)Tab 停點少一個(`xy` 少兩個),README〈Breaking changes〉已列。 |
 | **R-SCR-OUTER-CLIP**(Gitea #380) | 外層裁切殼(`styleOuter`)不為捲動容器:`overflow:clip`(`y` 為 `overflow-x:clip`;`x`／`xy` 為 `overflow:clip`)搭 `display:flow-root`(保留原 `hidden` 之區塊格式化脈絡:避讓浮動、不與子元素邊距合併),使焦點、`scrollIntoView`、網址錨點只能捲動內容殼,外層 `scrollTop`／`scrollLeft` 恆為 0。以 `CSS.supports('overflow','clip')` 偵測(`src/js/supportsOverflowClip.mjs`,`styleOuter` 計算時查;與 `WPanelDivideMulti` 共用,規則帳本十八 R-PD-CLIP,不各寫一份),不支援者(Chrome／Edge 90、Firefox 81、Safari 16 之前)退回 `hidden`、不加 `display`(同修前,含修前之外層位移)。**不用 CSS 後備寫法**:Vue 2 將 `:style` 字串解析為物件,同屬性之重複宣告(`overflow:hidden; overflow:clip`)後者覆蓋前者,瀏覽器不支援時整條失效,故以 JS 偵測。外層 inline style 之字串因此改變(宣告次序隨套用路徑而異,測試只比宣告集合);`y` 之外層計算後 `overflow-y` 由 `auto`(`hidden` 使另一軸計算為 `auto`)變 `visible`(`clip` 不然),外層高為內容殼高、其內無縱向溢出,版面矩形經量測相同。 |
+| **R-SCR-COLOR**(晚於 2.5.120) | 捲軸顏色由 `barColor`、`barColorHover`(滑鼠進入面板時;未給者同 `barColor`)決定,縱橫捲軸共用;樣式表以 `var(--w-scrolly-bar-color, rgba(0,0,0,0.3))` 取用,變數只設於捲軸元素 `.sb` 本身(不設於面板根元素,否則內容內之另一個捲動面板會繼承)。未給、無效、恰為預設色者不輸出變數,DOM 與未提供時逐字相同;`convertColor` 可收之名稱有效。軌道固定透明。 |
 | **R-SCR-PENDING** | `scrollLeft` 與 `scrollTop` 各自持待套用值,規則同 `rulebook_async.md` R-LW-PENDING。 |
 | **R-SCR-CLIPPAD** | `clipPadding` 僅於 `x`／`xy` 套用,非有限非負數視為 0(數字字串可)。 |
 | **R-SCR-EVENT** | `update:scrollLeft` 與 `changeScrollLeft` 僅於具水平軸時發出／作用;`change-infor` 之 `sli`、`sln`、`cw`、`cwe` 僅 `x`／`xy` 附帶;捲動事件之來源以 `'barX'` 區分水平捲軸。 |
@@ -43,6 +44,7 @@
 | R-SCR-BAR-TAB、R-SCR-OUTER-CLIP(Tab／Shift+Tab、聚焦、鍵盤捲動) | `unit-panelScrollyDirection` | 〈自訂捲軸不為 Tab 停點、外層裁切殼不被捲動(Gitea #380)〉兩種原生捲軸寬(寬 15、寬 0)× 三向(`y`、`x`、`xy`)× 5 案 = 30 案:`.sb` 帶 `tabindex=-1` 且內容無可聚焦元素時 Tab／Shift+Tab 只停內容殼;內容有可聚焦元素時只依序停內容項;程式聚焦 `.sb`、五種對齊之 `scrollIntoView`、網址錨點皆不捲外層(目標由內容殼捲入可見);方向鍵與 PageDown 捲動內容並帶動捲軸;聚焦末個可聚焦元素之內容殼捲動位置同原生 `overflow:auto` 純 div(對照組)。 |
 | R-SCR-OUTER-CLIP(樣式與退回) | `unit-panelScrollyDirection` | 〈外層裁切殼之樣式與退回(Gitea #380)〉5 案:支援時外層為 `clip` 且 `display:flow-root`(三向);`CSS.supports` 為假、非函式、無 `CSS` 時退回 `hidden`;只回答 `overflow:clip` 一項時才採用;clip 與 hidden 之版面矩形相同(三向,另含左側浮動元素之案) |
 | R-SCR-OUTER-CLIP(紅燈基準) | 修前版(`W_SRC_DIR` 指向改前 `src`) | 同檔以修前 `src` 執行,新增之 Tab 停點、外層位移與 clip 樣式案轉紅,見 `state_changes.md` 之數字 |
+| R-SCR-COLOR | `unit-panelScrollyDirection`(〈捲軸顏色〉)、`unit-getColorVar`、`e2e-panelScrolly`(範例頁) | 平時與滑鼠移入之計算後 `scrollbar-color`、滑塊底色(`::-webkit-scrollbar-thumb`);三向;無效值;執行中改值;同頁兩色;巢狀未給者仍為預設 |
 | 範例頁(`AppZoneWPanelScrolly.vue` 之水平、兩向範例) | `e2e-panelScrolly`(2 案) | 真滑鼠拖捲軸;標準圖 `test/pics/panel-scrolly/` 僅 win32 比對 |
 
 量原生捲軸佔位需瀏覽器不帶 `--hide-scrollbars`:`launchBrowser({ showScrollbars: true })`。

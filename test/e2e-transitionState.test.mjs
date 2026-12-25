@@ -278,17 +278,19 @@ describe(NAME, function() {
         })
 
         it('驗證建議2: 開啟過程中即關閉, 以最後一次為準落定為hidden, 不殘留opening', async function() {
-            let { page } = await openCase({ cmp: 'pop' })
+            //過場時長: 本案須於過場進行中操作, 測試程式得知opening至送出點擊之延遲(機器忙碌時可逾1秒)必須遠小於它; 用預設之200ms時, 忙碌時會等不到opening
+            let transitionTime = 5000
+            let { page } = await openCase({ cmp: 'pop', transitionTime })
             await page.evaluate(() => window.startRec('.WPopperFix', 'popInner'))
             await page.locator('#btnPop').click()
             await page.locator(`${SEL}[state="opening"]`).waitFor({ state: 'attached', timeout: 5000 })
             await page.mouse.click(900, 650)
             await page.locator(`${SEL}[state="hidden"]`).waitFor({ state: 'attached', timeout: 5000 })
-            //負向觀察窗: 逾時後備不得把已關閉者誤寫為opened
-            await page.waitForTimeout(900)
+            //負向觀察窗: 逾時後備(過場時長加300ms)不得把已關閉者誤寫為opened, 故須觀察至其後
+            await page.waitForTimeout(transitionTime + 700)
+            checkLogs()
             let rec = await page.evaluate(() => window.stopRec())
-            assert.strictEqual(seqOf(rec).pop(), 'hidden')
-            assert.ok(seqOf(rec).indexOf('opened') < 0)
+            assert.deepStrictEqual(seqOf(rec), ['hidden', 'opening', 'hidden'])
         })
 
     })

@@ -89,12 +89,22 @@ export default {
             colorLeftTopTrans: '#fff',
             colorBottomTrans: '#fff',
 
-            curLocLeft: 0,
-            curLocTop: 0,
+            curRatioLeft: 0, //游標位置, 以寬高之比例保存, 使改變寬高時所指之顏色不變
+            curRatioTop: 0,
 
         }
     },
     computed: {
+
+        curLocLeft: function() {
+            let vo = this
+            return vo.curRatioLeft * (vo.width - 1)
+        },
+
+        curLocTop: function() {
+            let vo = this
+            return vo.curRatioTop * (vo.height - 1)
+        },
 
         changeParams: function() {
             let vo = this
@@ -145,9 +155,9 @@ export default {
         //  WColorSelectPanelHsva之lock將失去唯一解鎖來源而永久卡死
         pickCur: function(msg) {
             let vo = this
-            vo.curLocLeft = msg.left
-            vo.curLocTop = msg.top
-            // console.log('pickCur curLoc', msg.left, msg.top)
+            vo.curRatioLeft = msg.ratioLeft
+            vo.curRatioTop = msg.ratioTop
+            // console.log('pickCur curRatio', msg.ratioLeft, msg.ratioTop)
             vo.updateColor()
         },
 
@@ -157,37 +167,22 @@ export default {
             let r = oc.toHsv(vo.valueTrans)
             // console.log('updateCurLocByValue value toHsv', r, vo.valueTrans)
 
-            let curLocLeft = r.s * (vo.width - 1)
-            let curLocTop = (1 - r.v) * (vo.height - 1)
-
             let t = oc.toHsv(vo.colorTrans)
             // console.log('updateCurLocByValue color toHsv', r, vo.colorTrans)
 
             if (r.h === t.h) {
-                vo.curLocLeft = curLocLeft
-                vo.curLocTop = curLocTop
-                // console.log('updateCurLocByValue curLocLeft', curLocLeft)
-                // console.log('updateCurLocByValue curLocTop', curLocTop)
+                vo.curRatioLeft = r.s
+                vo.curRatioTop = 1 - r.v
+                // console.log('updateCurLocByValue curRatio', vo.curRatioLeft, vo.curRatioTop)
             }
 
         },
 
         updateColor: function() {
             let vo = this
-            let xmin = 0
-            let xmax = (vo.width - 1)
-            let rx = 0
-            if ((xmax - xmin) > 0) {
-                rx = (vo.curLocLeft - xmin) / (xmax - xmin)
-            }
-            // console.log('rx', rx)
-            let ymin = 0
-            let ymax = (vo.height - 1)
-            let ry = 0
-            if ((ymax - ymin) > 0) {
-                ry = (vo.curLocTop - ymin) / (ymax - ymin)
-            }
-            // console.log('ry', ry)
+            let rx = vo.curRatioLeft
+            let ry = vo.curRatioTop
+            // console.log('rx', rx, 'ry', ry)
             let c1
             let c2
             let c

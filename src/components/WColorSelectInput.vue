@@ -46,7 +46,8 @@
 
                             <WText
                                 :style="`width:${inputTextWidth}px;`"
-                                :funVerify="cki255"
+                                :type="'custom'"
+                                :funVerify="keepText"
                                 :shadow="false"
                                 :bottomLineBorderColor="'transparent'"
                                 :bottomLineBorderColorHover="'transparent'"
@@ -63,8 +64,10 @@
                                 :textColor="inputTextColor"
                                 :textFontSize="inputTextFontSize"
                                 :height="inputTextHeight"
-                                v-model="rt"
-                                @input="(v,err)=>{updateColor(v,err,'r')}"
+                                :value="getInputText('r')"
+                                @input="(v)=>{evInput(v,'r')}"
+                                @blur="endInput('r')"
+                                @enter="endInput('r')"
                             ></WText>
 
                             <div style="padding-left:5px;"></div>
@@ -81,8 +84,8 @@
                                 :valueMax="255"
                                 :valueStep="1"
                                 :valueDecimal="0"
-                                :value="r"
-                                @input="(v)=>{rt=v;updateColor(v,'','rs')}"
+                                :value="shown.r"
+                                @input="(v)=>{evSlide(v,'r')}"
                             ></WSlider>
 
                         </div>
@@ -102,7 +105,8 @@
 
                             <WText
                                 :style="`width:${inputTextWidth}px;`"
-                                :funVerify="cki255"
+                                :type="'custom'"
+                                :funVerify="keepText"
                                 :shadow="false"
                                 :bottomLineBorderColor="'transparent'"
                                 :bottomLineBorderColorHover="'transparent'"
@@ -119,8 +123,10 @@
                                 :textColor="inputTextColor"
                                 :textFontSize="inputTextFontSize"
                                 :height="inputTextHeight"
-                                v-model="gt"
-                                @input="(v,err)=>{updateColor(v,err,'g')}"
+                                :value="getInputText('g')"
+                                @input="(v)=>{evInput(v,'g')}"
+                                @blur="endInput('g')"
+                                @enter="endInput('g')"
                             ></WText>
 
                             <div style="padding-left:5px;"></div>
@@ -137,8 +143,8 @@
                                 :valueMax="255"
                                 :valueStep="1"
                                 :valueDecimal="0"
-                                :value="g"
-                                @input="(v)=>{gt=v;updateColor(v,'','gs')}"
+                                :value="shown.g"
+                                @input="(v)=>{evSlide(v,'g')}"
                             ></WSlider>
 
                         </div>
@@ -158,7 +164,8 @@
 
                             <WText
                                 :style="`width:${inputTextWidth}px;`"
-                                :funVerify="cki255"
+                                :type="'custom'"
+                                :funVerify="keepText"
                                 :shadow="false"
                                 :bottomLineBorderColor="'transparent'"
                                 :bottomLineBorderColorHover="'transparent'"
@@ -175,8 +182,10 @@
                                 :textColor="inputTextColor"
                                 :textFontSize="inputTextFontSize"
                                 :height="inputTextHeight"
-                                v-model="bt"
-                                @input="(v,err)=>{updateColor(v,err,'b')}"
+                                :value="getInputText('b')"
+                                @input="(v)=>{evInput(v,'b')}"
+                                @blur="endInput('b')"
+                                @enter="endInput('b')"
                             ></WText>
 
                             <div style="padding-left:5px;"></div>
@@ -193,8 +202,8 @@
                                 :valueMax="255"
                                 :valueStep="1"
                                 :valueDecimal="0"
-                                :value="b"
-                                @input="(v)=>{bt=v;updateColor(v,'','bs')}"
+                                :value="shown.b"
+                                @input="(v)=>{evSlide(v,'b')}"
                             ></WSlider>
 
                         </div>
@@ -214,7 +223,8 @@
 
                             <WText
                                 :style="`width:${inputTextWidth}px;`"
-                                :funVerify="ckd1"
+                                :type="'custom'"
+                                :funVerify="keepText"
                                 :shadow="false"
                                 :bottomLineBorderColor="'transparent'"
                                 :bottomLineBorderColorHover="'transparent'"
@@ -231,8 +241,10 @@
                                 :textColor="inputTextColor"
                                 :textFontSize="inputTextFontSize"
                                 :height="inputTextHeight"
-                                v-model="at"
-                                @input="(v,err)=>{updateColor(v,err,'a')}"
+                                :value="getInputText('a')"
+                                @input="(v)=>{evInput(v,'a')}"
+                                @blur="endInput('a')"
+                                @enter="endInput('a')"
                             ></WText>
 
                             <div style="padding-left:5px;"></div>
@@ -249,8 +261,8 @@
                                 :valueMax="1"
                                 :valueStep="0.01"
                                 :valueDecimal="2"
-                                :value="a"
-                                @input="(v)=>{at=v;updateColor(v,'','as')}"
+                                :value="shown.a"
+                                @input="(v)=>{evSlide(v,'a')}"
                             ></WSlider>
 
                         </div>
@@ -275,7 +287,8 @@
 
                             <WText
                                 :style="`width:${inputTextWidth}px;`"
-                                :funVerify="cki360"
+                                :type="'custom'"
+                                :funVerify="keepText"
                                 :shadow="false"
                                 :bottomLineBorderColor="'transparent'"
                                 :bottomLineBorderColorHover="'transparent'"
@@ -292,8 +305,10 @@
                                 :textColor="inputTextColor"
                                 :textFontSize="inputTextFontSize"
                                 :height="inputTextHeight"
-                                v-model="ht"
-                                @input="(v,err)=>{updateColor(v,err,'h')}"
+                                :value="getInputText('h')"
+                                @input="(v)=>{evInput(v,'h')}"
+                                @blur="endInput('h')"
+                                @enter="endInput('h')"
                             ></WText>
 
                             <div style="padding-left:5px;"></div>
@@ -310,8 +325,8 @@
                                 :valueMax="360"
                                 :valueStep="1"
                                 :valueDecimal="0"
-                                :value="h"
-                                @input="(v)=>{ht=v;updateColor(v,'','hs')}"
+                                :value="shown.h"
+                                @input="(v)=>{evSlide(v,'h')}"
                             ></WSlider>
 
                         </div>
@@ -331,7 +346,8 @@
 
                             <WText
                                 :style="`width:${inputTextWidth}px;`"
-                                :funVerify="ckd1"
+                                :type="'custom'"
+                                :funVerify="keepText"
                                 :shadow="false"
                                 :bottomLineBorderColor="'transparent'"
                                 :bottomLineBorderColorHover="'transparent'"
@@ -348,8 +364,10 @@
                                 :textColor="inputTextColor"
                                 :textFontSize="inputTextFontSize"
                                 :height="inputTextHeight"
-                                v-model="st"
-                                @input="(v,err)=>{updateColor(v,err,'s')}"
+                                :value="getInputText('s')"
+                                @input="(v)=>{evInput(v,'s')}"
+                                @blur="endInput('s')"
+                                @enter="endInput('s')"
                             ></WText>
 
                             <div style="padding-left:5px;"></div>
@@ -366,8 +384,8 @@
                                 :valueMax="1"
                                 :valueStep="0.01"
                                 :valueDecimal="2"
-                                :value="s"
-                                @input="(v)=>{st=v;updateColor(v,'','ss')}"
+                                :value="shown.s"
+                                @input="(v)=>{evSlide(v,'s')}"
                             ></WSlider>
 
                         </div>
@@ -387,7 +405,8 @@
 
                             <WText
                                 :style="`width:${inputTextWidth}px;`"
-                                :funVerify="ckd1"
+                                :type="'custom'"
+                                :funVerify="keepText"
                                 :shadow="false"
                                 :bottomLineBorderColor="'transparent'"
                                 :bottomLineBorderColorHover="'transparent'"
@@ -404,8 +423,10 @@
                                 :textColor="inputTextColor"
                                 :textFontSize="inputTextFontSize"
                                 :height="inputTextHeight"
-                                v-model="vt"
-                                @input="(v,err)=>{updateColor(v,err,'v')}"
+                                :value="getInputText('v')"
+                                @input="(v)=>{evInput(v,'v')}"
+                                @blur="endInput('v')"
+                                @enter="endInput('v')"
                             ></WText>
 
                             <div style="padding-left:5px;"></div>
@@ -422,8 +443,8 @@
                                 :valueMax="1"
                                 :valueStep="0.01"
                                 :valueDecimal="2"
-                                :value="v"
-                                @input="(vv)=>{vt=vv;updateColor(vv,'','bs')}"
+                                :value="shown.v"
+                                @input="(v)=>{evSlide(v,'v')}"
                             ></WSlider>
 
                         </div>
@@ -443,7 +464,8 @@
 
                             <WText
                                 :style="`width:${inputTextWidth}px;`"
-                                :funVerify="ckd1"
+                                :type="'custom'"
+                                :funVerify="keepText"
                                 :shadow="false"
                                 :bottomLineBorderColor="'transparent'"
                                 :bottomLineBorderColorHover="'transparent'"
@@ -460,8 +482,10 @@
                                 :textColor="inputTextColor"
                                 :textFontSize="inputTextFontSize"
                                 :height="inputTextHeight"
-                                v-model="at"
-                                @input="(v,err)=>{updateColor(v,err,'a')}"
+                                :value="getInputText('a')"
+                                @input="(v)=>{evInput(v,'a')}"
+                                @blur="endInput('a')"
+                                @enter="endInput('a')"
                             ></WText>
 
                             <div style="padding-left:5px;"></div>
@@ -478,8 +502,8 @@
                                 :valueMax="1"
                                 :valueStep="0.01"
                                 :valueDecimal="2"
-                                :value="a"
-                                @input="(v)=>{at=v;updateColor(v,'','as')}"
+                                :value="shown.a"
+                                @input="(v)=>{evSlide(v,'a')}"
                             ></WSlider>
 
                         </div>
@@ -494,17 +518,21 @@
 </template>
 
 <script>
-import isp0int from 'wsemi/src/isp0int.mjs'
-import isp0num from 'wsemi/src/isp0num.mjs'
-import iseobj from 'wsemi/src/iseobj.mjs'
-import cint from 'wsemi/src/cint.mjs'
 import cdbl from 'wsemi/src/cdbl.mjs'
+import dig from 'wsemi/src/dig.mjs'
 import oc from 'wsemi/src/color.mjs'
 import convertColor from '../js/convertColor.mjs'
+import { isColor, parseValue, toValue, setChannel } from '../js/colorSelectValue.mjs'
 import WGroupChipRadio from './WGroupChipRadio.vue'
 import WPanelLabelItem from './WPanelLabelItem.vue'
 import WText from './WText.vue'
 import WSlider from './WSlider.vue'
+
+
+//keepText, 輸入中之文字一律保留使用者所打者, 無效時不改色, 離焦後還原為目前值
+let keepText = (v) => {
+    return { value: v, err: false, errmsg: '' }
+}
 
 
 /**
@@ -531,7 +559,7 @@ import WSlider from './WSlider.vue'
  * @vue-prop {String} [inputBackgroundColorActive='#f2f2f2'] 輸入主動模式時顏色數字輸入區背景顏色字串，預設'#f2f2f2'
  * @vue-prop {String} [inputTextColor='#000'] 輸入顏色數字輸入區文字顏色字串，預設'#000'
  * @vue-prop {String} [inputTextFontSize='0.8rem'] 輸入顏色數字輸入區文字字型大小字串，預設'0.8rem'
- * @vue-prop {Number} [inputTextWidth=38] 輸入顏色數字輸入區寬度數字，單位為px，預設38
+ * @vue-prop {Number} [inputTextWidth=48] 輸入顏色數字輸入區寬度數字，單位為px，預設48
  * @vue-prop {Number} [inputTextHeight=18] 輸入顏色數字輸入區高度數字，單位為px，預設18
  * @vue-prop {Number} [inputLabelWidth=12] 輸入顏色數字輸入區標題寬度數字，單位為px，預設12
  * @vue-prop {String} [inputLabelColor='#666'] 輸入文字顏色字串，預設'#666'
@@ -645,7 +673,7 @@ export default {
         },
         inputTextWidth: {
             type: Number,
-            default: 38,
+            default: 48,
         },
         inputTextHeight: {
             type: Number,
@@ -689,7 +717,9 @@ export default {
         },
     },
     data: function() {
+        let value = convertColor(this.value)
         return {
+            keepText,
 
             methods: [
                 {
@@ -706,27 +736,21 @@ export default {
                 // icon: null,
             },
 
-            lock: false,
-
             valueTrans: null,
 
-            r: 255,
-            g: 255,
-            b: 255,
-            h: 360,
-            s: 1,
-            v: 1,
-            a: 1,
+            state: parseValue(isColor(value) ? value : '#FFFFFF'), //顏色之狀態, 見colorSelectValue
 
-            rt: 255,
-            gt: 255,
-            bt: 255,
-            ht: 360,
-            st: 1,
-            vt: 1,
-            at: 1,
+            editing: null, //輸入中之輸入框{ key, text }, key為通道, 離焦或按Enter時結束
 
         }
+    },
+    watch: {
+
+        valueTrans: function() {
+            let vo = this
+            vo.syncState()
+        },
+
     },
     computed: {
 
@@ -735,34 +759,19 @@ export default {
 
             vo.valueTrans = convertColor(vo.value)
 
-            let rgba = oc.toRgba(vo.valueTrans)
-            // console.log('toRgba', rgba)
-
-            let hsva = oc.toHsva(vo.valueTrans)
-            // console.log('toHsva', hsva)
-
-            vo.r = rgba.r
-            vo.rt = rgba.r
-
-            vo.g = rgba.g
-            vo.gt = rgba.g
-
-            vo.b = rgba.b
-            vo.bt = rgba.b
-
-            vo.a = rgba.a
-            vo.at = rgba.a
-
-            vo.h = hsva.h
-            vo.ht = hsva.h
-
-            vo.s = hsva.s
-            vo.st = hsva.s
-
-            vo.v = hsva.v
-            vo.vt = hsva.v
-
             return ''
+        },
+
+        //shown, 各通道之顯示值; r、g、b、h為整數, s、v、a至多3位小數
+        shown: function() {
+            let vo = this
+            let { h, s, v } = vo.state
+            return {
+                ...oc.toRgba(vo.state),
+                h: cdbl(dig(h, 0)),
+                s: cdbl(dig(s, 3)),
+                v: cdbl(dig(v, 3)),
+            }
         },
 
         sliderWidth: function() {
@@ -785,166 +794,90 @@ export default {
     },
     methods: {
 
-        cki255: function(v) {
-            // console.log('cki255', v)
-            let b = isp0int(v)
-            if (!b) {
-                return 0
-            }
-            let v0 = v
-            v = cint(v)
-            if (v < 0) {
-                v = 0
-            }
-            else if (v > 255) {
-                v = 255
-            }
-            if (v === cint(v0)) {
-                return v0
-            }
-            return v
+        getInputText: function(key) {
+            let vo = this
+            return vo.editing !== null && vo.editing.key === key ? vo.editing.text : vo.shown[key]
         },
 
-        cki360: function(v) {
-            // console.log('cki360', v)
-            let b = isp0int(v)
-            if (!b) {
-                return 0
-            }
-            let v0 = v
-            v = cint(v)
-            if (v < 0) {
-                v = 0
-            }
-            else if (v > 360) {
-                v = 360
-            }
-            if (v === cint(v0)) {
-                return v0
-            }
-            return v
-        },
-
-        ckd1: function(v) {
-            // console.log('ckd1', v)
-            let b = isp0num(v)
-            if (!b) {
-                return 0
-            }
-            let v0 = v
-            v = cdbl(v)
-            if (v < 0) {
-                v = 0
-            }
-            else if (v > 1) {
-                v = 1
-            }
-            if (v === cdbl(v0)) {
-                return v0
-            }
-            return v
-        },
-
-        updateColorCore: function() {
+        //syncState, 使狀態為value之顏色; value無效時沿用目前狀態
+        syncState: function() {
             let vo = this
 
-            let modifyRgba = false
-            let modifyHsva = false
-
-            if (true) {
-                let rt = cint(vo.rt)
-                if (vo.r !== rt) {
-                    vo.r = rt
-                    modifyRgba = true
-                }
+            //check
+            if (!isColor(vo.valueTrans)) {
+                return
             }
 
-            if (true) {
-                let gt = cint(vo.gt)
-                if (vo.g !== gt) {
-                    vo.g = gt
-                    modifyRgba = true
-                }
+            //___stateSent___, 最近一次送出者: state為送出時之狀態, 被採用即清除; state0為送出前之狀態, 只於該次$nextTick之前有值; 刻意不宣告於data使其為非響應式
+            let { state, state0 } = vo.___stateSent___ || {}
+            let c = toValue(parseValue(vo.valueTrans))
+            let isSame = (st) => !!st && toValue(st) === c
+            if (isSame(state)) {
+                vo.___stateSent___ = null
             }
 
-            if (true) {
-                let bt = cint(vo.bt)
-                if (vo.b !== bt) {
-                    vo.b = bt
-                    modifyRgba = true
-                }
+            //check, 與目前狀態為同一顏色時不變, 避免反算改寫其他通道之值
+            if (isSame(vo.state)) {
+                return
             }
 
-            if (true) {
-                let at = cdbl(vo.at)
-                if (vo.a !== at) {
-                    vo.a = at
-                    modifyRgba = true
-                }
-            }
-
-            if (true) {
-                let ht = cint(vo.ht)
-                if (vo.h !== ht) {
-                    vo.h = ht
-                    modifyHsva = true
-                }
-            }
-
-            if (true) {
-                let st = cdbl(vo.st)
-                if (vo.s !== st) {
-                    vo.s = st
-                    modifyHsva = true
-                }
-            }
-
-            if (true) {
-                let vt = cdbl(vo.vt)
-                if (vo.v !== vt) {
-                    vo.v = vt
-                    modifyHsva = true
-                }
-            }
-
-            let c = null
-            // console.log('modifyRgba', modifyRgba)
-            if (modifyRgba) {
-                c = {
-                    r: vo.r,
-                    g: vo.g,
-                    b: vo.b,
-                    a: vo.a,
-                }
-            }
-            else if (modifyHsva) {
-                c = {
-                    h: vo.h,
-                    s: vo.s,
-                    v: vo.v,
-                    a: vo.a,
-                }
-            }
-
-            if (iseobj(c)) {
-                c = oc.toRgbaString(c)
-                // console.log('c', c)
-                vo.valueTrans = c
-                vo.$emit('input', c)
-            }
+            //父層採用者(同步或稍後)用送出時之狀態, 未採用者(含以同一顏色之另一種寫法寫回)還原送出前之狀態, 皆不反算
+            //其餘為父層改給另一顏色或由外部改變, 由value反算, 灰階之色相、黑色之色相與飽和度沿用目前狀態
+            vo.state = [state, state0].find(isSame) || parseValue(vo.valueTrans, vo.state)
 
         },
 
-        updateColor: function(c, err, from) {
-            // console.log('updateColor', c, err, from)
-
+        //changeChannel, 改變通道值之唯一寫法; 超界者夾到範圍, 無效者不改, 顏色字串不變時不發input; digitsAlpha為透明度之小數位數
+        changeChannel: function(value, key, digitsAlpha) {
             let vo = this
+            let sent = vo.___stateSent___
+            let state0 = vo.state
+            vo.state = setChannel(state0, key, value, digitsAlpha)
+            let c = toValue(vo.state)
 
-            //延遲偵測, 因input內有自動偵測與變更機制, 得要延遲再偵測修正
-            setTimeout(() => {
-                vo.updateColorCore()
-            }, 1)
+            //check, 只改到灰階或黑色之色相、飽和度而未送出者: 先前送出而尚未被採用者若同為顏色不變, 一併改變, 使其稍後被採用時不失去剛輸入之值
+            if (c === toValue(state0)) {
+                if (sent) {
+                    let state = setChannel(sent.state, key, value, digitsAlpha)
+                    if (toValue(state) === toValue(sent.state)) {
+                        sent.state = state
+                    }
+                }
+                return
+            }
 
+            //sent, 前一次送出尚未比對(同一輪內連續改變)者, 送出前之狀態仍為其之前者
+            sent = { state: vo.state, state0: (sent && sent.state0) || state0 }
+            vo.___stateSent___ = sent
+
+            vo.$emit('input', c)
+
+            //父層同步採用者此時value已為新值; 否則視為未採用, 回到送出前之狀態, 父層稍後才採用者於其改變value時更新
+            vo.$nextTick(() => {
+                vo.syncState()
+                sent.state0 = null
+            })
+
+        },
+
+        evInput: function(text, key) {
+            let vo = this
+            vo.editing = { key, text }
+            vo.changeChannel(text, key, 3) //打字者保留顏色字串所能載之3位
+        },
+
+        evSlide: function(value, key) {
+            let vo = this
+            vo.editing = null
+            vo.changeChannel(value, key, 2) //同滑桿之步距
+        },
+
+        //endInput, 結束輸入, 顯示改為目前值
+        endInput: function(key) {
+            let vo = this
+            if (vo.editing !== null && vo.editing.key === key) {
+                vo.editing = null
+            }
         },
 
     },

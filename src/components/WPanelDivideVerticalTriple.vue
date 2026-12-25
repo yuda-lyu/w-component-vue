@@ -61,17 +61,18 @@ import isNumber from 'lodash-es/isNumber.js'
 import domDragBarAndScroll from 'wsemi/src/domDragBarAndScroll.mjs'
 import domResize from '../js/domResize.mjs'
 import convertColor from '../js/convertColor.mjs'
+import numOr from '../js/numOr.mjs'
 
 
 /**
  * 三分垂直分割組件，由上、中、下3個分區與2條可拖曳分隔條組成，各分區內容以具名scoped slot(top、center、bottom)帶出，各slot帶出ratio(分區比例)、width(分區寬px)、height(分區高px)
  *
- * @vue-prop {Number} [ratio1=1/3] 輸入第一分隔條位置比例數字，範圍為0~1，需小於ratio2，預設1/3
- * @vue-prop {Number} [ratio2=2/3] 輸入第二分隔條位置比例數字，範圍為0~1，需大於ratio1，預設2/3
- * @vue-prop {Number} [ratio1Min=0] 輸入第一分隔條位置最小比例數字，範圍為0~1，需小於ratio1Max，若ratio1Min大於ratio1Max則由ratio1Min主導，預設0
- * @vue-prop {Number} [ratio1Max=1] 輸入第一分隔條位置最大比例數字，範圍為0~1，需大於ratio1Min，若ratio1Min大於ratio1Max則由ratio1Min主導，預設1
- * @vue-prop {Number} [ratio2Min=0] 輸入第二分隔條位置最小比例數字，範圍為0~1，需小於ratio2Max，若ratio2Min大於ratio2Max則由ratio2Min主導，預設0
- * @vue-prop {Number} [ratio2Max=1] 輸入第二分隔條位置最大比例數字，範圍為0~1，需大於ratio2Min，若ratio2Min大於ratio2Max則由ratio2Min主導，預設1
+ * @vue-prop {Number} [ratio1=1/3] 輸入第一分隔條位置比例數字，範圍為0~1，需小於ratio2，非有效數字時視同未給，預設1/3
+ * @vue-prop {Number} [ratio2=2/3] 輸入第二分隔條位置比例數字，範圍為0~1，需大於ratio1，非有效數字時視同未給，預設2/3
+ * @vue-prop {Number} [ratio1Min=0] 輸入第一分隔條位置最小比例數字，範圍為0~1，需小於ratio1Max，若ratio1Min大於ratio1Max則由ratio1Min主導，非有效數字時視同未給，預設0
+ * @vue-prop {Number} [ratio1Max=1] 輸入第一分隔條位置最大比例數字，範圍為0~1，需大於ratio1Min，若ratio1Min大於ratio1Max則由ratio1Min主導，非有效數字時視同未給，預設1
+ * @vue-prop {Number} [ratio2Min=0] 輸入第二分隔條位置最小比例數字，範圍為0~1，需小於ratio2Max，若ratio2Min大於ratio2Max則由ratio2Min主導，非有效數字時視同未給，預設0
+ * @vue-prop {Number} [ratio2Max=1] 輸入第二分隔條位置最大比例數字，範圍為0~1，需大於ratio2Min，若ratio2Min大於ratio2Max則由ratio2Min主導，非有效數字時視同未給，預設1
  * @vue-prop {Number} [sectionHeightMin=null] 輸入各分區最小高度數字，為topHeightMin、centerHeightMin與bottomHeightMin之預設值，單位為px，處理優先權大於ratio1Min、ratio1Max、ratio2Min與ratio2Max，預設null
  * @vue-prop {Number} [sectionHeightMax=null] 輸入各分區最大高度數字，為topHeightMax、centerHeightMax與bottomHeightMax之預設值，單位為px，處理優先權大於ratio1Min、ratio1Max、ratio2Min與ratio2Max，預設null
  * @vue-prop {Number} [topHeightMin=null] 輸入上方區最小高度數字，單位為px，處理優先權大於sectionHeightMin，預設null代表沿用sectionHeightMin
@@ -214,8 +215,8 @@ export default {
             let vo = this
 
             //ratio1, ratio2
-            let r1 = vo.ratio1
-            let r2 = vo.ratio2
+            let r1 = numOr(vo.ratio1, 1 / 3)
+            let r2 = numOr(vo.ratio2, 2 / 3)
 
             //limitRatio
             r1 = vo.limitRatio1(r1, r2)
@@ -285,8 +286,8 @@ export default {
             let vo = this
 
             //ratio1Min, ratio1Max
-            r1 = Math.min(r1, vo.ratio1Max)
-            r1 = Math.max(r1, vo.ratio1Min)
+            r1 = Math.min(r1, numOr(vo.ratio1Max, 1))
+            r1 = Math.max(r1, numOr(vo.ratio1Min, 0))
 
             //check
             if (vo.panelHeight > 0) {
@@ -342,8 +343,8 @@ export default {
             let vo = this
 
             //ratio2Min, ratio2Max
-            r2 = Math.min(r2, vo.ratio2Max)
-            r2 = Math.max(r2, vo.ratio2Min)
+            r2 = Math.min(r2, numOr(vo.ratio2Max, 1))
+            r2 = Math.max(r2, numOr(vo.ratio2Min, 0))
 
             //check
             if (vo.panelHeight > 0) {

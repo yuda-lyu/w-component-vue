@@ -61,7 +61,7 @@ describe(NAME, function() {
             ctx = null
         }
         if (l) {
-            assert.deepStrictEqual(l, { warn: [], error: [], pageerror: [] })
+            assert.deepStrictEqual(l, { warn: [], error: [], pageerror: [], external: [] })
         }
     })
 

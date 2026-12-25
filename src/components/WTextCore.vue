@@ -8,6 +8,7 @@
             :style="`transition:all 0.3s; display:block; outline:none; width:100%; box-sizing:border-box; border-style:none; background:transparent; color:${useTextColor}; ${useHeight} text-align:${textAlign}; ${useTextFontSize} opacity:${(valueTrans==='' && !focused)?0.6:1};`"
             :readonly="!editable"
             :placeholder="placeholder"
+            v-bind="useInputAttrs"
             v-model="valueTrans"
             @input="(ev)=>{updateValue(ev);trigger('input',ev);updateFocused(true)}"
             @change="(ev)=>{trigger('change',ev)}"
@@ -20,11 +21,17 @@
 </template>
 
 <script>
+import pickBy from 'lodash-es/pickBy.js'
 import isnum from 'wsemi/src/isnum.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
+import isobj from 'wsemi/src/isobj.mjs'
 import replace from 'wsemi/src/replace.mjs'
 import convertColor from '../js/convertColor.mjs'
 import verifyInputValue from '../js/verifyInputValue.mjs'
+
+
+//ownAttrs, 內部input元素由元件自身設定之屬性
+let ownAttrs = ['type', 'style', 'readonly', 'placeholder', 'value', 'class']
 
 
 /**
@@ -36,6 +43,7 @@ import verifyInputValue from '../js/verifyInputValue.mjs'
  * @vue-prop {String} [textAlign='left'] 輸入文字左右對齊字串，預設'left'
  * @vue-prop {String} [placeholder=''] 輸入無文字時的替代字符字串，預設''
  * @vue-prop {Number|String} [height=''] 輸入高度數字或字串，數字單位為px，預設''
+ * @vue-prop {Object} [inputAttrs={}] 輸入附加至內部input元素之HTML屬性物件，例如{'aria-label':'name'}，元件自身設定之屬性(type、style、readonly、placeholder、value、class，不分大小寫)不採用，非物件時視為{}，預設{}
  * @vue-prop {Boolean} [password=false] 輸入是否輸入密碼狀態布林值，預設false
  * @vue-prop {Boolean} [editable=true] 輸入是否為編輯模式布林值，預設true
  * @vue-prop {Boolean} [focused=false] 輸入是否為取得焦點狀態布林值，預設false
@@ -73,6 +81,12 @@ export default {
         height: {
             type: [Number, String],
             default: '',
+        },
+        inputAttrs: {
+            type: Object,
+            default: () => {
+                return {}
+            },
         },
         password: {
             type: Boolean,
@@ -132,6 +146,15 @@ export default {
             let s = vo.textFontSize
             s = replace(s, ';', '')
             return `font-size:${s};`
+        },
+
+        useInputAttrs: function() {
+            //console.log('computed useInputAttrs')
+
+            let vo = this
+
+            //HTML屬性名不分大小寫, 故以小寫比對
+            return isobj(vo.inputAttrs) ? pickBy(vo.inputAttrs, (v, k) => !ownAttrs.includes(k.toLowerCase())) : {}
         },
 
         useTextColor: function() {

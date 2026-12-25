@@ -14,6 +14,6 @@
 | `rulebook_keyboard.md` | 鍵盤可及性(停駐點、啟動鍵、焦點輪廓、彈窗與對話框焦點) | 十二 | R-KB-* |
 | `rulebook_outside.md` | 浮動 `WDrawer`、`WDialog` 之點外側判定(以按下之處為準)、`WDrawer` 關閉過場中之事件穿透、站點盤點、已知限制 | 十三、十四 | R-OUT-*、R-FADE-* |
 | `rulebook_scroll.md` | `WPanelScrolly`／`WPanelScrollyCore` 之捲動軸向(`direction`)、水平捲軸、滾輪、`scrollToElement`、`clipPadding`、`barAt`;`WGroupChipCheck`／`WGroupChipRadio` 之不換列橫向捲動(`scrollable`、`scrollAlign`) | 十五、十六 | R-SCR-*、R-GCS-* |
-| `rulebook_components.md` | `WAlert`、`WBadge`、`WPanelScale` 與三個時間組件之行為 ↔ e2e 測試檔對應;`WPanelDivideMulti` 之列欄、分隔條、格子保留、堆疊與工具列;`WLevelGrade` 之箭頭 | 十七、十八、十九 | R-TM-*、R-SEL-EMPTY、R-PD-*、R-LG-* |
+| `rulebook_components.md` | `WAlert`、`WBadge`、`WPanelScale` 與三個時間組件之行為 ↔ e2e 測試檔對應;`WPanelDivideMulti` 之列欄、分隔條、格子保留、堆疊與工具列;`WLevelGrade` 之箭頭;`WColorSelect` 之兩種版面、配色、換算、停點與按鍵,無效數值視同未給、`WListHorizontal` 之底線;`WDrawer` 依寬度自動切換 | 十七、十八、十九、二十、二十一 | R-TM-*、R-SEL-EMPTY、R-PD-*、R-LG-*、R-CS-*、R-NUM-*、R-LH-*、R-DA-* |
 
 新增規則寫入所屬分檔;新增節時於上表加列。

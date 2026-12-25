@@ -47,7 +47,7 @@ describe(NAME, function() {
             browser = null
         }
         if (l) {
-            assert.deepStrictEqual(l, { warn: [], error: [], pageerror: [] })
+            assert.deepStrictEqual(l, { warn: [], error: [], pageerror: [], external: [] })
         }
     })
 

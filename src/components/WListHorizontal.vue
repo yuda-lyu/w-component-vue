@@ -114,6 +114,7 @@ import isEqual from 'lodash-es/isEqual.js'
 import isobj from 'wsemi/src/isobj.mjs'
 import domResize from '../js/domResize.mjs'
 import convertColor from '../js/convertColor.mjs'
+import touchDeep from '../js/touchDeep.mjs'
 import WListItem from './WListItem.vue'
 
 
@@ -298,6 +299,21 @@ export default {
             immediate: true,
         },
 
+        itemsDeep: function() {
+            // console.log('watch itemsDeep')
+
+            let vo = this
+
+            //updateBorderBottomNext
+            vo.updateBorderBottomNext()
+
+        },
+
+    },
+    updated: function() {
+        let vo = this
+        //項目、間距或啟用狀態等改變而重繪後, 各項目之位置可能改變
+        vo.updateBorderBottom()
     },
     computed: {
 
@@ -307,6 +323,13 @@ export default {
                 vo.itemActiveTrans = vo.itemActive
             }
             return ''
+        },
+
+        itemsDeep: function() {
+            let vo = this
+            //slot可使用項目之任意欄位, 其內容改變時本元件不重繪, 故監看項目之全部層級; 每次回傳新陣列使watch必觸發
+            touchDeep(vo.items)
+            return []
         },
 
         isObjValue: function() {
@@ -378,8 +401,9 @@ export default {
 
             let vo = this
 
-            //check
-            if (vo.itemActiveTrans == null) {
+            //check, 無作用項或不啟用時收起底線, 只收寬度而左位置不動
+            if (!vo.enableActive || vo.itemActiveTrans == null) {
+                vo.borderBottomWidth = 0
                 return
             }
 
@@ -431,17 +455,35 @@ export default {
             })
             // console.log('ind', ind)
 
-            //check
+            //check, 作用項不在項目內時亦收起
             if (ind === -1) {
+                vo.borderBottomWidth = 0
                 return
             }
 
             //loc
             let loc = locs[ind]
 
+            //check, 項目尚未繪製或元件已銷毀
+            if (!loc) {
+                return
+            }
+
             //update
             vo.borderBottomLeft = loc.left
             vo.borderBottomWidth = loc.width
+
+        },
+
+        updateBorderBottomNext: function() {
+            // console.log('methods updateBorderBottomNext')
+
+            let vo = this
+
+            //須待繪製後才可量測各項目位置
+            vo.$nextTick(() => {
+                vo.updateBorderBottom()
+            })
 
         },
 
@@ -455,8 +497,10 @@ export default {
                 return
             }
 
-            //save itemActiveTrans
-            vo.itemActiveTrans = item
+            //save itemActiveTrans, 不啟用時只發出事件
+            if (vo.enableActive) {
+                vo.itemActiveTrans = item
+            }
             // console.log('item', item)
 
             //msg

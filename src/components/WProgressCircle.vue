@@ -53,7 +53,7 @@
                     <div :style="`position:absolute; top:50%; left:50%; width:${size}px; height:${size}px;`">
 
                         <div style="text-align:center; transform:translate(-50%,-50%);">
-                            <div :style="[valueStyle]">{{value}}%</div>
+                            <div :style="[valueStyle]">{{useValue}}%</div>
                             <div :style="[textStyle]">{{text}}</div>
                         </div>
 
@@ -75,12 +75,13 @@
 <script>
 import isestr from 'wsemi/src/isestr.mjs'
 import convertColor from '../js/convertColor.mjs'
+import numOr from '../js/numOr.mjs'
 import WTooltip from './WTooltip.vue'
 
 
 /**
  * @vue-prop {String} [text=''] 輸入文字字串，預設''
- * @vue-prop {Number} [value=0] 輸入數值，介於0~100之間，預設0
+ * @vue-prop {Number} [value=0] 輸入數值，介於0~100之間，非有效數字時視同未給，預設0
  * @vue-prop {String} [color='rgba(100,100,100,0.8)'] 輸入環狀圓條顏色字串，預設'rgba(100,100,100,0.8)'
  * @vue-prop {String} [trackColor='rgba(150,150,150,0.4)'] 輸入環狀軌道顏色字串，預設'rgba(150,150,150,0.4)'
  * @vue-prop {Number} [size=120] 輸入進度條外徑寬度，單位為px，預設120
@@ -195,13 +196,21 @@ export default {
             return all
         },
 
+        useValue: function() {
+            //console.log('computed useValue')
+
+            let vo = this
+
+            return numOr(vo.value, 0)
+        },
+
         progSdNow: function() {
             //console.log('computed progSdNow')
 
             let vo = this
 
             //val
-            let val = vo.value
+            let val = vo.useValue
             if (val < 0) {
                 val = 0
             }

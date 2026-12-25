@@ -7,8 +7,8 @@ import cvCellText from '../src/js/cvCellText.mjs'
 //行為表(判定依序):
 //  T1 null、undefined                                   -> ''
 //  T2 字串(wsemi isstr)                                  -> 經wsemi cstr, 原字串(含''與空白, 不trim)
-//  T3 數字(wsemi isnum, 含Infinity, 不含NaN與BigInt)      -> 經wsemi cstr, 即String(數字); Infinity為'Infinity'(JSON.stringify會得'null')
-//  T4 其他                                               -> JSON.stringify之結果(NaN因非isnum, 落此類得'null')
+//  T3 數字(wsemi isnum, 含Infinity, 不含BigInt)與NaN      -> 經wsemi cstr, 即String(數字); Infinity為'Infinity'、NaN為'NaN'(JSON.stringify皆會得'null')
+//  T4 其他                                               -> JSON.stringify之結果(物件與陣列內之NaN依其規則得null)
 //  T5 其他, 但JSON.stringify結果非字串(函數、Symbol得undefined) -> ''
 //  T6 其他, 但JSON.stringify拋錯(循環參照、BigInt、toJSON或getter拋錯、已撤銷之Proxy) -> ''
 //  T7 恆回字串、不拋錯、不改動輸入
@@ -99,6 +99,13 @@ describe(`cvCellText`, function() {
             assert.strictEqual(JSON.stringify(Infinity), 'null', '前提: JSON.stringify(Infinity)為null, 兩條路徑結果不同')
         })
 
+        it(`NaN回傳'NaN'(不是JSON.stringify之'null'), 字串'NaN'原樣回傳`, function() { //格:T3
+            assert.strictEqual(cvCellText(NaN), 'NaN')
+            assert.strictEqual(cvCellText(0 / 0), 'NaN')
+            assert.strictEqual(cvCellText('NaN'), 'NaN')
+            assert.strictEqual(JSON.stringify(NaN), 'null', '前提: JSON.stringify(NaN)為null, 兩條路徑結果不同')
+        })
+
     })
 
     describe(`T4 其餘以JSON.stringify轉字串`, function() {
@@ -116,8 +123,10 @@ describe(`cvCellText`, function() {
             assert.strictEqual(cvCellText(false), 'false')
         })
 
-        it(`NaN非isnum, 落此類得'null'`, function() { //格:T4
-            assert.strictEqual(cvCellText(NaN), 'null')
+        it(`物件與陣列內之NaN依JSON.stringify得null, 包裝物件Object(NaN)亦同`, function() { //格:T4
+            assert.strictEqual(cvCellText({ a: NaN }), '{"a":null}')
+            assert.strictEqual(cvCellText([NaN, 1]), '[null,1]')
+            assert.strictEqual(cvCellText(Object(NaN)), 'null') //isnan只收原始值
         })
 
         it(`Date得帶引號之ISO字串`, function() { //格:T4

@@ -9,6 +9,7 @@ import { bundleEntry, removeBundle, launchBrowser, openPage } from './tools/e2e-
 //  2) 彈窗於觸發層本身取得焦點時按Enter或空白鍵開啟(空白鍵不捲動頁面), 觸發層內按鈕按Enter只開啟一次, 3) 提示窗於鍵盤聚焦顯示、Tab離開隱藏、Esc關閉,
 //  4) Esc關閉彈窗且焦點在彈窗內時交回觸發層, 5) 鍵盤聚焦顯示輪廓(套件焦點色)而滑鼠點擊取得焦點不顯示輪廓, 6) WTextSelect與WPopupEditText以鍵盤開啟、Esc關閉,
 //  7) editable為false時觸發層不帶tabindex(不佔Tab停駐點; 提示窗、彈窗與內部組件皆然, 無提示文字之WShellEllipse圖示改由其容器為停駐點), 轉為false時收回顯示中之提示窗與彈窗(含v-model同步), 轉回true恢復停駐點且不自動顯示
+//  8) outlineColorFocus決定觸發層與彈窗內容容器之輪廓顏色, 未給或等於預設時DOM不變, 巢狀而未給者仍為預設
 //  分辨力驗證用: 環境變數W_SRC_DIR可改由他處之src資料夾打包(修前副本、變異副本), 預設工作區之src, 不改動工作區
 
 
@@ -43,7 +44,7 @@ describe(NAME, function() {
         browser = null
     })
 
-    let FIRST = { tip: '#trg', link: '#lnk', popup: '#trg', popupBtn: '#inner-btn', tabindex: '#box-tip-default', inner: '#box-buttonCircle', select: '#box-select', editText: '#box-edit', tipModel: '#trg', popupModel: '#trg', tabindexOff: '#box-tip-on', innerOff: '#box-circleNoTip' }
+    let FIRST = { tip: '#trg', link: '#lnk', popup: '#trg', popupBtn: '#inner-btn', tabindex: '#box-tip-default', inner: '#box-buttonCircle', select: '#box-select', editText: '#box-edit', tipModel: '#trg', popupModel: '#trg', tabindexOff: '#box-tip-on', innerOff: '#box-circleNoTip', outline: '#box-nest' }
 
     //openCase, 開頁並掛載情境, 等受測元素出現
     let openCase = async (cfg) => {
@@ -270,6 +271,150 @@ describe(NAME, function() {
             let o2 = await openCase({ cmp: 'popup' })
             await o2.page.locator('#trg').click()
             assert.strictEqual((await triggerOutline(o2.page)).style, 'none', '滑鼠點擊')
+        })
+
+    })
+
+    describe('焦點輪廓顏色(outlineColorFocus)', function() {
+
+        //layer, 觸發層之HTML(去除scoped樣式之data-v)與計算後輪廓
+        let layer = async (page, id) => {
+            return await page.evaluate((s) => {
+                let e = window.triggerLayer(s)
+                let st = getComputedStyle(e)
+                return {
+                    html: e.outerHTML.replace(/ data-v-[0-9a-f]+(="")?/g, ''),
+                    outline: { style: st.outlineStyle, width: st.outlineWidth, color: st.outlineColor, offset: st.outlineOffset },
+                }
+            }, `#box-${id}`)
+        }
+
+        //focusLayer, 以真鍵盤Tab移至指定觸發層
+        let focusLayer = async (page, id) => {
+            for (let i = 0; i < 30; i++) {
+                if (await page.evaluate((s) => document.activeElement === window.triggerLayer(s), `#box-${id}`)) {
+                    return
+                }
+                await page.keyboard.press('Tab')
+            }
+            throw new Error(`${id} not focused`)
+        }
+
+        //contentBox, 承接焦點之彈窗內容容器之輪廓
+        let contentBox = async (page, id) => {
+            await page.waitForFunction((s) => document.activeElement.classList.contains('WPopupContentFocus') && document.activeElement.contains(document.querySelector(s)), `#content-${id}`, { timeout: 5000 })
+            return await page.evaluate(() => {
+                let st = getComputedStyle(document.activeElement)
+                return { style: st.outlineStyle, width: st.outlineWidth, color: st.outlineColor, offset: st.outlineOffset }
+            })
+        }
+
+        //panelStyle, 彈窗本體(.WPopperFix)之行內樣式; 未顯示時內容不在DOM內, 故由元件實例取得
+        let panelStyle = async (page, id) => await page.evaluate((s) => {
+            let vm = window.triggerLayer(s).parentElement.__vue__
+            vm = vm.$refs.wtt || vm //WPopup之內層為WTooltip
+            return vm.$refs.divContent.getAttribute('style')
+        }, `#box-${id}`)
+
+        for (let comp of ['WTooltip', 'WPopup']) {
+            it(`${comp}: 未給、null、空字串與等於預設色(含大寫與顏色名稱)者, 觸發層與彈窗本體之DOM皆不變, 輪廓為預設色`, async function() {
+                let { page } = await openCase({
+                    cmp: 'outline',
+                    outlines: [
+                        { id: 'none', comp, props: {} },
+                        { id: 'same', comp, props: { outlineColorFocus: '#1e88e5' } },
+                        { id: 'upper', comp, props: { outlineColorFocus: ' #1E88E5 ' } },
+                        { id: 'name', comp, props: { outlineColorFocus: 'blue darken-1' } },
+                        { id: 'null', comp, props: { outlineColorFocus: null } },
+                        { id: 'empty', comp, props: { outlineColorFocus: '' } },
+                    ],
+                })
+                await page.locator('#before').focus()
+                for (let id of ['none', 'same', 'upper', 'name', 'null', 'empty']) {
+                    assert.strictEqual((await layer(page, id)).html, '<div tabindex="0" class="WTooltipTrigger"><span>a</span></div>', id)
+                    assert.match(await panelStyle(page, id), /^z-index: \d+; display: none;$/, id)
+                    await focusLayer(page, id)
+                    assert.deepStrictEqual((await layer(page, id)).outline, FOCUS_OUTLINE, id)
+                }
+            })
+        }
+
+        it('給色(色碼與顏色名稱): 只改輪廓顏色, 各實例互不影響, 滑鼠點擊仍無輪廓', async function() {
+            let { page } = await openCase({
+                cmp: 'outline',
+                outlines: [
+                    { id: 'tipHex', comp: 'WTooltip', props: { outlineColorFocus: '#ff6600' } },
+                    { id: 'tipName', comp: 'WTooltip', props: { outlineColorFocus: 'blue darken-2' } },
+                    { id: 'tipNone', comp: 'WTooltip', props: {} },
+                    { id: 'popName', comp: 'WPopup', props: { outlineColorFocus: 'green lighten-1' } },
+                ],
+            })
+            await page.locator('#before').focus()
+            let want = { tipHex: 'rgb(255, 102, 0)', tipName: 'rgb(25, 118, 210)', tipNone: 'rgb(30, 136, 229)', popName: 'rgb(102, 187, 106)' }
+            for (let id of Object.keys(want)) {
+                await focusLayer(page, id)
+                assert.deepStrictEqual((await layer(page, id)).outline, { ...FOCUS_OUTLINE, color: want[id] }, id)
+            }
+            await page.locator('#box-tipHex span').click()
+            assert.strictEqual(await page.evaluate(() => document.activeElement === window.triggerLayer('#box-tipHex')), true)
+            assert.strictEqual((await layer(page, 'tipHex')).outline.style, 'none')
+        })
+
+        it('彈窗內容容器承接焦點時同色; 未給者為預設色', async function() {
+            let { page } = await openCase({
+                cmp: 'outline',
+                outlines: [
+                    { id: 'popHex', comp: 'WPopup', props: { outlineColorFocus: '#ff6600' } },
+                    { id: 'popNone', comp: 'WPopup', props: {} },
+                ],
+            })
+            await page.locator('#before').focus()
+            await focusLayer(page, 'popHex')
+            await page.keyboard.press('Enter')
+            assert.deepStrictEqual(await contentBox(page, 'popHex'), { ...FOCUS_OUTLINE, color: 'rgb(255, 102, 0)' })
+            await page.keyboard.press('Escape')
+            await focusLayer(page, 'popNone')
+            await page.keyboard.press('Enter')
+            assert.deepStrictEqual(await contentBox(page, 'popNone'), FOCUS_OUTLINE)
+        })
+
+        it('巢狀: 給色者之觸發區內與彈窗內容內之未給者仍為預設色', async function() {
+            let { page } = await openCase({ cmp: 'outline' })
+            await page.locator('#before').focus()
+            await focusLayer(page, 'nest')
+            assert.deepStrictEqual((await layer(page, 'nest')).outline, { ...FOCUS_OUTLINE, color: 'rgb(255, 102, 0)' })
+            await focusLayer(page, 'nestIn')
+            assert.deepStrictEqual((await layer(page, 'nestIn')).outline, FOCUS_OUTLINE)
+            await focusLayer(page, 'nestPop')
+            await page.keyboard.press('Enter')
+            await page.waitForFunction(() => document.activeElement === window.triggerLayer('#box-nestPopIn'), null, { timeout: 5000 })
+            assert.deepStrictEqual((await layer(page, 'nestPopIn')).outline, FOCUS_OUTLINE)
+            await page.keyboard.press('Enter')
+            assert.deepStrictEqual(await contentBox(page, 'nestPopIn'), FOCUS_OUTLINE)
+        })
+
+        it('執行中變更: 有效改null、空字串、數字、物件皆回預設色且class復原, 再改回即生效; 無效顏色字串不致使輪廓消失', async function() {
+            let { page } = await openCase({ cmp: 'outline', outlines: [{ id: 'run', comp: 'WPopup', props: { outlineColorFocus: '#ff6600' } }] })
+            let set = async (v) => await page.evaluate(async (c) => {
+                window.vm.outlines = [{ ...window.vm.outlines[0], props: { outlineColorFocus: c } }]
+                await window.vm.$nextTick()
+            }, v)
+            let orange = { ...FOCUS_OUTLINE, color: 'rgb(255, 102, 0)' }
+            await page.locator('#before').focus()
+            await focusLayer(page, 'run')
+            assert.deepStrictEqual((await layer(page, 'run')).outline, orange)
+            for (let v of [null, '', 123, { a: 1 }]) {
+                await set(v)
+                let r = await layer(page, 'run')
+                assert.deepStrictEqual(r.outline, FOCUS_OUTLINE, JSON.stringify(v))
+                assert.match(r.html, /class="WTooltipTrigger"/, JSON.stringify(v))
+                assert.doesNotMatch(await panelStyle(page, 'run'), /--/, JSON.stringify(v))
+                await set('#ff6600')
+                assert.deepStrictEqual((await layer(page, 'run')).outline, orange)
+            }
+            await set('no-such-color')
+            let o = (await layer(page, 'run')).outline
+            assert.deepStrictEqual([o.style, o.width, o.offset], ['solid', '2px', '1px'])
         })
 
     })

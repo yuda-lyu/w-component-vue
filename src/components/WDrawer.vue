@@ -12,6 +12,7 @@
         <div
             ref="divPanel"
             style="position:relative; width:100%; height:100%; overflow:hidden;"
+            :style="useUnmeasuredStyle"
         >
 
             <!-- 因右側抽屜會無法被內容區裁切遮蔽, 故須使用overflow:hidden -->
@@ -47,7 +48,7 @@
             <!-- overlay半透明灰色層 -->
             <div
                 class="ts"
-                :style="`position:${useAniPosition}; ${useDrawerDetectLoction} top:0px; bottom:0px; z-index:${useDrawerZIndex+1}; width:${useDrawerDetectWidth}; height:100%; opacity:${useAniOpacity}; background:${useAniColor}; ${useLayerPointerStyle}`"
+                :style="`${useNoTransOverlayStyle} position:${useAniPosition}; ${useDrawerDetectLoction} top:0px; bottom:0px; z-index:${useDrawerZIndex+1}; width:${useDrawerDetectWidth}; height:100%; opacity:${useAniOpacity}; background:${useAniColor}; ${useLayerPointerStyle}`"
                 v-if="showAni1Basic"
             >
             </div>
@@ -69,21 +70,21 @@
                     <div
                         ref="divDrawer"
                         :class="`ts ${useDrawerClassShadow}`"
-                        :style="`${useNoTransStyle} width:${useDrawerWidthTrans}px; height:100%; transform:translateX(${useDrawerTranslateX}%); ${useDrawerPointerStyle}`"
+                        :style="`${useNoTransDrawerStyle} width:${useDrawerWidthTrans}px; height:100%; transform:translateX(${useDrawerTranslateX}%); ${useDrawerPointerStyle}`"
                         v-domstable
                         @domstable="getStableDrawer"
                     >
 
                         <div
                             class="ts"
-                            :style="`${useNoTransStyle} position:relative; width:${useDrawerWidthTrans}px; height:100%; display:flex;`"
+                            :style="`${useNoTransDrawerStyle} position:relative; width:${useDrawerWidthTrans}px; height:100%; display:flex;`"
                         >
 
                             <div :style="`padding-left:${useDrawerBarSize/2}px;`" v-if="dragDrawerWidth && !isAtLeft"></div>
 
                             <div
                                 class="ts"
-                                :style="`${useNoTransStyle} width:${useEffDrawerWidthTrans}px;`"
+                                :style="`${useNoTransDrawerStyle} width:${useEffDrawerWidthTrans}px;`"
                             >
 
                                 <slot
@@ -134,6 +135,7 @@ import waitFun from 'wsemi/src/waitFun.mjs'
 import domResize from '../js/domResize.mjs'
 import domStable from '../js/domStable.mjs'
 import convertColor from '../js/convertColor.mjs'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -152,11 +154,11 @@ import convertColor from '../js/convertColor.mjs'
  * @vue-prop {Number} [drawerBarSize=2] 輸入分隔條尺寸數字，為分隔條寬度，單位為px，預設2
  * @vue-prop {String} [drawerBarBorderColor='transparent'] 輸入分隔條框線顏色字串，預設'transparent'
  * @vue-prop {Number} [drawerBarBorderSize=3] 輸入分隔條框線寬度數字，單位為px，預設3，通常配合barBorderColor='transparent'使可拖曳區加大又不遮蔽可視區
- * @vue-prop {Boolean} [autoSwitchToHide=false] 輸入是否自動切換至隱藏布林值，當抽屜顯示時且組件寬度過小時則隱藏，預設false
- * @vue-prop {Boolean} [autoSwitchToShow=false] 輸入是否自動切換至顯示布林值，當抽屜隱藏時且組件寬度過大時則顯示，預設false
- * @vue-prop {Boolean} [autoSwitchToFloat=false] 輸入是否自動切換至浮動布林值，當抽屜顯示時且組件寬度過小時則浮動，預設false
- * @vue-prop {Boolean} [autoSwitchToFix=false] 輸入是否自動切換至佔版布林值，當抽屜為浮動時且組件寬度過大時則佔版，為autoSwitchToFloat之回程故須搭配其使用，僅回復由autoSwitchToFloat造成之浮動而不覆寫呼叫端以afloat明確指定之浮動，與Float不同之處為不論抽屜顯示與否皆會判斷，切換時發出update:afloat為false故建議afloat使用.sync綁定，另此處之Fix代表佔版(非浮動)，與afloatByFix之fixed定位無關，預設false
- * @vue-prop {Number} [switchWidth=340] 輸入當自動切換顯示、隱藏、浮動、佔版時判斷組件寬度過小之門檻寬度數字，變窄至小於此值時隱藏或浮動，變寬至大於等於此值時顯示或佔版，當afloatByFix為true時比較的是視窗可視寬度，單位為px，預設340
+ * @vue-prop {Boolean} [autoSwitchToHide=false] 輸入是否自動切換至隱藏布林值，當抽屜顯示時，於初次量得有效寬度(組件可見且寬高皆大於0；afloatByFix為true時為視窗可視寬度，不論組件是否可見)即小於switchWidth、或變窄至小於switchWidth時隱藏，並發出input為false，由隱藏(例如display:none)恢復顯示者與前次可見時之寬度比較，每次開啟時不判定，故使用者其後於窄寬自行開啟者不再隱藏，直到再次變窄，預設false
+ * @vue-prop {Boolean} [autoSwitchToShow=false] 輸入是否自動切換至顯示布林值，當抽屜隱藏時，於初次量得有效寬度(組件可見且寬高皆大於0；afloatByFix為true時為視窗可視寬度，不論組件是否可見)即大於等於switchWidth、或變寬至大於等於switchWidth時顯示，並發出input為true，由隱藏(例如display:none)恢復顯示者與前次可見時之寬度比較，單獨使用時不分由誰關閉皆會顯示，與autoSwitchToHide同開時只恢復由autoSwitchToHide隱藏者，使用者或呼叫端關閉者(含掛載時value為false)維持關閉，預設false
+ * @vue-prop {Boolean} [autoSwitchToFloat=false] 輸入是否自動切換至浮動布林值，當抽屜顯示且為佔版時，於初次量得有效寬度(組件可見且寬高皆大於0；afloatByFix為true時為視窗可視寬度，不論組件是否可見)即小於switchWidth、或變窄至小於switchWidth、或每次開啟而寬度小於switchWidth時浮動，並發出update:afloat為true，由隱藏(例如display:none)恢復顯示者與前次可見時之寬度比較，與autoSwitchToHide同開而於同一次判定被隱藏者不浮動，待下次開啟時判定，每次開啟時亦判定，故窄寬下以afloat=false改回佔版者，關閉再開啟時會再改為浮動，要維持佔版者不開啟本選項，須搭配autoSwitchToFix才會於變寬後自動回復佔版，預設false
+ * @vue-prop {Boolean} [autoSwitchToFix=false] 輸入是否自動切換至佔版布林值，當抽屜為浮動時，於變寬至大於等於switchWidth、或每次開啟而寬度大於等於switchWidth時佔版，由隱藏(例如display:none)恢復顯示者與前次可見時之寬度比較，為autoSwitchToFloat之回程故須搭配其使用，僅回復由autoSwitchToFloat造成之浮動而不覆寫呼叫端以afloat明確指定之浮動，與Float不同之處為變寬時不論抽屜顯示與否皆會判斷，每次開啟時亦判定，切換時發出update:afloat為false故建議afloat使用.sync綁定，另此處之Fix代表佔版(非浮動)，與afloatByFix之fixed定位無關，預設false
+ * @vue-prop {Number} [switchWidth=340] 輸入當自動切換顯示、隱藏、浮動、佔版時判斷組件寬度過小之門檻寬度數字，小於此值為窄而隱藏或浮動，大於等於此值為寬而顯示或佔版，判定時點為初次量得有效寬度、變窄或變寬、每次開啟(各選項適用之時點見各選項)，由隱藏(例如display:none)恢復顯示者與前次可見時之寬度比較，執行中改變本值時不立即判定而於下一個判定時點採用新值，當afloatByFix為true時比較的是視窗可視寬度，非有效數字視同未給，數字字串轉為數字，單位為px，預設340
  */
 export default {
     directives: {
@@ -263,6 +265,9 @@ export default {
             drawerWidthTrans: 200,
             afloatTrans: false,
 
+            widthReady: false, //是否已量得過有效寬度(即已做過初次判定)
+            noTrans: false, //是否暫停過場, 供初次判定造成之版面改變立即到位
+
             drawerStable: true,
             drawerTransitionDone: false, //divDrawer自身transform過場是否已結束(transitionend或transitioncancel), 為落定state之主要訊號
             hdDrawerTransition: null, //divDrawer過場事件監聽之handler, 供移除
@@ -312,6 +317,9 @@ export default {
 
         //save
         vo.das = das
+
+        //初次判定, v-domresize之事件經setTimeout發出而晚於第一次繪製, 故於此先量一次使第一幀即為判定後之版面; 用$nextTick待父層之mounted完成; 量不到者(高為0或隱藏)由resizePanel於量得時判定
+        vo.$nextTick(vo.switchByWidth)
 
     },
     beforeDestroy: function() {
@@ -506,8 +514,29 @@ export default {
 
         useNoTransStyle: function() {
             let vo = this
-            //拖曳寬度bar時關閉寬度transition, 避免bar位置瞬間更新而抽屜邊緣慢動畫追趕造成的視覺錯位
-            return vo.dragging ? 'transition:none;' : ''
+            //拖曳寬度bar時關閉寬度transition, 避免bar位置瞬間更新而抽屜邊緣慢動畫追趕造成的視覺錯位; 初次判定造成之版面改變(noTrans)亦不過場
+            return vo.dragging || vo.noTrans ? 'transition:none;' : ''
+        },
+
+        useNoTransOverlayStyle: function() {
+            let vo = this
+            //初次判定時已開啟者半透明層立即到位; 開啟過場中(opening)者照常淡入
+            return vo.noTrans && vo.state !== 'opening' ? 'transition:none;' : ''
+        },
+
+        useNoTransDrawerStyle: function() {
+            let vo = this
+            //抽屜本體除拖曳寬度外, 與半透明層同: 初次判定時已開啟或收合者立即到位, 開啟過場中者照常滑入
+            return vo.dragging ? 'transition:none;' : vo.useNoTransOverlayStyle
+        },
+
+        useUnmeasuredStyle: function() {
+            let vo = this
+            //先以高0或隱藏掛載者, 第一次尺寸事件晚於其第一個可見幀, 初次判定前先不顯示, 避免閃過判定前之版面
+            //afloatByFix為true者於掛載時即依視窗寬判定, 且根元素高可為0(只作浮層)而永無尺寸事件, 故不得遮; 不用visibility:hidden, 否則呼叫端於mounted對內容聚焦會失敗
+            //三選項皆未開啟者不讀widthReady, 不因其改變而重繪
+            let b = vo.autoSwitchToHide === true || vo.autoSwitchToShow === true || vo.autoSwitchToFloat === true
+            return b && !vo.afloatByFix && !vo.widthReady ? 'opacity:0;' : ''
         },
 
     },
@@ -539,71 +568,223 @@ export default {
             // console.log('vo.panelWidth', vo.panelWidth)
             // console.log('vo.panelHeight', vo.panelHeight)
 
-            //wl
-            let wl = vo.switchWidth
-            // console.log('wl', wl)
-
-            //mw
-            let mw = get(msg, 'smode.width', '')
-
-            //autoSwitchToHide
-            if (vo.autoSwitchToHide) {
-                if (vo.valueTrans && mw === 'smaller' && vo.panelWidth < wl) { //已開啟抽屜且為變窄時才隱藏
-
-                    //toggleValue
-                    vo.toggleValue(false)
-
-                    //emit
-                    vo.$emit('input', false)
-
-                }
-            }
-
-            //autoSwitchToShow
-            if (vo.autoSwitchToShow) {
-                if (!vo.valueTrans && mw === 'larger' && vo.panelWidth >= wl) { //已隱藏抽屜且為變寬時才顯示
-
-                    //toggleValue
-                    vo.toggleValue(true)
-
-                    //emit
-                    vo.$emit('input', true)
-
-                }
-            }
-
-            //autoSwitchToFloat
-            if (vo.autoSwitchToFloat) {
-                if (vo.valueTrans && !vo.afloatTrans && mw === 'smaller' && vo.panelWidth < wl) { //已開啟抽屜且為佔版模式且為變窄時才浮動
-
-                    //save afloatTrans, 並標記此浮動為自動切換所造成, 供autoSwitchToFix回復
-                    vo.___afloatFromAuto___ = true
-                    vo.afloatTrans = true
-
-                    //emit
-                    vo.$emit('update:afloat', true)
-
-                }
-            }
-
-            //autoSwitchToFix
-            if (vo.autoSwitchToFix) {
-                //不檢核valueTrans, 因toggleValue不寫入valueTrans(唯一寫入處為changeValue), autoSwitchToShow於同輪發出input後valueTrans仍為舊值, 檢核會使抽屜自動顯示時無法同時恢復佔版
-                //僅回復由autoSwitchToFloat造成之浮動, 呼叫端以afloat明確指定之浮動不覆寫
-                if (vo.___afloatFromAuto___ === true && vo.afloatTrans && mw === 'larger' && vo.panelWidth >= wl) { //已為自動浮動且為變寬時才佔版
-
-                    //save afloatTrans
-                    vo.___afloatFromAuto___ = false
-                    vo.afloatTrans = false
-
-                    //emit
-                    vo.$emit('update:afloat', false)
-
-                }
-            }
+            //switchByWidth
+            vo.switchByWidth()
 
             //emit
             vo.$emit('resize', msg)
+
+        },
+
+        getWidthNow: function() {
+            // console.log('methods getWidthNow')
+
+            let vo = this
+
+            //目前寬度: 組件寬須組件可見(寬高皆大於0)才有效; afloatByFix為true時為視窗可視寬, 與組件是否可見無關; 無效時為null
+            if (!vo.afloatByFix && !(get(vo, '$el.offsetHeight', 0) > 0)) {
+                return null
+            }
+            let w = vo.getPanelEffWidth()
+            return w > 0 ? w : null
+        },
+
+        saveWidthPre: function(w) {
+            // console.log('methods saveWidthPre', w)
+
+            let vo = this
+
+            //___widthPre___, 前次寬度: 上一次有效之目前寬度與其量測對象, undefined為從未量得; 刻意不宣告於data使其為非響應式, 與___afloatFromAuto___同
+            vo.___widthPre___ = { w, byWindow: vo.afloatByFix === true }
+
+            //與最近一次尺寸事件所報者不同, 為事件待送期間寬度又變: 若於下一幀繪製前改回所報之寬度, 偵測器視為未變而不再發事件, 故須自行再量
+            if (w !== vo.panelWidth) {
+                vo.recheckWidth()
+            }
+
+        },
+
+        recheckWidth: function() {
+            // console.log('methods recheckWidth')
+
+            let vo = this
+
+            //___tagRecheckWidth___, 重複排定者只有最後一次有效(非響應式, 與___tagToggleNow___同)
+            let tag = genID()
+            vo.___tagRecheckWidth___ = tag
+
+            //下一幀繪製後(requestAnimationFrame之後之巨任務)再量, 此時偵測器已比較過該幀之寬度: 與前次寬度相同者停止, 不逐幀重複(量不到寬度、或該幀繪製後又改回者除外之情形見規則帳本之已知限制)
+            let raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (f) => setTimeout(f, 16)
+            raf(() => {
+                setTimeout(() => {
+                    if (vo._isDestroyed || vo.___tagRecheckWidth___ !== tag) {
+                        return
+                    }
+                    if (vo.getWidthNow() !== vo.___widthPre___.w) {
+                        vo.switchByWidth()
+                    }
+                }, 0)
+            })
+
+        },
+
+        switchByWidth: function() {
+            // console.log('methods switchByWidth')
+
+            let vo = this
+
+            //w
+            let w = vo.getWidthNow()
+            if (w === null) {
+                return
+            }
+
+            //pre, 變窄或變寬一律以前次寬度與目前寬度比較, 不取尺寸事件之smode: 由隱藏恢復顯示者其基準已歸0而恆為larger, afloatByFix而組件寬不變者恆為''
+            let pre = vo.___widthPre___
+            vo.saveWidthPre(w)
+            vo.widthReady = true
+
+            //check, 量測對象(組件或視窗)已改變者基準不同而不可相比, 只更新前次寬度
+            if (pre && pre.byWindow !== vo.___widthPre___.byWindow) {
+                return
+            }
+
+            //toNarrow, toWide, 初次量得者窄視同變窄, 寬視同變寬
+            let isNarrow = vo.isNarrow(w)
+            let toNarrow = isNarrow && (!pre || w < pre.w)
+            let toWide = !isNarrow && (!pre || w > pre.w)
+
+            //___hideFromAuto___, 記錄當前隱藏是否由autoSwitchToHide所造成(非響應式, 與___afloatFromAuto___同), 供兩者同開時autoSwitchToShow判斷可否恢復; 抽屜一經開啟即由toggleValue清除
+            let bHide = toNarrow && vo.autoSwitchToHide === true && vo.valueTrans
+            let bShow = toWide && vo.autoSwitchToShow === true && !vo.valueTrans && (vo.autoSwitchToHide !== true || vo.___hideFromAuto___ === true)
+            let bFloat = toNarrow && !bHide && vo.valueTrans && vo.canSwitchToFloat() //同一次判定已隱藏者不再浮動, 待下次開啟時判定
+
+            //初次判定造成之版面改變不過場
+            if (!pre && (bHide || bShow || bFloat)) {
+                vo.pauseTrans()
+            }
+
+            //autoSwitchToHide
+            if (bHide) {
+
+                //toggleValue
+                vo.toggleValue(false)
+                vo.___hideFromAuto___ = true
+
+                //emit
+                vo.$emit('input', false)
+
+            }
+
+            //autoSwitchToShow
+            if (bShow) {
+
+                //toggleValue
+                vo.toggleValue(true)
+
+                //emit
+                vo.$emit('input', true)
+
+            }
+
+            //autoSwitchToFloat
+            if (bFloat) {
+                vo.switchToFloat()
+            }
+
+            //autoSwitchToFix, 不檢核valueTrans, 因toggleValue不寫入valueTrans(唯一寫入處為changeValue), autoSwitchToShow於同輪發出input後valueTrans可能仍為舊值, 檢核會使抽屜自動顯示時無法同時恢復佔版
+            if (toWide && vo.canSwitchToFix()) {
+                vo.switchToFix()
+            }
+
+        },
+
+        switchByOpen: function() {
+            // console.log('methods switchByOpen')
+
+            let vo = this
+
+            //w, 開啟當下之目前寬度, 並記為前次寬度(寬度改變與開啟同時發生者, 其後才到之尺寸事件不再視為變窄而隱藏剛開啟之抽屜); 組件不可見者依前次寬度, 從未量得者留待初次判定
+            let w = vo.getWidthNow()
+            if (w !== null) {
+                vo.saveWidthPre(w)
+            }
+            else if (vo.___widthPre___) {
+                w = vo.___widthPre___.w
+            }
+            else {
+                return
+            }
+
+            //switch
+            if (vo.isNarrow(w)) {
+                if (vo.canSwitchToFloat()) {
+                    vo.switchToFloat()
+                }
+            }
+            else if (vo.canSwitchToFix()) {
+                vo.switchToFix()
+            }
+
+        },
+
+        isNarrow: function(w) {
+            // console.log('methods isNarrow', w)
+            return w < numOr(this.switchWidth, 340)
+        },
+
+        canSwitchToFloat: function() {
+            // console.log('methods canSwitchToFloat')
+            return this.autoSwitchToFloat === true && !this.afloatTrans
+        },
+
+        canSwitchToFix: function() {
+            // console.log('methods canSwitchToFix')
+            //僅回復由autoSwitchToFloat造成之浮動, 呼叫端以afloat明確指定之浮動不覆寫
+            return this.autoSwitchToFix === true && this.afloatTrans && this.___afloatFromAuto___ === true
+        },
+
+        switchToFloat: function() {
+            // console.log('methods switchToFloat')
+
+            let vo = this
+
+            //save afloatTrans, 並標記此浮動為自動切換所造成, 供autoSwitchToFix回復
+            vo.___afloatFromAuto___ = true
+            vo.afloatTrans = true
+
+            //emit
+            vo.$emit('update:afloat', true)
+
+        },
+
+        switchToFix: function() {
+            // console.log('methods switchToFix')
+
+            let vo = this
+
+            //save afloatTrans
+            vo.___afloatFromAuto___ = false
+            vo.afloatTrans = false
+
+            //emit
+            vo.$emit('update:afloat', false)
+
+        },
+
+        pauseTrans: function() {
+            // console.log('methods pauseTrans')
+
+            let vo = this
+
+            //noTrans, 待改動已套用並繪製後才解除: toggleValue於await之後才改狀態, 且呼叫端回寫value後才改撐開區寬, 皆於微任務內完成, 故第1次requestAnimationFrame時已套用, 第2次時已以不過場之樣式繪製過1幀
+            vo.noTrans = true
+            let raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (f) => setTimeout(f, 16)
+            raf(() => {
+                raf(() => {
+                    vo.noTrans = false
+                })
+            })
 
         },
 
@@ -699,6 +880,14 @@ export default {
             //此次要求之開關值, 同樣於await之前記下(非響應式), 供ckToggle判定是否已在關閉中
             vo.___valueToggleNow___ = value
 
+            //抽屜一經開啟(不論由誰), 由autoSwitchToHide隱藏之記錄即清除, 其後由使用者關閉者視為使用者關閉
+            if (value) {
+                vo.___hideFromAuto___ = false
+            }
+
+            //isMounting, 掛載時即開啟者須等待$el
+            let isMounting = vo.$el === undefined
+
             //wait $el
             await waitFun(() => {
                 return vo.$el !== undefined
@@ -707,6 +896,22 @@ export default {
             //check, 已被較晚之切換取代則放棄(以最後一次為準), 不設任何旗標、不清計時器、不改state
             if (vo.___tagToggleNow___ !== tagToggle) {
                 return
+            }
+
+            //開啟時依目前寬度判定浮動或佔版
+            if (value) {
+
+                //從未量得者, 與掛載時即開啟而於等待$el期間寬度已改變者(其尺寸事件尚未到), 先依寬度判定; 因此隱藏者已另行切換, 本次放棄
+                if (isMounting || !vo.___widthPre___) {
+                    vo.switchByWidth()
+                    if (vo.___tagToggleNow___ !== tagToggle) {
+                        return
+                    }
+                }
+
+                //switchByOpen
+                vo.switchByOpen()
+
             }
 
             //clearTimeout
@@ -722,6 +927,12 @@ export default {
 
             //監聽divDrawer自身transform過場之結束, 作為落定state之主要訊號; directive為邊緣觸發, 高負載下可能整段位移皆未取樣到而不再回呼, 若只依賴它會卡在opening/hiding, 詳settleState
             vo.watchDrawerTransition()
+
+            //暫停過場期間之隱藏為立即到位, 不會有過場事件, 視為過場已結束, 否則落定state須等至逾時
+            let isNoTrans = vo.noTrans
+            if (isNoTrans && !value) {
+                vo.drawerTransitionDone = true
+            }
 
             //此次切換的tag(genID唯一值), 供下方延遲落定的waitFun回呼比對, 避免快速切換時舊的waitFun誤落定
             let tagStateNew = genID()
@@ -762,6 +973,10 @@ export default {
                 // effAni4Translate: false,
                 // vo.showAni4Translate = true
                 vo.timerAni4Translate = setTimeout(() => {
+                    if (isNoTrans) {
+                        //初次判定即開啟者為掛載當下, 第一幀可能晚於此時(高負載), 先使滑入前之位置生效, 否則無起點而不滑入
+                        get(vo, '$refs.divDrawer.offsetWidth')
+                    }
                     vo.effAni4Translate = true
                 }, sec)
 

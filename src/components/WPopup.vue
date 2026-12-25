@@ -59,6 +59,7 @@ import createPopupKeyboardFocus from '../js/popupKeyboardFocus.mjs'
  * @vue-prop {String} [labelContent=null] 輸入針對teleport至body內之內容div所給予之wtlp屬性值字串，供查找使用，預設null
  * @vue-prop {Boolean} [editable=true] 輸入是否為編輯模式布林值，預設true。為false時不開啟彈窗，觸發層亦不帶tabindex(不佔Tab停駐點，同原生disabled之控制項；不論triggerTabindex為何)，由true轉false時已開啟之彈窗隨即收回(發出input(false)與hide事件)，由false轉true時恢復tabindex、不自動開啟
  * @vue-prop {Number} [triggerTabindex=0] 輸入觸發層(包住trigger插槽之div)之tabindex整數，預設0(可用Tab鍵聚焦，聚焦時按Enter或空白鍵開啟彈窗；按Esc關閉最上層彈窗，焦點在彈窗內時交回觸發層)。給null則觸發層不帶tabindex，用於trigger插槽內已有可聚焦元素(如按鈕、輸入框)時避免同一控制項出現兩個Tab停駐點。非整數時視同0。editable為false時一律不帶tabindex
+ * @vue-prop {String} [outlineColorFocus='#1e88e5'] 輸入觸發層以鍵盤取得焦點時之輪廓顏色字串，鍵盤開啟而內容無可聚焦元素時之內容容器輪廓亦同色，未給或給空字串時為預設，預設'#1e88e5'
  */
 export default {
     components: {
@@ -162,6 +163,10 @@ export default {
             type: Number,
             default: 0, //給null則觸發層不帶tabindex, 由WTooltip處理
         },
+        outlineColorFocus: {
+            type: String,
+            default: '#1e88e5', //由WTooltip處理
+        },
     },
     data: function() {
         return {
@@ -218,9 +223,10 @@ export default {
 </script>
 
 <style>
-/* 彈窗內容容器: 鍵盤開啟而內容無可聚焦元素時由容器承接焦點, 以套件焦點色顯示輪廓(僅鍵盤焦點) */
+/* 彈窗內容容器: 鍵盤開啟而內容無可聚焦元素時由容器承接焦點, 以套件焦點色顯示輪廓(僅鍵盤焦點); 給outlineColorFocus時由WTooltip於彈窗本體(.WPopperFix)設變數 */
 .WPopupContentFocus:focus-visible {
     outline: 2px solid #1e88e5;
+    outline-color: var(--w-outline-color-focus, #1e88e5);
     outline-offset: 1px;
 }
 </style>

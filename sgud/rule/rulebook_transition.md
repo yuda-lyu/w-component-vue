@@ -41,7 +41,7 @@
 |---|---|---|
 | R-S3(追蹤器) | `test/unit-createTransitionState.test.mjs`(真瀏覽器頁內合成元素) | 事件為主且先過渡態後終態、事件被攔時逾時後備、無過場時逾時、後備時仍有過場則等其結束、子孫過場不計、`display:none` 取消亦落定、`stop`/重複 `begin` 作廢、`hold`/`release`、已離開 DOM 之占位視為釋放、`destroy` 後不寫入、設定檢查 |
 | R-S6(buildPopper 契約) | `test/unit-buildPopper.test.mjs`(真瀏覽器頁內以普通物件模擬 `vo`、真 DOM 與真 popper.js;入口 `test/tools/e2e-entry-buildPopper.mjs`) | 未宣告 `state` 不拋錯且不新增該鍵、宣告為 `undefined`/非語彙值/`hidden` 時建構後為 `hidden`、回傳物件原有函數鍵不減並新增 `getState`、建構時不發訊號、開啟與關閉依序 `opening`/`opened`/`hidden`(`ev.on` 與 `vo.$emit` 各一次,訊號當下 `getState()` 已為新值,宣告與否皆然)、`opening` 時內層內容尚在過場而 `opened` 時已到終值、開→關→再開各發一次、已宣告時 `vo.state` 寫入序列、外部改寫 `vo.state` 不影響 `getState`、開啟中即關閉為 `opening`/`hidden` 且其後不出現 `opened`、監聽器拋錯不中斷追蹤且錯誤以 `console.error` 呈現、其餘 11 個必填鍵缺少時仍拋 `invalid vo.<key>` |
-| R-S1、R-S2、R-S3(組件) | `test/e2e-transitionState.test.mjs` | WDialog 開啟/最大化/還原/關閉(不經 hiding)/初始即顯示/事件被攔/CPU 降速 20 倍;浮層(WTextSelect、WPopup、WTooltip〔`transitionTime=800`〕)開啟與關閉、事件被攔、開啟中即關閉;WListExpandItem 展開收合、初始 `active`、事件被攔;WGroupTags、WGroupDragdrop 初始 `idle`、末端新增、刪除中間、換序、假時鐘下進場計時器結束即落定(證 `hold` 接線)、事件被攔 |
+| R-S1、R-S2、R-S3(組件) | `test/e2e-transitionState.test.mjs` | WDialog 開啟/最大化/還原/關閉(不經 hiding)/初始即顯示/事件被攔/CPU 降速 20 倍;浮層(WTextSelect、WPopup、WTooltip〔`transitionTime=800`〕)開啟與關閉、事件被攔、開啟中即關閉(WPopup〔`transitionTime=5000`〕);WListExpandItem 展開收合、初始 `active`、事件被攔;WGroupTags、WGroupDragdrop 初始 `idle`、末端新增、刪除中間、換序、假時鐘下進場計時器結束即落定(證 `hold` 接線)、事件被攔 |
 
 - 斷言口徑(皆為建議書〈驗證建議〉之翻譯):①state 序列(過渡態出現、順序正確、關閉無 hiding);②過渡態期間箱體仍在變動(確有過場可等,避免空過);③終態**出現當下**之箱體即為終值,且其後每一幀箱體不變(終態後以 700ms 觀察窗,屬否定斷言);④事件未觸發(以 window 捕獲階段攔下 `transitionend`/`transitioncancel`)時仍落定。
 - 分辨力驗證用之來源切換:`W_SRC_DIR`(unit-createTransitionState、unit-buildPopper、e2e-transitionState 改由該資料夾之 src 打包,預設工作區 `src`;測試入口以 `@src/` 引用,別名由 `test/tools/e2e-setup.mjs` 之 `bundleEntry(name, entry, { srcDir })` 提供)。
@@ -53,17 +53,17 @@
 | 改動範圍 | 須跑之測試檔 |
 |---|---|
 | `src/js/createTransitionState.mjs` | `unit-createTransitionState`、`e2e-transitionState` |
-| `src/js/buildPopper.mjs`、`WTooltip.vue`、`WPopup.vue` | `unit-buildPopper`、`unit-buildPopperTrigger`、`e2e-transitionState`、`e2e-hover`(WButtonCircle 提示框)、`e2e-tooltipTouch`、`e2e-tooltipKeyboard`(第十一節;觸發層之 `triggerTabindex`、事件綁定、Esc、觸控、外框)、`e2e-dialogKeyboard`(`Esc` 註冊表與 WDialog 共用) |
+| `src/js/buildPopper.mjs`、`WTooltip.vue`、`WPopup.vue` | `unit-buildPopper`、`unit-buildPopperTrigger`、`e2e-transitionState`、`e2e-hover`(WButtonCircle 提示框)、`e2e-tooltipTouch`、`e2e-tooltipKeyboard`(第十一節;觸發層之 `triggerTabindex`、事件綁定、Esc、觸控、外框)、`e2e-dialogKeyboard`(`Esc` 註冊表與 WDialog 共用)、`unit-propsDeclaration`(屬性宣告) |
 | `src/js/popupKeyboardFocus.mjs`、`WPopup.vue`(鍵盤開啟之焦點) | `unit-popupKeyboardFocus`、`e2e-popupKeyboardFocus`、`e2e-dialogKeyboard`(對話框焦點處理同檔)、`e2e-tooltipKeyboard`(第十二節) |
 | `src/js/evKeydownActivate.mjs`、`WCheckbox.vue`、`WImageCascading.vue`、`WImageViewer.vue`、`WButtonCircle.vue`、`WShellEllipse.vue`、`WTreeIconCheckbox.vue`、`WTreeIconToggle.vue`、`WTextSuggestCore.vue`(啟動鍵與焦點輪廓) | `unit-evKeydownActivate`、`e2e-keyboardActivation`、`e2e-buttonChipKeyboard`(共用啟動鍵模組;第十二節) |
 | `WButtonChip.vue`(停駐點、啟動鍵、焦點輪廓、拖曳) | `e2e-buttonChipKeyboard`、`e2e-tooltipKeyboard`、`e2e-transitionState`(WGroupTags 以 WButtonChip 組成;第十二節) |
 | `WGroupChipCheck.vue`、`WGroupChipRadio.vue`、`WGroupIconCheck.vue`、`WGroupIconRadio.vue`(相接排列之版面;焦點輪廓疊序 R-KB-STACK) | `e2e-buttonChipKeyboard` |
 | 以 WTooltip、WPopup 為底之元件的 `triggerTabindex` 傳入(`WButtonCircle.vue`、`WButtonChip.vue`、`WTextSuggestCore.vue`)與 `WShellEllipse.vue` 之停駐點 | `e2e-tooltipKeyboard`(各組件 Tab 停駐點表與真 Tab 序)、`e2e-hover`、`e2e-tooltipTouch`(WButtonCircle 觸控) |
 | `WDialog.vue` | `e2e-transitionState`、`e2e-hover`(WDialog 標題列儲存鈕)、`e2e-dialogKeyboard`(第十二節)、`e2e-dialogPressInside`(第十三節,點外側判定) |
-| `WDrawer.vue` | `e2e-drawerOverlap`(第九節)、`e2e-drawerPressInside`(第十三節,點外側判定)、`e2e-drawerFadePassThrough`(第十四節) |
+| `WDrawer.vue` | `e2e-drawerOverlap`(第九節)、`e2e-drawerPressInside`(第十三節,點外側判定)、`e2e-drawerFadePassThrough`(第十四節)、`e2e-drawerAutoSwitch`(第二十一節,依寬度自動切換) |
 | `WListExpandItem.vue`、`WGroupTags.vue`、`WGroupDragdrop.vue` | `e2e-transitionState` |
 | 偵測類指令(`domResize`、`domMutation`、`domStable`、`domVisible`、`createDetectDirective`) | `e2e-domDirectives`、`e2e-hiddenMeasure`、相關 `unit-*` |
-| `test/tools/e2e-setup.mjs`(共用層) | 所有 `e2e-*` 與 `unit-createTransitionState`、`unit-buildPopper`、`unit-buildPopperTrigger`、`unit-popupKeyboardFocus`、`unit-workerFuncs`、`unit-timedayWeekday`、`unit-launchWiring`(啟動點改動時) |
+| `test/tools/e2e-setup.mjs`(共用層;`openPage` 攔下非本機之 http(s) 請求並記入 `logs.external`) | `unit-openPage`、所有 `e2e-*` 與 `unit-createTransitionState`、`unit-buildPopper`、`unit-buildPopperTrigger`、`unit-popupKeyboardFocus`、`unit-workerFuncs`、`unit-timedayWeekday`、`unit-launchWiring`(啟動點改動時) |
 | `WButtonCircle.vue`、`WTreeIconToggle.vue` | `e2e-hover` |
 | `WExplorer.vue`(`convertItems` 之錯誤處理) | `e2e-explorerError` |
 | `WTimedayCore.vue`(日曆核心;`WTimeday`、`WTimedayRange(Core)`、`WTimeminute(Core)`、`WTimeminuteRange(Core)` 共用)、`WTimeday.vue` | `e2e-timeday`、`unit-timedayWeekday`、`e2e-timeRange` |
@@ -71,14 +71,26 @@
 | `WAlert.mjs` | `e2e-alert` |
 | `WBadge.vue` | `e2e-badge` |
 | `WPanelScale.vue` | `e2e-panelScale` |
-| `src/js/verifyInputValue.mjs`、`WTextCore.vue`、`WTextIntCore.vue`、`WText.vue`、`WTextInt.vue` | `unit-verifyInputValue`、`e2e-textVerify` |
-| `WPanelScrolly.vue`、`WPanelScrollyCore.vue` | `unit-panelScrollyDirection`、`e2e-panelScrolly`、`e2e-scrollyCoreOverlap`、`e2e-listVerticalOverlap`、`e2e-expandItemOverlap`、`e2e-hiddenMeasure`、`e2e-transitionState`(後四者為使用 `WPanelScrolly` 之元件回歸;第十五節) |
+| `src/js/verifyInputValue.mjs`、`WTextCore.vue`、`WTextIntCore.vue`、`WText.vue`、`WTextInt.vue` | `unit-verifyInputValue`、`e2e-textVerify`、`unit-propsDeclaration`(`WText`、`WTextCore`)、`unit-colorSelect`、`e2e-colorSelectFlat`(選色器之數值框與色碼框) |
+| `WPanelScrolly.vue`、`WPanelScrollyCore.vue` | `unit-panelScrollyDirection`、`e2e-panelScrolly`、`e2e-scrollyCoreOverlap`、`e2e-listVerticalOverlap`、`e2e-expandItemOverlap`、`e2e-hiddenMeasure`、`e2e-transitionState`(前列 `e2e-listVerticalOverlap` 起四者為使用 `WPanelScrolly` 之元件回歸;第十五節)、`unit-propsDeclaration`(屬性宣告) |
 | `src/AppZoneWPanelScrolly.vue` | `e2e-panelScrolly`、`unit-exampleNames` |
 | `WPanelDivideMulti.vue`、`src/js/panelDivideLayout.mjs`(及其工具列所用之 `WTextSelect.vue`、`WTextSuggestCore.vue`) | `unit-panelDivideLayout`、`e2e-panelDivideMulti`、`e2e-panelDivideMultiUi`、`e2e-panelDivideMultiState`、`e2e-panelDivideMultiOverlay`(第十八節) |
 | `src/js/supportsOverflowClip.mjs` | `unit-panelScrollyDirection`、`e2e-panelDivideMultiOverlay` |
 | `WDialog.vue`、`WConfirm.vue`、`WDrawer.vue`(`afloatByFix`)置於 `WPanelDivideMulti` 格內 | `e2e-panelDivideMultiOverlay` |
 | `WLevelGrade.vue` | `e2e-levelGrade`(第十九節) |
+| `WColorSelect.vue`、`src/js/colorSelectColors.mjs` | `unit-colorSelect`(含改前版 DOM 夾具)、`unit-colorSelectFlat`、`unit-colorSelectColors`、`e2e-colorSelect`、`e2e-colorSelectFlat`(標準圖 `test/pics/color-select/`)、`e2e-colorExamples`、`unit-propsDeclaration`、`e2e-tooltipKeyboard`(停點)(第二十節) |
+| `WColorSelectFlatCore.vue`、`src/js/colorSelectLayout.mjs` | `unit-colorSelectLayout`、`unit-colorSelectFlat`、`e2e-colorSelectFlat`、`e2e-colorExamples`、`unit-componentRegistry`(第二十節) |
+| `src/js/colorSelectValue.mjs` | `unit-colorSelectValue`、`unit-colorSelect`(數值之換算)、`unit-colorSelectInput`、`unit-colorSelectFlat`、`e2e-colorSelect`、`e2e-colorSelectFlat` |
+| `src/js/trackPress.mjs`(按住期間之追蹤;`WColorSelect`、`WColorSelectFlatCore` 取用) | `unit-trackPress`、`unit-colorSelect`(確認鈕之兩版面各案、選擇區之多指操作)、`e2e-colorSelect`(拖曳途中另有手指觸碰) |
+| `src/js/touchDeep.mjs`(`WListHorizontal` 監看項目內容) | `unit-touchDeep`、`unit-listHorizontal` |
+| `src/js/getColorVar.mjs`(`WTooltip`、`WPanelScrollyCore` 取用) | `unit-getColorVar`、`e2e-tooltipKeyboard`、`unit-panelScrollyDirection`、`unit-groupChipScroll` |
+| `src/js/numOr.mjs` | `unit-numOr`、`unit-invalidNumber`、`unit-colorSelect` |
+| `WProgressBar.vue`、`WProgressCircle.vue`、`WSlider.vue`、`WColorPickAlpha.vue`、`WPickSurface.vue`、`WPanelDivideHorizontal.vue`、`WPanelDivideVertical.vue`、兩個 `Triple`、`WSegmentsVertical.vue` | `unit-invalidNumber`(含改前版有效值夾具;分割面板四檔與 `WSegmentsVertical` 無其他測試)(第二十節) |
+| `WListHorizontal.vue` | `unit-listHorizontal`(第二十節) |
+| `WColorSelectPanel.vue`、`WColorSelectPanelHsva.vue`、`WColorSelectPanelBlock.vue`、`WColorSelectInput.vue`、`WColorPick*.vue`(選色器內部元件;`WColorPickAlpha.vue` 之無效值另列上一列) | `unit-colorSelect`、`unit-colorSelectInput`(`WColorSelectInput` 單獨使用)、`e2e-colorSelect` |
+| `src/AppZoneWColorSelect.vue`、`src/AppZoneWTooltip.vue`、`src/AppZoneWPopup.vue` | `e2e-colorExamples`、`unit-exampleNames` |
 | `src/AppZoneWPanelDivideMulti.vue` | `unit-exampleNames` |
+| `src/AppZoneWDrawer.vue` | `unit-exampleNames` |
 | `src/js/isPropUnchanged.mjs`(尚無元件呼叫,無須跑 e2e) | `unit-isPropUnchanged` |
 | `src/js/cvCellText.mjs`、`pickRowsByKeys.mjs`、`autoComparator.mjs`、`filterRowsByAll.mjs`(尚無元件呼叫,無須跑 e2e) | 各自同名之 `unit-cvCellText`、`unit-pickRowsByKeys`、`unit-autoComparator`、`unit-filterRowsByAll` |
 

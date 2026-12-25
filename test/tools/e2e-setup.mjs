@@ -111,16 +111,21 @@ async function launchBrowser(opt = {}) {
 
 
 //openPage, 開新頁面並載入bundle; 收集console.warn、console.error、pageerror供斷言
+//  外部請求: 整個context(含由頁面另開之分頁)之http(s)請求, 主機不是localhost、127.0.0.1者一律中止而不送出, 網址依序記入logs.external; 不提供放行選項
 //  opt.timezoneId: 瀏覽器時區(IANA名稱), 未給時沿用主機時區; 日期語意與時區有關之測試須指定
 //  opt.hasTouch: true時啟用觸控(觸控事件與指標事件之pointerType為touch, 並補發滑鼠相容事件), 未給時同修前為false; 觸控測試用
 async function openPage(browser, bundle, opt = {}) {
     let ctx = await browser.newContext({ viewport: opt.viewport || { width: 800, height: 600 }, timezoneId: opt.timezoneId, hasTouch: opt.hasTouch === true })
+    let logs = { warn: [], error: [], pageerror: [], external: [] }
+    await ctx.route((url) => /^https?:$/.test(url.protocol) && !['localhost', '127.0.0.1'].includes(url.hostname), (route) => {
+        logs.external.push(route.request().url())
+        return route.abort('blockedbyclient')
+    })
     let page = await ctx.newPage()
     if (opt.clock) {
         //假時鐘(opt.clock為true): 安裝後由測試以page.clock.pauseAt、runFor推進, 供以虛擬時刻斷言計時器之先後
         await page.clock.install()
     }
-    let logs = { warn: [], error: [], pageerror: [] }
     page.on('console', (m) => {
         if (m.type() === 'warning') {
             logs.warn.push(m.text())

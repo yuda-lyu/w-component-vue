@@ -40,11 +40,12 @@
 <script>
 import getImgAlpha from '../js/getImgAlpha.mjs'
 import convertColor from '../js/convertColor.mjs'
+import numOr from '../js/numOr.mjs'
 import WPickSurface from './WPickSurface.vue'
 
 
 /**
- * @vue-prop {Number} [value=1] 輸入透明度數字，介於0至1，預設1
+ * @vue-prop {Number} [value=1] 輸入透明度數字，介於0至1，非有效數字時視同未給，預設1
  * @vue-prop {String} [color='#000000'] 輸入右側原始顏色字串，預設'#000000'
  * @vue-prop {Number} [width=200] 輸入寬度數字，單位px，預設200
  * @vue-prop {Number} [height=20] 輸入高度數字，單位px，預設20
@@ -92,7 +93,7 @@ export default {
 
         changeValue: function() {
             let vo = this
-            vo.valueTrans = vo.value
+            vo.valueTrans = numOr(vo.value, 1)
             vo.updateCurLocByValue()
             return ''
         },
