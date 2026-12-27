@@ -47,7 +47,7 @@ import max from 'lodash-es/max.js'
 import join from 'lodash-es/join.js'
 import isestr from 'wsemi/src/isestr.mjs'
 import oc from 'wsemi/src/color.mjs'
-import convertColor from '../js/convertColor.mjs'
+import { colorOr } from '../js/colorSelectValue.mjs'
 import numOr from '../js/numOr.mjs'
 
 
@@ -226,7 +226,7 @@ export default {
 
         changeValue: function() {
             let vo = this
-            vo.valueTrans = convertColor(vo.value)
+            vo.valueTrans = colorOr(vo.value, '#FFFFFF')
             return ''
         },
 

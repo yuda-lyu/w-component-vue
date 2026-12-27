@@ -925,14 +925,30 @@ describe(NAME, function() {
 
         })
 
-        //解析較寬鬆者: 非合法CSS而仍可解析
-        for (let [value, rgba] of [['#12', ['18', '18', '18', '1']], ['rgb(1,2)', ['1', '2', '0', '1']], ['rgb', ['0', '0', '0', '1']]]) {
-            it(`value為${value}: 可解析而視為有效, 數值區為其解析結果; 觸發區色塊無色`, async function() {
+        //解析較寬鬆者: 非合法CSS而仍可解析, 各色塊顯示其解析結果, 文字與送出者仍為原字串
+        for (let [value, rgba] of [
+            ['#12', ['18', '18', '18', '1']],
+            ['rgb(1,2)', ['1', '2', '0', '1']],
+            ['rgb', ['0', '0', '0', '1']],
+            ['hsv(210, 50%, 60%)', ['77', '115', '153', '1']],
+            ['hsva(210, 50%, 60%, 0.5)', ['77', '115', '153', '0.5']],
+        ]) {
+            let color = rgba[3] === '1' ? `rgb(${rgba.slice(0, 3).join(', ')})` : `rgba(${rgba.join(', ')})` //瀏覽器之計算後寫法
+            it(`value為${value}: 可解析而視為有效, 數值區為其解析結果; 觸發區與彈窗之色塊顯示該色, 未改即確認送出原字串`, async function() {
                 await mount(page, { list: [{ value }] })
-                assert.equal(await page.evaluate(() => window.colorsOf(0).block), NONE)
+                assert.equal(await page.evaluate(() => window.colorsOf(0).block), color)
+                assert.equal((await page.evaluate(() => document.querySelector('#cs0 .WTooltipTrigger').textContent)).trim(), value)
                 await openPanel(page)
+                assert.deepEqual(await page.evaluate(() => window.colorsOf(0).panelBlocks), [color, color])
                 let texts = await page.evaluate(() => Array.from(window.panelOf(0).querySelectorAll('input')).slice(0, 4).map((e) => e.value))
                 assert.deepEqual(texts, rgba)
+                await dragField(page, 0.2, 0.3, 0.75, 0.5)
+                let now = await page.evaluate(() => window.colorsOf(0).panelBlocks)
+                assert.deepEqual([now[0], now[1] !== color], [color, true], '改色後原色塊不變, 待選色塊為新色')
+                await closePanel(page)
+                await openPanel(page)
+                await clickConfirm(page)
+                assert.deepEqual(await page.evaluate(() => window.log), [{ k: 0, name: 'input', v: value }])
                 noError()
             })
         }

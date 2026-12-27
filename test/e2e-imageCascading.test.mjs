@@ -173,12 +173,14 @@ describe(NAME, function() {
             await noErrors()
         })
 
-        it('連續更換: 以最後一次為準, 先前者較晚下載完成亦不採用', async function() {
+        it('連續更換: 以最後一次為準, 先前者之隱藏容器於更換時即移除, 較晚下載完成亦不採用', async function() {
             hold(A)
             await mount({ images: [A, B] })
-            await waitReqs(2)
+            await waitNames([B])
+            assert.equal(await page.evaluate(() => window.hiddens()), 1, '前提: A仍在下載')
             await set({ images: [C, D] })
             await waitNames([C, D])
+            assert.equal(await page.evaluate(() => window.hiddens()), 0, 'A尚未回應時')
             release(A)
             await page.waitForTimeout(300) //否定斷言之觀察窗: A之回應於放行後數毫秒內即到
             assert.deepEqual((await cards()).flat().sort(), [C, D].map(nameOf))

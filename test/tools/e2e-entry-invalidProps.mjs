@@ -307,7 +307,7 @@ window.mountCase = (list) => {
 }
 
 
-//setProps, 由原陣列取用而不經window.vm.list: 事件可能於子元件渲染期間發出(如WColorPickHsv之input), 此時讀取父層之響應式屬性會使子元件之計算屬性依賴父層清單, 回寫後即反覆重算
+//setProps, 由原陣列取用而不經window.vm.list: 對拍用之改前副本中, WColorPickHsv於渲染期間送出input, 此時讀取父層之響應式屬性會使子元件之計算屬性依賴父層清單, 回寫後即反覆重算(現行版不於渲染期間送出, 見規則帳本R-CS-HSVEMIT)
 window.setProps = (k, o) => {
     let c = window.listRaw[k]
     window.listRaw.splice(k, 1, { ...c, props: { ...c.props, ...o } })

@@ -384,6 +384,9 @@ describe(NAME, function() {
                 await openFlat(page, { value })
                 let r = await look(page)
                 assert.deepEqual([r.inputs.HEX, r.blocks[0]], [hex, r.blocks[1]])
+                if (['#12', 'rgb(1,2)', 'rgb'].includes(value)) {
+                    assert.equal(await page.evaluate(() => window.colorsOf(0).block), r.blocks[0]) //可辨識而非CSS顏色者, 觸發區色塊與彈窗之原色塊同色
+                }
                 assert.equal(/NaN|undefined|null/.test(await page.evaluate(() => window.htmlPanel(0))), false)
                 assert.deepEqual(await logOf(page), [])
                 await clickConfirm(page)

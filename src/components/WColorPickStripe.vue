@@ -63,7 +63,7 @@
 import each from 'lodash-es/each.js'
 import oc from 'wsemi/src/color.mjs'
 import getImgAlpha from '../js/getImgAlpha.mjs'
-import convertColor from '../js/convertColor.mjs'
+import { colorOr } from '../js/colorSelectValue.mjs'
 import numOr from '../js/numOr.mjs'
 
 
@@ -126,9 +126,9 @@ export default {
 
         changeValue: function() {
             let vo = this
-            vo.valueTrans = convertColor(vo.value)
-            vo.colorLeftTrans = convertColor(vo.colorLeft)
-            vo.colorRightTrans = convertColor(vo.colorRight)
+            vo.valueTrans = colorOr(vo.value, '#FFFFFF')
+            vo.colorLeftTrans = colorOr(vo.colorLeft, '#FFFFFF')
+            vo.colorRightTrans = colorOr(vo.colorRight, '#000000')
             return ''
         },
 

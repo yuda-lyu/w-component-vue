@@ -1,12 +1,9 @@
 <template>
-    <!-- 屬性順序為正確性條件, 不可重排:
-         一、:changeParams 必須在 :changeColor 之前, 前者寫座標、後者讀座標
-         二、兩個側效computed必須在資料prop之前, 否則 :locLeft 會取到上一輪之座標, 並使單擊之input由2次變3次
-         Vue2於父層render期間以同一個物件字面值依原始碼順序取值 -->
+    <!-- changeParams與changeColor為原計算屬性所留之空屬性, 已無作用, 保留使輸出之DOM不變 -->
     <!-- 本元件之根節點必須直接是WPickSurface, 不得再包div, 否則版面高度會多出inline-block之descender -->
     <WPickSurface
-        :changeParams="changeParams"
-        :changeColor="changeColor"
+        changeParams=""
+        changeColor=""
         :width="useWidth"
         :height="useHeight"
         :cursorSize="useCursorSize"
@@ -32,8 +29,9 @@
 </template>
 
 <script>
+import every from 'lodash-es/every.js'
 import oc from 'wsemi/src/color.mjs'
-import convertColor from '../js/convertColor.mjs'
+import { colorOr } from '../js/colorSelectValue.mjs'
 import WPickSurface from './WPickSurface.vue'
 import numOr from '../js/numOr.mjs'
 
@@ -93,7 +91,23 @@ export default {
             curRatioLeft: 0, //游標位置, 以寬高之比例保存, 使改變寬高時所指之顏色不變
             curRatioTop: 0,
 
+            resendKey: 0, //見resend
+
         }
+    },
+    created: function() {
+        let vo = this
+
+        //以監看而非計算屬性送出input: 於計算屬性(繪製中)送出時, 父層處理函數所讀之響應式資料會成為該計算屬性之相依, 父層寫回即又送出,
+        //  同頁多個實例之處理函數讀寫同一清單者, 會互相觸發而不止
+        //兩監看之先後為正確性條件, 不可對調: 同一次更新中先建立者先執行, 前者由值寫座標, 後者讀座標; 對調時單擊之input由2次變3次
+        vo.$watch(() => [vo.value, vo.color, vo.colorLeftTop, vo.colorBottom], vo.updateParams, { immediate: true })
+        vo.$watch(() => [vo.color, vo.colorTrans, vo.colorLeftTopTrans, vo.colorBottomTrans, vo.curRatioLeft, vo.curRatioTop, vo.resendKey], () => {
+            if (vo.isReady) {
+                vo.updateColor()
+            }
+        }, { immediate: true })
+
     },
     computed: {
 
@@ -119,13 +133,19 @@ export default {
             return vo.curRatioTop * (vo.useHeight - 1)
         },
 
-        changeParams: function() {
+    },
+    methods: {
+
+        updateParams: function() {
             let vo = this
 
-            //valueTrans
-            vo.valueTrans = convertColor(vo.value)
+            //isReady(非響應式), 各顏色是否皆可辨識: 有不可辨識者(如資料未到時之空字串)以其預設代替而顯示, 但不自行送出, 否則會以預設之色蓋掉父層之值; 使用者操作時照常送出
+            vo.isReady = every([vo.value, vo.color, vo.colorLeftTop, vo.colorBottom], (v) => colorOr(v, null) !== null)
 
-            let c = convertColor(vo.color)
+            //valueTrans
+            vo.valueTrans = colorOr(vo.value, '#FFFFFF')
+
+            let c = colorOr(vo.color, '#FFFFFF')
 
             //colorTrans
             let t = oc.toHsv(c)
@@ -141,37 +161,30 @@ export default {
             vo.colorTrans = c
 
             //colorLeftTopTrans, colorBottomTrans
-            vo.colorLeftTopTrans = convertColor(vo.colorLeftTop)
-            vo.colorBottomTrans = convertColor(vo.colorBottom)
+            vo.colorLeftTopTrans = colorOr(vo.colorLeftTop, '#FFFFFF')
+            vo.colorBottomTrans = colorOr(vo.colorBottom, '#000000')
 
             //updateCurLocByValue
             vo.updateCurLocByValue()
 
-            return ''
         },
-
-        changeColor: function() {
-            let vo = this
-
-            //updateColor
-            vo.updateColor(vo.color)
-
-            return ''
-        },
-
-    },
-    methods: {
 
         //pickCur, 承接WPickSurface之pick事件, 等同原updateCurLocByEvent之後半段
-        //  座標之真值必須留在本元件: 其一同時被本路徑與updateCurLocByValue(值反算, 帶色相守門)兩個寫入者更新;
-        //  其二changeColor這個會emit的computed對座標有隱式依賴, 座標若移出, 該依賴被切斷,
-        //  WColorSelectPanelHsva之lock將失去唯一解鎖來源而永久卡死
+        //  座標之真值必須留在本元件: 其同時被本路徑與updateCurLocByValue(值反算, 帶色相守門)兩個寫入者更新, 且座標改變即須再送出(見created)
+        //  isPicking(非響應式)供父層分辨所收到之input是否為操作當下所送出者, 見WColorSelectPanelHsva之trackHsv
         pickCur: function(msg) {
             let vo = this
             vo.curRatioLeft = msg.ratioLeft
             vo.curRatioTop = msg.ratioTop
             // console.log('pickCur curRatio', msg.ratioLeft, msg.ratioTop)
+            vo.isPicking = true
             vo.updateColor()
+            vo.isPicking = false
+        },
+
+        //resend, 於本次更新內再送出一次目前之顏色, 與其他原因所致之送出合併為一次; 供WColorSelectPanelHsva使用
+        resend: function() {
+            this.resendKey++
         },
 
         updateCurLocByValue: function() {

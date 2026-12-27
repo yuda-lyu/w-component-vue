@@ -41,6 +41,7 @@
 
 <script>
 import convertColor from '../js/convertColor.mjs'
+import { colorOr } from '../js/colorSelectValue.mjs'
 import WColorSelectPanelBlock from './WColorSelectPanelBlock.vue'
 import WColorSelectPanelHsva from './WColorSelectPanelHsva.vue'
 
@@ -90,7 +91,7 @@ export default {
 
         changeValue: function() {
             let vo = this
-            vo.valueTrans = convertColor(vo.value)
+            vo.valueTrans = colorOr(vo.value, '#FFFFFF')
             return ''
         },
 

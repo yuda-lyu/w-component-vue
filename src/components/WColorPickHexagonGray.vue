@@ -29,7 +29,7 @@
 
 <script>
 import oc from 'wsemi/src/color.mjs'
-import convertColor from '../js/convertColor.mjs'
+import { colorOr } from '../js/colorSelectValue.mjs'
 import WColorPickHexagon from './WColorPickHexagon.vue'
 import WColorPickStripe from './WColorPickStripe.vue'
 import numOr from '../js/numOr.mjs'
@@ -78,7 +78,7 @@ export default {
 
         changeValue: function() {
             let vo = this
-            vo.valueTrans = convertColor(vo.value)
+            vo.valueTrans = colorOr(vo.value, '#FFFFFF')
             return ''
         },
 

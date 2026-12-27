@@ -7,8 +7,7 @@ import { bundleEntry, removeBundle, launchBrowser, openPage } from './tools/e2e-
 //e2e-listCheckQuery: WListCheck與WListRadio於過濾後點擊項目之事件(規則帳本二十二: R-LST-REALIND)
 //  click之item為所點之項目, kitem為其於items內之索引(items[kitem]即item); input之值同未過濾時
 //  過濾逐項判斷: 物件以queryKeysPickForObjItem所指各鍵(預設text)、其餘以其文字比對, 可混用(R-LST-QUERY)
-//  內容完全相同之項目視為同一項: input之值只以內容表示, kitem仍為所點之那一筆; 多選之勾選同時顯示於各筆(R-LST-SAME)
-//  已知落差, 待裁示(原有行為, 見R-LST-SAME): 單選之值為重複內容者各筆皆不顯示為核選, 故該處不斷言其顯示
+//  內容完全相同之項目視為同一項: 勾選同時顯示於各筆, 再點任一筆即一併取消(多選), input只含該內容一次, kitem仍為所點之那一筆(R-LST-SAME)
 //  分辨力驗證用: 環境變數W_SRC_DIR可改由他處之src資料夾打包(改動前副本、變異副本)
 
 
@@ -72,6 +71,12 @@ describe(NAME, function() {
         })
     }
 
+    let waitRows = async (want) => {
+        await page.waitForFunction(([q, on]) => JSON.stringify(window.rows().map(([t, d]) => [t, on.includes(d)])) === q, [JSON.stringify(want), [mdiCheckboxMarked, mdiCheckCircle]], { timeout: 3000 }).catch(async () => {
+            assert.deepEqual(await rows(), want)
+        })
+    }
+
     for (let comp of ['WListCheck', 'WListRadio']) {
         let wrap = (v) => (comp === 'WListCheck' ? [v] : v) //多選之值為陣列
 
@@ -110,7 +115,7 @@ describe(NAME, function() {
         }
 
         for (let query of ['', 'x1']) {
-            it(`${comp}: 內容重複之項目(${query === '' ? '未過濾' : '過濾後'}), 點第2筆: kitem為該筆之索引, input只以內容表示${comp === 'WListCheck' ? ', 內容相同者皆顯示為核選' : ''}`, async function() {
+            it(`${comp}: 內容重複之項目(${query === '' ? '未過濾' : '過濾後'}), 點第2筆: kitem為該筆之索引, input只以內容表示, 內容相同者皆顯示為核選`, async function() {
                 let items = ['y1', 'x1', 'x2', 'x1']
                 let ks = query === '' ? [0, 1, 2, 3] : [1, 3]
                 await page.evaluate((c) => window.mountCase(c), { comp, items, value: null, query })
@@ -119,12 +124,89 @@ describe(NAME, function() {
                 assert.deepEqual(r.click, { check: true, item: 'x1', kitem: 3 })
                 assert.deepEqual(r.input, wrap('x1'))
                 await waitTexts(ks.map((k) => items[k]))
-                if (comp === 'WListCheck') {
-                    assert.deepEqual(await rows(), ks.map((k) => [items[k], items[k] === 'x1']))
+                assert.deepEqual(await rows(), ks.map((k) => [items[k], items[k] === 'x1']))
+                assert.deepEqual(logs, { warn: [], error: [], pageerror: [], external: [] })
+            })
+        }
+
+        //SAMES, [說明, items, 其他props, 內容重複者之序號, 另一項之序號, 該二者之值, 該二者之顯示文字]; 物件之鍵序不同而內容相同者亦為重複
+        let dup = [{ id: 'q1', text: 'cherry' }, { id: 'q2', text: 'kiwi' }, { text: 'cherry', id: 'q1' }]
+        let SAMES = [
+            ['字串', ['y1', 'x1', 'x2', 'x1', 'x1'], {}, [1, 3, 4], 2, ['x1', 'x2']],
+            ['物件', dup, {}, [0, 2], 1, [dup[0], dup[1]]],
+            ['物件而以keyPickForObjItem取值', dup, { keyPickForObjItem: 'id' }, [0, 2], 1, ['q1', 'q2']],
+            ...(comp === 'WListCheck' ? [['物件而keyPickForObjItem所指之值為陣列', dup.map((v) => ({ ...v, ks: ['g', v.id] })), { keyPickForObjItem: 'ks' }, [0, 2], 1, [['g', 'q1'], ['g', 'q2']]]] : []), //WListRadio之value不收陣列
+        ]
+        for (let [name, items, props, same, other, [vSame, vOther]] of SAMES) {
+            let textOf = (v) => v.text || v
+            let shown = (ks) => items.map((v, k) => [textOf(v), ks.includes(k)])
+
+            it(`${comp}: ${name}之內容重複, value為該內容時各筆皆顯示為核選, 其餘不核選`, async function() {
+                await page.evaluate((c) => window.mountCase(c), { comp, items, value: wrap(vSame), query: '', props })
+                await waitTexts(items.map(textOf))
+                assert.deepEqual(await rows(), shown(same))
+                await page.evaluate((v) => {
+                    window.vm.value = v
+                }, wrap(vOther))
+                await waitRows(shown([other]))
+                await page.evaluate((v) => {
+                    window.vm.value = v
+                }, wrap(vSame))
+                await waitRows(shown(same))
+                assert.deepEqual(logs, { warn: [], error: [], pageerror: [], external: [] })
+            })
+
+            it(`${comp}: ${name}之內容重複, 依序點其中一筆、另一項、再點他筆: 每次各發一次click與input, input只含該內容一次`, async function() {
+                await page.evaluate((c) => window.mountCase(c), { comp, items, value: null, query: '', props })
+                await waitTexts(items.map(textOf))
+                let multi = comp === 'WListCheck'
+                let nth = same.length - 1
+                //steps, [點內容重複者之第幾筆(null為點另一項), 應得之check, input, 核選者]
+                let stepsMulti = [
+                    [nth, true, [vSame], same],
+                    [null, true, same[0] < other ? [vSame, vOther] : [vOther, vSame], [...same, other]],
+                    [nth, false, [vOther], [other]],
+                    [0, true, same[0] < other ? [vSame, vOther] : [vOther, vSame], [...same, other]],
+                    [1, false, [vOther], [other]],
+                ]
+                let stepsOne = [
+                    [nth, true, vSame, same],
+                    [0, true, vSame, same],
+                    [null, true, vOther, [other]],
+                    [1, true, vSame, same],
+                ]
+                for (let [i, check, input, ks] of multi ? stepsMulti : stepsOne) {
+                    let k = i === null ? other : same[i]
+                    await clickText(textOf(items[k]), i === null ? 0 : i)
+                    await waitRows(shown(ks))
+                    assert.deepEqual(await page.evaluate(() => window.log), [['click', { check, item: items[k], kitem: k }], ['input', input]], `第${k}筆`)
                 }
                 assert.deepEqual(logs, { warn: [], error: [], pageerror: [], external: [] })
             })
         }
+
+        it(`${comp}: 取值相同而內容不同者不是重複: ${comp === 'WListCheck' ? '各為一項, input各含一次' : '只最後一筆顯示為核選'}`, async function() {
+            let items = [{ id: 'q1', text: 'a1' }, { id: 'q2', text: 'b1' }, { id: 'q1', text: 'c1' }]
+            await page.evaluate((c) => window.mountCase(c), { comp, items, value: wrap('q1'), query: '', props: { keyPickForObjItem: 'id' } })
+            await waitTexts(['a1', 'b1', 'c1'])
+            let multi = comp === 'WListCheck'
+            assert.deepEqual(await rows(), [['a1', multi], ['b1', false], ['c1', true]])
+            let r = await clickText('b1')
+            assert.deepEqual(r, { click: { check: true, item: items[1], kitem: 1 }, input: multi ? ['q1', 'q2', 'q1'] : 'q2' })
+            assert.deepEqual(logs, { warn: [], error: [], pageerror: [], external: [] })
+        })
+
+        it(`${comp}: 顯示文字相同而內容不同者不是重複: ${comp === 'WListCheck' ? '各自核選與取消, input各含其內容' : '只核選value所指者'}`, async function() {
+            let items = [{ id: 'q1', text: 'a1' }, { id: 'q2', text: 'b1' }, { id: 'q3', text: 'a1' }]
+            let multi = comp === 'WListCheck'
+            await page.evaluate((c) => window.mountCase(c), { comp, items, value: multi ? [items[0], items[2]] : items[2], query: '' })
+            await waitTexts(['a1', 'b1', 'a1'])
+            assert.deepEqual(await rows(), [['a1', multi], ['b1', false], ['a1', true]])
+            let r = await clickText('a1', multi ? 1 : 0)
+            assert.deepEqual(r, multi ? { click: { check: false, item: items[2], kitem: 2 }, input: [items[0]] } : { click: { check: true, item: items[0], kitem: 0 }, input: items[0] })
+            await waitRows([['a1', true], ['b1', false], ['a1', false]])
+            assert.deepEqual(logs, { warn: [], error: [], pageerror: [], external: [] })
+        })
 
         it(`${comp}: 過濾後點cherry, item與kitem為cherry而非過濾後序號所對之項目`, async function() {
             await page.evaluate((c) => window.mountCase(c), { comp, items: OBJS, value: null, query: 'cherry' })

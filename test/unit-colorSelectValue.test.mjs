@@ -1,5 +1,5 @@
 import assert from 'assert/strict'
-import { channels, isColor, roundChannel, parseValue, toValue, parseHex, formatHex, setChannel, formatChannel } from '../src/js/colorSelectValue.mjs'
+import { channels, isColor, colorOr, roundChannel, parseValue, toValue, toCssColor, parseHex, formatHex, setChannel, formatChannel } from '../src/js/colorSelectValue.mjs'
 
 
 //unit-colorSelectValue: 選色器待選色之狀態與換算
@@ -77,6 +77,36 @@ describe('unit-colorSelectValue', function() {
         assert.equal(toValue({ h: 0, s: 1, v: 1, a: 0 }), 'rgba(255, 0, 0, 0)')
     })
 
+    it('toCssColor: 可辨識而非CSS顏色者換算, CSS顏色與不可辨識者原樣; 無CSS.supports者一律換算', function() {
+        let ori = globalThis.CSS
+        let asks = []
+        try {
+            globalThis.CSS = {
+                supports: (k, v) => {
+                    asks.push(k)
+                    return ['red', '#3366CC', 'rgba(1, 2, 3, 0.5)'].includes(v)
+                },
+            }
+            for (let c of ['red', '#3366CC', 'rgba(1, 2, 3, 0.5)', 'abc', 'FF8000', '#12345', '', null, undefined, 123, '{}']) {
+                assert.equal(toCssColor(c), c, String(c))
+            }
+            assert.deepEqual(['#12', 'rgb(1,2)', 'rgb', 'hsv(210, 50%, 60%)', 'hsva(210, 50%, 60%, 0.5)'].map((c) => toCssColor(c)), ['rgba(18, 18, 18, 1)', 'rgba(1, 2, 0, 1)', 'rgba(0, 0, 0, 1)', 'rgba(77, 115, 153, 1)', 'rgba(77, 115, 153, 0.5)'])
+            assert.deepEqual([...new Set(asks)], ['color'])
+            for (let v of [undefined, {}]) {
+                globalThis.CSS = v
+                assert.deepEqual(['red', '#12', 'abc'].map((c) => toCssColor(c)), ['rgba(255, 0, 0, 1)', 'rgba(18, 18, 18, 1)', 'abc'])
+            }
+        }
+        finally {
+            if (ori === undefined) {
+                delete globalThis.CSS
+            }
+            else {
+                globalThis.CSS = ori
+            }
+        }
+    })
+
     it('parseHex: 3、6、8碼, 不分大小寫, 頭尾空白與開頭井字號不計; 其他為null', function() {
         let c6 = { r: 51, g: 102, b: 204, a: null, short: false }
         let c3 = { ...c6, short: true }
@@ -129,6 +159,15 @@ describe('unit-colorSelectValue', function() {
         }
         assert.equal(toValue(setChannel(ST, 'r', 300)), 'rgba(255, 102, 204, 0.4)')
         assert.equal(toValue(setChannel(ST, 'r', '-5')), 'rgba(0, 102, 204, 0.4)')
+    })
+
+    it('colorOr: 可辨識者原樣(本套件之色名先換算), 其餘回傳預設, 不拋錯', function() {
+        for (let [c, want] of [['#336699', '#336699'], ['rgba(1, 2, 3, 0.5)', 'rgba(1, 2, 3, 0.5)'], ['#12', '#12'], ['steelblue', 'steelblue'], ['red', '#f44336'], ['blue darken-2', '#1976d2'], ['transparent', 'rgba(0,0,0,0)']]) {
+            assert.equal(colorOr(c, 'DEF'), want, c)
+        }
+        for (let c of ['', ' ', '   ', 'zz', 'red zz', null, undefined, 5, NaN, true, {}, [], ['#336699']]) {
+            assert.equal(colorOr(c, 'DEF'), 'DEF', String(c))
+        }
     })
 
     it('setChannel: 無效者回原狀態物件', function() {

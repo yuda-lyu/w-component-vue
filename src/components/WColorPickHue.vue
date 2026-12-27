@@ -33,7 +33,7 @@
 import isEle from 'wsemi/src/isEle.mjs'
 import waitFun from 'wsemi/src/waitFun.mjs'
 import oc from 'wsemi/src/color.mjs'
-import convertColor from '../js/convertColor.mjs'
+import { colorOr } from '../js/colorSelectValue.mjs'
 import WPickSurface from './WPickSurface.vue'
 import numOr from '../js/numOr.mjs'
 
@@ -97,7 +97,7 @@ export default {
 
         changeValue: function() {
             let vo = this
-            vo.valueTrans = convertColor(vo.value)
+            vo.valueTrans = colorOr(vo.value, '#FF0000')
             vo.updateCurLocByValue()
             return ''
         },

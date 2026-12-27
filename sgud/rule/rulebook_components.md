@@ -80,7 +80,7 @@ git grep -n -E "isolation|z-index|transform|perspective|contain:|container-type|
 | R-CS-CONTRAST | `dark` 與 `flatLight`(併入 `light` 後)各受檢配對達標:文字 4.5,圖示、輸入框邊框、拖曳球 3;半透明色先疊到其底色再算 | `unit-colorSelectColors` |
 | R-CS-BTN | 確認鈕邊框 `btnBorderColor`、`btnBorderColorHover`、`btnBorderColorActive` 預設 `transparent`(與原呈現相同) | `unit-colorSelect`、`e2e-colorExamples` |
 | R-CS-SIZE | `size`(須大於 0,預設 200)、`space`、`colorBlockSize`(須 0 以上,預設 10、20)無效時用預設;`btnPaddingStyle` 非物件時用預設(`boxed` 為 `{v:1,h:5}`,`flat` 為 `{v:4,h:12}`) | `unit-colorSelect`、`unit-colorSelectFlat` |
-| R-CS-VALUE | `value` 不是可辨識之顏色時,面板以 `#FFFFFF` 起始、色塊旁文字顯示原值,不發 `input`;按確認鈕才以面板之色回寫。面板起始色取 `value` 之原字串,未改即確認發出該字串,不得先經 HSV 換算 | `unit-colorSelect`、`unit-colorSelectFlat` |
+| R-CS-VALUE | `value` 不是可辨識之顏色時,面板以 `#FFFFFF` 起始、色塊旁文字顯示原值,不發 `input`;按確認鈕才以面板之色回寫。面板起始色取 `value` 之原字串,未改即確認發出該字串,不得先經 HSV 換算。可辨識而非 CSS 顏色之字串(如 `'#12'`)者,顯示它之各色塊(觸發區、原色、待選色)以 `toCssColor` 換算後上色,兩版面共用;CSS 顏色與不可辨識者照原字串,文字與送出者恆為原字串;本套件之色名(如 `red`、`blue darken-2`)先依色名表換算,其後以換算所得者為原字串.單獨使用之色彩元件(`WColorPickHsv`、`WColorPickHue`、`WColorPickHexagon`、`WColorPickHexagonGray`、`WColorPickStripe`、`WColorSelectPanel`、`WColorSelectPanelBlock`、`WColorSelectPanelHsva`)之顏色參數一律經 `colorOr`:不可辨識者(空字串、非字串、無法解析)以宣告之預設顯示,不拋錯,不自行送出 `input`(送出會以預設之色蓋掉父層之值),改為可辨識後同步;使用者操作時照常送出 | `unit-colorSelect`、`unit-colorSelectFlat`、`unit-colorSelectValue`、`e2e-colorPickHsvEmit`、`e2e-colorInvalid` |
 | R-CS-TYPE | `type` 只認 `LUMP`,其他值皆為 `HSVA` | `unit-colorSelect`、`unit-colorSelectFlat` |
 | R-CS-EYE | 螢幕取色以代號判定(R-LW-TAG,`rulebook_async.md` 9.1):收合或銷毀時作廢代號、重設載入狀態並中止。`flat` 取得之顏色保留目前透明度 | `e2e-colorSelect`、`e2e-colorSelectFlat` |
 
@@ -112,6 +112,7 @@ git grep -n -E "isolation|z-index|transform|perspective|contain:|container-type|
 | R-CS-INPUTW | `inputTextWidth` 預設 48(`WColorSelect`、`WColorSelectInput` 同值):8 列數值框皆能完整顯示 5 字元(`0.898`);滑桿寬為其餘,彈窗總寬不變 | `unit-colorSelectInput`、`e2e-colorSelect` |
 | R-CS-HEX | `flat` 之色碼框收 3、6、8 碼,3 與 6 碼保留目前透明度;3 碼於離焦或按 `Enter` 才套用(打 6 碼途中不先變色)。以指標選色前先結束輸入,否則指標按下早於離焦,剛選之色會被該 3 碼蓋掉 | `unit-colorSelectValue`、`e2e-colorSelectFlat` |
 | R-CS-BOXPICK | `boxed` 之選擇區(`WColorSelectPanelHsva`)以取整之 hsv 組色,且色相改變時會自行送出:非按住期間送出者不採用,亦不寫回 `valueBoxed`;調其透明度滑桿者只取透明度,rgb 沿用待選色,色域或色相任一受按者取整個顏色;所送出之字串原樣給回選擇區。色域游標(`WColorPickHsv`)以比例保存,改寬高時顏色不變、不送出 | `unit-colorSelect`(選擇區之多指操作與改變尺寸、只調透明度) |
+| R-CS-HSVEMIT | `WColorPickHsv` 之 `input` 由監看與方法送出,不得於計算屬性或繪製中送出:處理函數於繪製中執行者,其內讀到之父層響應式資料會成為子元件之相依,寫回即循環。兩個監看之建立先後固定(先由外部值算游標位置,後由位置算色並送出)。同頁多個實例之處理函數讀寫同一清單時,每次操作之送出次數與單一實例相同,不出現無限更新警告;掛載時送出之次數不變.`WColorSelectPanelHsva` 以上次處理或送出之 `value` 原字串判斷是否為新值,不以換算後者比對(顏色名稱換算後恆不同,會一再視為新值) | `e2e-colorPickHsvEmit` |
 | R-CS-PRESS | 按住期間由 `src/js/trackPress.mjs` 以 `pointerId` 追蹤:只計入按下時受理之指標,其全部放開或取消才結束,他指或手掌之放開、取消不影響;無 `pointerId` 者視為同一指標,無 `button` 者視為可按下。放開事件遺失者,由同一 `pointerType` 而 `isPrimary` 為 `true` 之下一次按下恢復:清掉該型之舊指標,因此無指標按住者視同先結束再按下(依序通知 `false`、`true`);不同 `pointerType` 互不影響。確認鈕之按住外觀與選擇區之按住判定同用;選擇區是否只調透明度(`panelPressedAlpha`)於通知 `true` 時重設 | `unit-trackPress`、`unit-colorSelect`(確認鈕之兩版面各案、多指、放開事件遺失)、`e2e-colorSelect`(拖曳途中另有手指觸碰) |
 
 ### 20.1.3 `flat` 之尺寸、停點與按鍵

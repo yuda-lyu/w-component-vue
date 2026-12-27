@@ -3,10 +3,11 @@ import isestr from 'wsemi/src/isestr.mjs'
 import cdbl from 'wsemi/src/cdbl.mjs'
 import dig from 'wsemi/src/dig.mjs'
 import oc from 'wsemi/src/color.mjs'
+import convertColor from './convertColor.mjs'
 import numOr from './numOr.mjs'
 
 
-//colorSelectValue: WColorSelect待選色之狀態與換算, 兩版面共用, 不碰DOM
+//colorSelectValue: WColorSelect待選色之狀態與換算, 兩版面共用, 不碰DOM(toCssColor另以CSS.supports查詢瀏覽器)
 //  狀態st為{ h: 0~360, s: 0~1, v: 0~1, a: 0~1 }, h、s、v不取整: 取整後之hsv多半轉不回原本之rgb
 //  RGB與HSV之公式一律用wsemi之color, 不得於本檔或元件內自寫
 
@@ -44,6 +45,19 @@ function isColor(c) {
     catch (err) {
         return false
     }
+}
+
+
+/**
+ * 元件之顏色參數: 本套件之色名先換算(見convertColor), 不可辨識者(含空字串與非字串)以預設代替
+ *
+ * @param {*} c 輸入任意值
+ * @param {*} def 輸入不可辨識時之回傳值
+ * @returns {*} 回傳可辨識之顏色字串，或def
+ */
+function colorOr(c, def) {
+    let r = isestr(c) ? convertColor(c) : null //convertColor不收空字串與非字串
+    return isColor(r) ? r : def
 }
 
 
@@ -92,6 +106,25 @@ function parseValue(c, prev = null) {
  */
 function toValue(st) {
     return oc.toRgbaString(st)
+}
+
+
+/**
+ * 顏色字串轉為可供CSS使用者
+ *
+ * 可解析而非CSS顏色之字串(例如'#12'、'hsv(210, 50%, 60%)')直接用於樣式時會被瀏覽器忽略，故先換算；無CSS.supports之環境一律換算
+ *
+ * @param {*} c 輸入任意值
+ * @returns {*} 回傳'rgba(r, g, b, a)'字串，c已為CSS顏色或無法解析時原樣回傳
+ */
+function toCssColor(c) {
+    if (!isColor(c)) {
+        return c
+    }
+    if (typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('color', c)) {
+        return c
+    }
+    return toValue(parseValue(c))
 }
 
 
@@ -185,8 +218,10 @@ export {
     channels,
     isColor,
     roundChannel,
+    colorOr,
     parseValue,
     toValue,
+    toCssColor,
     parseHex,
     formatHex,
     setChannel,

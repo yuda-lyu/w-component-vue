@@ -4,7 +4,7 @@ import WListRadio from '@src/components/WListRadio.vue'
 
 
 //e2e-entry-listCheckQuery: e2e-listCheckQuery.test.mjs之測試頁(@src為待測之src資料夾), 以window.mountCase(cfg)掛載單一WListCheck或WListRadio
-//  cfg: { comp, items, value, query }; 父層以v-model回寫value
+//  cfg: { comp, items, value, query, props }; 父層以v-model回寫value, props為其他參數
 //  window.log: 依序記錄click之訊息與input之值; window.rows(): 目前顯示之各列[文字, 核選圖標之路徑]
 
 
@@ -33,6 +33,7 @@ window.mountCase = (cfg) => {
             items: cfg.items,
             value: cfg.value,
             query: cfg.query,
+            more: cfg.props || {},
         },
         methods: {
             onClick: function(msg) {
@@ -45,7 +46,7 @@ window.mountCase = (cfg) => {
         },
         template: `
             <div style="width:300px; height:300px;">
-                <cmp style="width:300px; height:300px;" :items="items" :value="value" :enableQuery="true" :query="query" @click="onClick" @input="onInput"></cmp>
+                <cmp style="width:300px; height:300px;" :items="items" :value="value" :enableQuery="true" :query="query" v-bind="more" @click="onClick" @input="onInput"></cmp>
             </div>
         `,
     }).$mount(el)

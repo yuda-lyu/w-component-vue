@@ -33,10 +33,9 @@ import domResize from '../js/domResize.mjs'
 /**
  * 捲動面板元件, 以自身之尺寸封頂WPanelScrollyCore; 軸向、水平捲軸與邊距之行為見WPanelScrollyCore
  *
- * direction為'y'(預設)與'xy'時高度以自身高度封頂(須由外部給高度); 'x'時寬度隨父層、高度隨內容。
+ * direction為'y'(預設)與'xy'時顯示區高度取自外框(本元件根元素)之高度(須由外部給高度); 'x'時寬度隨父層、高度隨內容。
  * 父層以內容寬度決定自身寬度者(如inline-block、絕對定位之未設寬度容器)須另給寬度。
  *
- * @vue-prop {Number} [viewHeightMax=400] 輸入顯示區最大高度數字，單位為px，預設400
  * @vue-prop {Number} [scrollTop=0] 輸入目前捲動值數字，預設0
  * @vue-prop {Number} [scrollLeft=0] 輸入目前水平捲動值數字，預設0
  * @vue-prop {String} [direction='y'] 輸入捲動軸向字串，可選'y'、'x'、'xy'，其他值視為'y'，預設'y'
@@ -58,10 +57,6 @@ export default {
         WPanelScrollyCore,
     },
     props: {
-        viewHeightMax: {
-            type: Number,
-            default: 400,
-        },
         scrollTop: {
             type: Number,
             default: 0,

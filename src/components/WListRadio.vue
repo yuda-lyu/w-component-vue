@@ -35,7 +35,7 @@ import WListCheck from './WListCheck.vue'
 
 
 /**
- * @vue-prop {Array} [items=[]] 輸入項目的字串陣列或物件陣列，預設[]。內容完全相同之項目視為同一項：input只含其內容，click之kitem為所點者於items內之索引；內容重複者不顯示核選，故各項目之內容宜相異
+ * @vue-prop {Array} [items=[]] 輸入項目的字串陣列或物件陣列，預設[]。內容完全相同之項目視為同一項：input只含其內容，click之kitem為所點者於items內之索引；內容重複者各筆一併顯示核選
  * @vue-prop {String|Object} [value=null] 輸入單選字串或物件，預設null
  * @vue-prop {String} [keyText='text'] 輸入項目為物件時，存放顯示文字之欄位字串，預設'text'
  * @vue-prop {String} [keyIcon='icon'] 輸入項目為物件時，存放圖標之欄位字串，預設'icon'

@@ -94,7 +94,7 @@
 | `test/tools/holdTransition.mjs`(把頁面停在過場途中) | `e2e-drawerFadePassThrough`、`e2e-transitionState` |
 | `WProgressBar.vue`、`WProgressCircle.vue`、`WSlider.vue`、`WColorPickAlpha.vue`、`WPickSurface.vue`、`WPanelDivideHorizontal.vue`、`WPanelDivideVertical.vue`、兩個 `Triple`、`WSegmentsVertical.vue` | `unit-invalidNumber`(含改前版有效值夾具;分割面板四檔與 `WSegmentsVertical` 無其他測試)(第二十節) |
 | `WListHorizontal.vue` | `unit-listHorizontal`(第二十節) |
-| `WColorSelectPanel.vue`、`WColorSelectPanelHsva.vue`、`WColorSelectPanelBlock.vue`、`WColorSelectInput.vue`、`WColorPick*.vue`(選色器內部元件;`WColorPickAlpha.vue` 之無效值另列上一列) | `unit-colorSelect`、`unit-colorSelectInput`(`WColorSelectInput` 單獨使用)、`e2e-colorSelect` |
+| `WColorSelectPanel.vue`、`WColorSelectPanelHsva.vue`、`WColorSelectPanelBlock.vue`、`WColorSelectInput.vue`、`WColorPick*.vue`(選色器內部元件;`WColorPickAlpha.vue` 之無效值另列上一列) | `unit-colorSelect`、`unit-colorSelectInput`(`WColorSelectInput` 單獨使用)、`e2e-colorSelect`、`e2e-colorPickHsvEmit`(`WColorPickHsv.vue`、`WColorSelectPanelHsva.vue` 之送出時點與次數) |
 | `src/AppZoneWColorSelect.vue`、`src/AppZoneWTooltip.vue`、`src/AppZoneWPopup.vue` | `e2e-colorExamples`、`unit-exampleNames` |
 | `src/AppZoneWPanelDivideMulti.vue` | `unit-exampleNames` |
 | `src/AppZoneWDrawer.vue` | `unit-exampleNames` |

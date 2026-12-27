@@ -2,10 +2,10 @@
 
 本檔記當前已開發功能之最新狀態(各功能做到哪裡、對應之規則帳本條目與測試檔、已知缺口與待辦、最近一次驗證或發布之版本),只記現況、不寫過程(過程見 `sgud/exp/experience.md`)。與 `sgud/rule/rulebook.md` 比對即知尚未做到者。
 
-- 套件版本:`package.json` 現為 2.5.122(HEAD 為 cv1648、cv1648b 兩輪之發布;其後之相依升版隨下一版);先前記載:2.5.121(HEAD `15f22b1914`,含 cs1523 各輪與 2026-12-25 `WDrawer` 依寬度自動切換一輪;cv1648、cv1648b 兩輪晚於此版);先前記載:2.5.120(HEAD `224e6079a1`,含 pd1491、pd1491b、pd1491c 各輪);2.5.119(HEAD `59a0443f6d`,含 cv1428 一輪〔Gitea #380〕);2.5.118(HEAD `c4733ceddc`,含 cv1418a、cv1418b 兩輪);2.5.117(HEAD `47d29c2714`,含 2026-12-20 cv1418a 一輪;cv1418b 一輪晚於該版);2.5.116(HEAD `a614fcd9ce`);2.5.112(HEAD `acd9a11345`,含 cv1363、cv1363b;cv354 一輪晚於此版);2.5.111(HEAD `2d90b38f98`,含 cv1361);2.5.108(HEAD `f401c6291d`,含下列各輪至 cv347b 之內容;2.5.107 之提交為 `8f3d176e7b`,含 2026-12-17 排程第 1279 項之 `src/js` 四檔;2026-12-17 排程第 1312 項(cv347,WTooltip／WPopup 觸發層)一輪及其 2026-12-18 第 2 輪(cv347b,`editable` 為 false 之處理)同未改版、未 commit、未發布;cv333 一輪含於 2.5.104,`WPanelScrollyCore` 一輪含於 2.5.105;此前各輪含於 2.5.103 或更早,首發版本未逐一核對)
+- 套件版本:`package.json` 現為 2.5.123(HEAD `1b33693f61`,含 2026-12-27 相依升版;cv1672 一輪晚於此版);先前記載:2.5.122(cv1648、cv1648b 兩輪之發布);先前記載:2.5.121(HEAD `15f22b1914`,含 cs1523 各輪與 2026-12-25 `WDrawer` 依寬度自動切換一輪;cv1648、cv1648b 兩輪晚於此版);先前記載:2.5.120(HEAD `224e6079a1`,含 pd1491、pd1491b、pd1491c 各輪);2.5.119(HEAD `59a0443f6d`,含 cv1428 一輪〔Gitea #380〕);2.5.118(HEAD `c4733ceddc`,含 cv1418a、cv1418b 兩輪);2.5.117(HEAD `47d29c2714`,含 2026-12-20 cv1418a 一輪;cv1418b 一輪晚於該版);2.5.116(HEAD `a614fcd9ce`);2.5.112(HEAD `acd9a11345`,含 cv1363、cv1363b;cv354 一輪晚於此版);2.5.111(HEAD `2d90b38f98`,含 cv1361);2.5.108(HEAD `f401c6291d`,含下列各輪至 cv347b 之內容;2.5.107 之提交為 `8f3d176e7b`,含 2026-12-17 排程第 1279 項之 `src/js` 四檔;2026-12-17 排程第 1312 項(cv347,WTooltip／WPopup 觸發層)一輪及其 2026-12-18 第 2 輪(cv347b,`editable` 為 false 之處理)同未改版、未 commit、未發布;cv333 一輪含於 2.5.104,`WPanelScrollyCore` 一輪含於 2.5.105;此前各輪含於 2.5.103 或更早,首發版本未逐一核對)
 - 相依:`wsemi` ^1.9.128(自有套件,從 Verdaccio 取得;dayjs 與 `lodash-es` 由 wsemi 提供,本套件不宣告,`WTree.vue` 與 `src/js/isPropUnchanged.mjs` 皆以 `lodash-es/isEqual.js` 匯入,表格類四檔以 `lodash-es/get.js`、`size.js`、`join.js`、`values.js` 匯入)、dev:`w-package-tools` ^1.1.40、`w-playwright` ^1.0.15(測試啟動 Chromium 之唯一途徑,2026-11-13 起;`w-package-tools-e2e` 已移除)、`w-screenctl` ^1.0.99(皆為 2026-12-14 已安裝版);本套件不宣告 `playwright`／`playwright-core`
-- 最近一次驗證:2026-12-27 相依升版(wsemi 1.9.128、w-package-tools 1.1.43、w-playwright 1.0.18、w-screenctl 1.0.110;兩支背景程式檔重建,111 → 78 KB、95 → 62 KB;`e2e-imageCascading` 改由本機伺服器供圖):整套 2,344 通過、0 失敗(Chromium 161),標準圖無差異.前次:2026-12-27 cv1648b(分區版面之矮視窗、清單字串項目之過濾與 `kitem`、`WSlider` 放開定值、拖曳途中轉為不可編輯、彈窗之多指與不重送關閉、甲類數值屬性 276 個全數套用;晚於 2.5.121;規則帳本十三、二十、二十二～二十五)——全套 `npm test`(`quiet-run --lock`)**2344 passing／0 failing**,其後 `src`、`test`、`package.json` 未動(386 檔雜湊相同);有效值之輸出與改前逐一比對,不同者只有 `WJsonView` 之列號寬;標準圖只有 `color-select-flat-light-5-narrow` 依授權重產,其餘 0 張改變;機械變異未做.
-- 主控驗收(2026-12-27 09:42):全部 src 差異逐段讀過;外部審查所附 14 支重現程式中採納者皆已得應有結果;重產之標準圖 1 張審過合格.
+- 最近一次驗證:2026-12-28 cv1672(內容相同之項目一併勾選與取消、移除 `WPanelScrolly.viewHeightMax`、`WColorPickHsv` 改由監看與方法送出、`WColorSelect` 色塊換算、兩處測試缺口;外審後另加:色彩元件之顏色參數不可辨識時以預設顯示而不送出、`keyPickForObjItem` 所指之值可為陣列、色名;乙類 191 個數值屬性量測後列為已知限制;晚於 2.5.123;規則帳本二十、二十二、二十三):全套 `npm test` 2,418 通過、0 失敗,標準圖 0 張改變;機械變異 36/36 殺死(`colorSelectValue.mjs`、`WColorSelect.vue` 之改動)。共用之等待程式 `test/tools/settlePage.mjs` 增加「`WDynamicList` 已量得各列之高」之條件,使負載高時不再取到量測前之畫面.
+- 前次驗證:2026-12-27 相依升版(wsemi 1.9.128、w-package-tools 1.1.43、w-playwright 1.0.18、w-screenctl 1.0.110;兩支背景程式檔重建,111 → 78 KB、95 → 62 KB;`e2e-imageCascading` 改由本機伺服器供圖):整套 2,344 通過、0 失敗(Chromium 161),標準圖無差異.
 - 歷次驗證紀錄與各輪之變更紀錄(「晚於」「待發布」「已發布」各節)見 `sgud/state/state_changes.md`(2026-12-19 原文移出,順序不變)。
 
 ## 功能現況
@@ -49,8 +49,8 @@
 | 捲軸顏色:`WPanelScrolly`、`WPanelScrollyCore` 之 `barColor`、`barColorHover` | 生效(新增,2026-12-24;晚於 2.5.120) | 十五 R-SCR-COLOR | `unit-panelScrollyDirection`、`e2e-panelScrolly` | 以 `WPanelScrolly` 組成之清單類元件(`WDynamicList`、`WListVertical` 等)未轉傳此二屬性 |
 | `WText` 之 `inputAttrs`(附加至內部 `input` 之屬性,如 `aria-label`;元件自身已設定者優先) | 生效(新增,2026-12-24;晚於 2.5.120) | (無;行為見 JSDoc) | `e2e-textVerify` | `WTextInt`、`WTextarea` 未提供 |
 | `WColorSelect` 之分區版面(`panelMode="boxed"`)於可視高度不足時:彈窗不超出視窗,確認鈕固定於底部恆可點,其餘捲動(觸發區上下較大一側須 137px);高度足夠者畫面與 DOM 不變 | 生效(2026-12-27 cv1648b;晚於 2.5.121) | 二十 R-CS-BOXFIT | `e2e-colorSelect`、`unit-colorSelect` | (無) |
-| 以屬性為來源之數值:`null`、`''`、`NaN`、`Infinity`、非數字等視同未給而取預設,數字字串視同數字,計時類另以計時器上限為界。517 個數值屬性逐一分類:用於運算、比較、計次、計時者(甲類)276 個全數套用;只組成單一 CSS 值者(乙類)229 個,已套用 38 個 | 部分(甲類生效,2026-12-27 cv1648b;晚於 2.5.121) | 二十 R-NUM-*、二十三 | `unit-invalidNumber`、`unit-invalidProps`、`unit-numOr`、`unit-parseSpace`、`unit-verifyInputValue` | 乙類未套用 191 個;限制見 23.5 |
-| `WImageCascading`:更換 `images` 後以新清單為準(舊載入之結果作廢),載入失敗者不使其餘停住,銷毀後不再動作;`WListCheck`、`WListRadio`:字串、數字字串、物件之項目皆可過濾,點選所報之 `item`、`kitem` 為所點者;`WSegmentsVertical`:相接刻度傳給格式函數之值維持數字 | 生效(2026-12-26 cv1648;晚於 2.5.121) | 二十二 R-IMC-*、R-LST-* | `e2e-imageCascading`、`e2e-listCheckQuery`、`unit-invalidNumber` | `WListVertical`、`WTextSuggestCore` 事件之索引為過濾後之序(回饋 #74);內容重複之項目見已知缺口第 19 項 |
+| 以屬性為來源之數值:`null`、`''`、`NaN`、`Infinity`、非數字等視同未給而取預設,數字字串視同數字,計時類另以計時器上限為界。516 個數值屬性逐一分類:用於運算、比較、計次、計時者(甲類)276 個全數套用;只組成單一 CSS 值者(乙類)229 個,已套用 38 個 | 部分(甲類生效,2026-12-27 cv1648b;晚於 2.5.121) | 二十 R-NUM-*、二十三 | `unit-invalidNumber`、`unit-invalidProps`、`unit-numOr`、`unit-parseSpace`、`unit-verifyInputValue` | 乙類未套用 191 個為已知限制,見 23.5 |
+| `WImageCascading`:更換 `images` 後以新清單為準(舊載入之結果作廢),載入失敗者不使其餘停住,銷毀後不再動作;`WListCheck`、`WListRadio`:字串、數字字串、物件之項目皆可過濾,點選所報之 `item`、`kitem` 為所點者;`WSegmentsVertical`:相接刻度傳給格式函數之值維持數字 | 生效(2026-12-26 cv1648;晚於 2.5.121) | 二十二 R-IMC-*、R-LST-* | `e2e-imageCascading`、`e2e-listCheckQuery`、`unit-invalidNumber` | `WListVertical`、`WTextSuggestCore` 事件之索引為過濾後之序(回饋 #74) |
 | `WPickSurface`、`WSlider` 放開時以放開處定值(取消者不定值);`WPickSurface`、`WSlider`、`WPanelDivideMulti`、`WDrawer` 於拖曳途中轉為不可編輯者不再改值而照常收尾 | 生效(2026-12-27 cv1648、cv1648b;晚於 2.5.121) | 二十四 R-PICK-*、R-SLD-RELEASE | `e2e-multiPointer` | (無) |
 | `WButtonCircle` 之 `borderRadius` 為數字時樣式字串無多餘之分號(各角圓角原本即生效,畫面不變);`WTree.setData` 回傳 promise,`WJsonView` 列號寬依實際列數;`WTree.viewHeightMax` 改為無效值即回到自動高度 | 生效(2026-12-27 cv1648b;晚於 2.5.121) | 二十三 R-TREE-SETDATA、R-JSON-LINENO | `unit-invalidProps` | (無) |
 | 尺寸事件待送期間尺寸又變者之處理:`WTextSelect`、`WTextSuggest`、`WImageCascading` 取事件所報者,`WGroupChipScrollCore` 於下一幀再判斷一次 | 生效(2026-12-26 cv1648;晚於 2.5.121) | 二十五 R-SIZE-* | `e2e-resizeRace` | 其餘 12 個讀當下尺寸之元件未實測(回饋 #77) |
@@ -76,8 +76,10 @@
 16. (已處置,2026-12-26 cv1648)彈窗內拖曳途中另有手指點一下者不再收合(規則帳本十三 R-OUT-3)。
 17. (已處置,2026-12-27 cv1648b)`WColorSelect` 之分區版面於可視高度不足時確認鈕可點到(規則帳本二十 R-CS-BOXFIT,回饋 #72)。
 18. (2026-12-26 cv1648)讀當下尺寸之尺寸事件處理尚有 12 個元件未實測有無缺口(規則帳本二十五、回饋 #77)。
-19. (2026-12-27 cv1648b)`WListCheck`、`WListRadio` 之 `items` 含內容完全相同之項目時:單選之勾選不顯示於任何一筆,多選勾選後再點不會取消;原有行為,未改,待裁示(規則帳本 R-LST-SAME,回饋 #80)。
-20. (2026-12-27 cv1648b)乙類數值屬性 191 個未套用無效值取預設:無效值照原樣寫入樣式而由瀏覽器略去(規則帳本 23.6)。
+19. (已處置,2026-12-28 cv1672)`WListCheck`、`WListRadio` 之 `items` 含內容完全相同之項目時,各筆一併顯示勾選、一併取消(規則帳本 R-LST-SAME,回饋 #80)。
+20. (已知限制,2026-12-28 cv1672 量測後定)乙類數值屬性 191 個不套用無效值取預設:無效值時該項樣式不生效;試作之耗時逾上限(規則帳本 23.5,回饋 #82)。
 21. (2026-12-27 cv1648b)`WGroupChipScrollCore` 於相鄰兩幀內往返兩次者,預留之 8px 停在舊值至下一次尺寸改變(規則帳本二十五)。
-22. (2026-12-27 cv1648b)`WPanelScrolly` 之 `viewHeightMax` 有宣告而從未讀取,給任何值皆無作用;原有情形,未改,待裁示(回饋 #86)。
-23. (2026-12-27 cv1648b)兩處行為正確而沒有測試守住:`WImageCascading` 下載中換圖時即移除舊圖之隱藏容器、`WGroupChipScrollCore` 於事件待送期間只有按鈕列之寬改變者(回饋 #87)。
+22. (已處置,2026-12-28 cv1672)`WPanelScrolly` 之 `viewHeightMax` 從未讀取,已移除(回饋 #86)。
+23. (已處置,2026-12-28 cv1672)兩處行為已各補測試(`e2e-imageCascading`、`e2e-resizeRace`):`WImageCascading` 下載中換圖時即移除舊圖之隱藏容器、`WGroupChipScrollCore` 於事件待送期間只有按鈕列之寬改變者(回饋 #87)。
+24. (2026-12-28 cv1672;已修)`WColorSelectPanelHsva` 之 `value` 給顏色名稱(如 `'red'`)時掛載即報一次無限更新警告:改以原字串判斷是否為新值(回饋 #88)。
+25. (2026-12-28 cv1672;已修)單獨使用之色彩元件給空字串或無法解析之顏色時報錯,其中 `WColorSelectPanel`、`WColorSelectPanelBlock`、`WColorSelectPanelHsva` 其後給正確顏色仍永遠空白:一律以宣告之預設顯示,不送出,改為可辨識後同步(規則 R-CS-VALUE,`e2e-colorInvalid`)。

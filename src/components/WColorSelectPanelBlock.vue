@@ -31,7 +31,7 @@
 
 <script>
 import oc from 'wsemi/src/color.mjs'
-import convertColor from '../js/convertColor.mjs'
+import { colorOr } from '../js/colorSelectValue.mjs'
 import WColorPickHexagonGray from './WColorPickHexagonGray.vue'
 import WColorPickAlpha from './WColorPickAlpha.vue'
 import numOr from '../js/numOr.mjs'
@@ -93,7 +93,7 @@ export default {
         changeValue: function() {
             let vo = this
 
-            let color = convertColor(vo.value)
+            let color = colorOr(vo.value, '#FFFFFF')
 
             let t = oc.toRgba(color)
             // console.log('t', t)

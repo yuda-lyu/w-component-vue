@@ -149,6 +149,7 @@ import get from 'lodash-es/get.js'
 import size from 'lodash-es/size.js'
 import each from 'lodash-es/each.js'
 import map from 'lodash-es/map.js'
+import find from 'lodash-es/find.js'
 import every from 'lodash-es/every.js'
 import join from 'lodash-es/join.js'
 import isEqual from 'lodash-es/isEqual.js'
@@ -172,7 +173,7 @@ import WListVertical from './WListVertical.vue'
 
 /**
  * @vue-prop {Boolean} [multiCheck=true] 輸入是否為複選模式布林值，預設true
- * @vue-prop {Array} [items=[]] 輸入項目的字串陣列或物件陣列，預設[]。內容完全相同之項目視為同一項：input只含其內容，click之kitem為所點者於items內之索引；內容重複者單選時不顯示勾選，多選時勾選後再點不會取消，故各項目之內容宜相異
+ * @vue-prop {Array} [items=[]] 輸入項目的字串陣列或物件陣列，預設[]。內容完全相同之項目視為同一項：input只含其內容，click之kitem為所點者於items內之索引；內容重複者各筆一併顯示勾選，多選時再點任一筆即各筆一併取消
  * @vue-prop {Array|String|Object} [value=null] 輸入單、複選陣列、字串或物件陣列，預設null
  * @vue-prop {String} [keyText='text'] 輸入項目為物件時，存放顯示文字之欄位字串，預設'text'
  * @vue-prop {String} [keyIcon='icon'] 輸入項目為物件時，存放圖標之欄位字串，預設'icon'
@@ -672,7 +673,7 @@ export default {
             let vk = null
             each(vo.items, (_v, k) => {
                 if (isEqual(_v, v)) {
-                    vk = vo.getKeyFromItemAndInd(v, k)
+                    vk = vo.getKeyFromItemAndInd(_v, k) //以該筆自己之內容取鍵, 內容相同之物件其鍵序可不同
                     return false //跳出
                 }
             })
@@ -690,7 +691,7 @@ export default {
             //check
             let check = null
             if (vo.multiCheck) {
-                check = arrHas(value, vt)
+                check = arrHas(value, [vt]) //vt本身可為陣列(keyPickForObjItem所指之欄位值), 須整個比對而非逐元素
             }
             else {
                 check = isEqual(value, vt)
@@ -759,12 +760,21 @@ export default {
             //kpCheck
             let kLast = null
             let kpCheck = {}
+            let kpFirst = {} //已勾選之各內容之第一筆, 依顯示文字分組, 只與同組者比對內容, 使大清單不須兩兩比對
             each(vo.items, (v, k) => {
                 let vk = vo.getKeyFromItemAndInd(v, k) //k為真實ind
-                let check = vo.judgeItem(v, value)
-                kpCheck[vk] = check
-                if (check) {
-                    kLast = vk
+                kpCheck[vk] = false
+                if (vo.judgeItem(v, value)) {
+                    //內容完全相同之項目以其第一筆之鍵代表, 使顯示、取消與input皆只認該鍵, 見getCheck、clickItem
+                    let kt = `|${cstr(vo.isObjValue ? get(v, vo.keyText) : v)}`
+                    kpFirst[kt] = kpFirst[kt] || []
+                    let first = find(kpFirst[kt], (t) => isEqual(t.v, v))
+                    if (!first) {
+                        first = { v, vk }
+                        kpFirst[kt].push(first)
+                    }
+                    kLast = first.vk
+                    kpCheck[kLast] = true
                 }
             })
             // console.log('kpCheck', kpCheck)

@@ -6,6 +6,7 @@
 
         <div style="display:flex;">
             <WColorPickHsv
+                ref="hsv"
                 :width="hsvWidth"
                 :height="hsvHeight"
                 :cursorSize="14"
@@ -45,10 +46,10 @@
 
 <script>
 import oc from 'wsemi/src/color.mjs'
-import convertColor from '../js/convertColor.mjs'
 import WColorPickHsv from './WColorPickHsv.vue'
 import WColorPickHue from './WColorPickHue.vue'
 import WColorPickAlpha from './WColorPickAlpha.vue'
+import { colorOr } from '../js/colorSelectValue.mjs'
 import numOr from '../js/numOr.mjs'
 
 
@@ -114,13 +115,16 @@ export default {
             }
 
             //lock, 因變更colorHue會觸發WColorPickHsv的emit, 此會導致反算value, 又因rgb與hsv有反算誤差, 故會導致變更value時因誤差又馬上須更新value問題, 此處用上鎖機制避免同樣value反算
+            //  colorHue與colorPure皆不變時(如只改透明度)WColorPickHsv不會自行送出, 由trackHsv使其送出而解鎖
             vo.lock = true
 
             // console.log('vo.value', vo.value)
-            vo.valueTrans = convertColor(vo.value)
+            //valueTrans, 記原字串: 記換算後者時, 換算會改變之字串(如'red')恆與value不同而一再視為新值
+            vo.valueTrans = vo.value
             // console.log('vo.valueTrans', vo.valueTrans)
 
-            let t = oc.toHsva(vo.value)
+            //t, 不可辨識者(如資料未到時之空字串)以白色顯示, 其引起之送出同樣由上鎖擋下
+            let t = oc.toHsva(colorOr(vo.value, '#FFFFFF'))
             // console.log('t', t)
 
             let colorHue = '#f00'
@@ -202,14 +206,36 @@ export default {
     },
     methods: {
 
+        //trackHsv, WColorPickHsv送出後, 本元件之狀態再改變時須使其再送出一次: 上鎖者由此解鎖, 未上鎖者調色相與透明度時亦各多送出一次input
+        //  只追蹤最近一次非操作當下之送出所用到者: 該次為解鎖者只有lock, 否則含各顏色; 其後重新建立, 故WColorPickHsv自己所寫回之colorPure不計入
+        trackHsv: function(isUnlock) {
+            let vo = this
+            if (vo.unwatchHsv) {
+                vo.unwatchHsv()
+            }
+            vo.unwatchHsv = vo.$watch(() => (isUnlock ? [vo.lock] : [vo.lock, vo.colorHue, vo.colorPure, vo.colorAlpha]), () => {
+                vo.$refs.hsv.resend()
+            })
+        },
+
         updateColor: function(v, from) {
             // console.log('updateColor', v, from)
 
             let vo = this
 
-            //unlock
-            if (vo.lock && from === 'hsv') {
+            //isUnlock
+            let isUnlock = vo.lock && from === 'hsv'
+            if (isUnlock) {
                 vo.lock = false
+            }
+
+            //trackHsv, 掛載時之送出早於ref之建立
+            if (from === 'hsv' && !(vo.$refs.hsv && vo.$refs.hsv.isPicking)) {
+                vo.trackHsv(isUnlock)
+            }
+
+            //check
+            if (isUnlock) {
                 return
             }
 

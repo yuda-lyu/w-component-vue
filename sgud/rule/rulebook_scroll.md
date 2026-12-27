@@ -51,7 +51,7 @@
 
 ### 15.4 已知限制(文件化)
 
-- `x`／`xy` 之內容寬度為 `max-content`(不自動換行);需換行者由內容自行限寬。面板寬隨父容器,shrink-to-fit 之父容器須另給寬度。`viewHeightMax` 於 `x` 不作用、於 `xy` 為高度上限;未提供寬度上限屬性。
+- `x`／`xy` 之內容寬度為 `max-content`(不自動換行);需換行者由內容自行限寬。面板寬隨父容器,shrink-to-fit 之父容器須另給寬度。`y`／`xy` 之顯示區高度取自使用端給外框之高度(`WPanelScrolly` 無 `viewHeightMax`);`WPanelScrollyCore` 之 `viewHeightMax` 於 `x` 不作用、於 `y`／`xy` 為高度上限;未提供寬度上限屬性。
 - `clipPadding` 只提供上下;左右留白由使用端內容自行 padding。
 - 觸控沿用原生捲動。
 - 覆蓋式捲軸(手機)之自訂捲軸置於面板外裁掉(與縱向版同)。

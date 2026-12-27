@@ -23,7 +23,7 @@
                 <!-- 盡量不要讓display:flex暴露至外層 -->
                 <div :style="`display:flex; align-items:center; ${editable?'cursor:pointer;':''} outline:none;`">
 
-                    <div :style="`border:${colorBlockBorderWidth}px solid ${colors.colorBlockBorderColor}; flex-shrink:0; width:${useColorBlockSize}px; height:${useColorBlockSize}px; box-sizing:border-box; background:${valueOri};`"></div>
+                    <div :style="`border:${colorBlockBorderWidth}px solid ${colors.colorBlockBorderColor}; flex-shrink:0; width:${useColorBlockSize}px; height:${useColorBlockSize}px; box-sizing:border-box; background:${toCssColor(valueOri)};`"></div>
 
                     <template v-if="showColorText">
 
@@ -134,9 +134,9 @@
 
                         <div :style="`display:flex; align-items:center; border:${colorBlockBorderWidth}px solid ${colors.colorBlockBorderColor};`">
 
-                            <div :style="`width:${useColorBlockSize}px; min-width:${useColorBlockSize}px; height:${useColorBlockSize}px; background:${valuePanel};`"></div>
+                            <div :style="`width:${useColorBlockSize}px; min-width:${useColorBlockSize}px; height:${useColorBlockSize}px; background:${toCssColor(valuePanel)};`"></div>
 
-                            <div :style="`width:${useColorBlockSize}px; min-width:${useColorBlockSize}px; height:${useColorBlockSize}px; background:${valueNew};`"></div>
+                            <div :style="`width:${useColorBlockSize}px; min-width:${useColorBlockSize}px; height:${useColorBlockSize}px; background:${toCssColor(valueNew)};`"></div>
 
                         </div>
 
@@ -269,7 +269,7 @@ import genID from 'wsemi/src/genID.mjs'
 import domGetBoudRect from 'wsemi/src/domGetBoudRect.mjs'
 import convertColor from '../js/convertColor.mjs'
 import { resolveColors } from '../js/colorSelectColors.mjs'
-import { isColor, parseValue, toValue } from '../js/colorSelectValue.mjs'
+import { isColor, parseValue, toValue, toCssColor } from '../js/colorSelectValue.mjs'
 import numOr from '../js/numOr.mjs'
 import domResize from '../js/domResize.mjs'
 import trackPress from '../js/trackPress.mjs'
@@ -936,6 +936,8 @@ export default {
 
     },
     methods: {
+
+        toCssColor, //各色塊之底色用, 有些可辨識之顏色字串(例如'#12')不是CSS顏色
 
         //setValueNew, 改變待選色; 收合後才到之事件(如焦點離開輸入框而套用之色碼)不採用, 避免殘留至下次展開
         setValueNew: function(c) {

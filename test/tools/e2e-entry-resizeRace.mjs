@@ -6,8 +6,8 @@ import WTextSuggest from '@src/components/WTextSuggest.vue'
 
 
 //e2e-entry-resizeRace: e2e-resizeRace.test.mjs之測試頁(@src為待測之src資料夾), 以window.mountCase(key, v)掛載單一元件
-//  key: 'imageCascading'、'groupChipScroll'(容器寬為v)、'textSelect'、'textSuggest'(元件高為v)
-//  window.setSize(v): 改變該尺寸; window.settled(): 等偵測器量得並送達; window.race(v0, v1, back): 重現「事件待送期間尺寸又變, 其後改回所報之尺寸」
+//  key: 'imageCascading'、'groupChipScroll'(容器寬為v)、'groupChipRow'(容器寬固定, 各項目文字重複v次)、'textSelect'、'textSuggest'(元件高為v)
+//  window.setSize(v): 改變該尺寸, 須等繪製者(改項目文字)回傳promise; window.settled(): 等偵測器量得並送達; window.race(v0, v1, back): 重現「事件待送期間尺寸又變, 其後改回所報之尺寸」
 //  window.read(): 由畫面讀出依尺寸而定之結果(卡片寬、按鈕列為捲軸讓出之厚度、彈窗與元件之間距)
 
 
@@ -43,6 +43,13 @@ let cases = {
             return Math.round(ele.parentNode.getBoundingClientRect().height)
         },
     },
+    groupChipRow: {
+        side: 'text',
+        components: { WGroupChipCheck },
+        data: { items },
+        template: `<WGroupChipCheck :items="items" :selects="[]" :scrollable="true"></WGroupChipCheck>`,
+        read: () => cases.groupChipScroll.read(),
+    },
     textSelect: {
         side: 'height',
         components: { WTextSelect },
@@ -75,6 +82,10 @@ window.read = () => cur.read()
 
 
 window.setSize = (v) => {
+    if (cur.side === 'text') {
+        window.vm.items = items.map((t) => t.repeat(v))
+        return window.vm.$nextTick()
+    }
     ele.style[cur.side] = `${v}px`
 }
 
@@ -92,7 +103,10 @@ window.mountCase = (key, v) => {
         data: () => ({ ...cur.data }),
         template: cur.template,
     })
-    ele = cur.side === 'width' ? frame : null
+    if (cur.side === 'text') {
+        frame.style.width = '900px'
+    }
+    ele = cur.side === 'height' ? null : frame
     if (ele) {
         window.setSize(v)
         window.vm.$mount(el)
@@ -134,7 +148,10 @@ window.race = async (v0, v1, back) => {
     finally {
         window.setTimeout = pre
     }
-    window.setSize(v0)
+    let pm = window.setSize(v0)
+    if (pm) {
+        await pm
+    }
     held.forEach((f) => f())
     if (back === 'frame') {
         await nextFrame()

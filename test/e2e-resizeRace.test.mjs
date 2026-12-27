@@ -78,6 +78,8 @@ describe(NAME, function() {
         { key: 'imageCascading', name: 'WImageCascading: 圖片寬', v0: 300, v1: 600, sel: null },
         { key: 'groupChipScroll', name: 'WGroupChipCheck之scrollable: 由放得下變為須捲動', v0: 900, v1: 200, sel: null },
         { key: 'groupChipScroll', name: 'WGroupChipCheck之scrollable: 由須捲動變為放得下', v0: 200, v1: 900, sel: null },
+        { key: 'groupChipRow', name: 'WGroupChipCheck之scrollable: 容器寬不變而項目文字變長, 由放得下變為須捲動', v0: 1, v1: 4, sel: null },
+        { key: 'groupChipRow', name: 'WGroupChipCheck之scrollable: 容器寬不變而項目文字變短, 由須捲動變為放得下', v0: 4, v1: 1, sel: null },
         { key: 'textSelect', name: 'WTextSelect: 彈窗與元件之間距', v0: 34, v1: 74, sel: '#frame [tabindex="0"]' },
         { key: 'textSuggest', name: 'WTextSuggest: 彈窗與元件之間距', v0: 34, v1: 74, sel: '#frame input' },
     ]

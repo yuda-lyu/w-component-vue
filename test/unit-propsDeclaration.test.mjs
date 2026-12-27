@@ -100,5 +100,10 @@ describe(NAME, function() {
         }
     })
 
+    it('WPanelScrolly不宣告viewHeightMax(顯示區高度取自外框), WPanelScrollyCore仍有', async function() {
+        assert.equal('viewHeightMax' in await declOf('WPanelScrolly'), false)
+        assert.deepEqual((await declOf('WPanelScrollyCore')).viewHeightMax, ['Number', 400])
+    })
+
 
 })
