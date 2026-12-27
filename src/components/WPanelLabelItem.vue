@@ -32,7 +32,7 @@
                     <td
                         :style="[
                             {
-                                paddingRight:`${space+8}px`,
+                                paddingRight:`${useSpace+8}px`,
                             },
                         ]"
                     ></td>
@@ -87,7 +87,7 @@
                             fontSize:labelFontSize,
                             textAlign:labelHorizontalAlign,
                             paddingTop:`${labelShiftTop}px`,
-                            paddingBottom:`${space}px`,
+                            paddingBottom:`${useSpace}px`,
                         },
                     ]"
                 >
@@ -116,8 +116,7 @@
 </template>
 
 <script>
-import isnum from 'wsemi/src/isnum.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
+import numOr from '../js/numOr.mjs'
 import convertColor from '../js/convertColor.mjs'
 
 
@@ -191,13 +190,17 @@ export default {
     },
     computed: {
 
+        useSpace: function() {
+            return numOr(this.space, 0)
+        },
+
         useLabelWidth: function() {
             //console.log('computed useLabelWidth')
 
             let vo = this
 
-            if (isnum(vo.labelWidth)) {
-                let w = cdbl(vo.labelWidth)
+            let w = numOr(vo.labelWidth, null)
+            if (w !== null) {
                 return { width: `${w}px` }
             }
 
@@ -209,8 +212,8 @@ export default {
 
             let vo = this
 
-            if (isnum(vo.labelHeight)) {
-                let h = cdbl(vo.labelHeight)
+            let h = numOr(vo.labelHeight, null)
+            if (h !== null) {
                 return { height: `${h}px` }
             }
 

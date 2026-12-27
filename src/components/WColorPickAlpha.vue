@@ -5,8 +5,8 @@
     <WPickSurface
         :changeValue="changeValue"
         :changeColor="changeColor"
-        :width="width"
-        :height="height"
+        :width="useWidth"
+        :height="useHeight"
         :cursorSize="cursorSize"
         :axis="'x'"
         :locLeft="curLocLeft"
@@ -15,7 +15,7 @@
 
             <div :style="`
                 position:absolute; left:0px; top:0px;
-                width:${width}px; height:${height}px;
+                width:${useWidth}px; height:${useHeight}px;
                 background-image: url(${aimg});
                 background-repeat:repeat;
             `">
@@ -30,7 +30,7 @@
 
             <div :style="`
                 position:absolute; left:0px; top:0px;
-                width:${width}px; height:${height}px;
+                width:${useWidth}px; height:${useHeight}px;
                 background:linear-gradient(to left, ${colorTrans}, transparent);
             `"></div>
 
@@ -91,6 +91,14 @@ export default {
     },
     computed: {
 
+        useWidth: function() {
+            return numOr(this.width, 200)
+        },
+
+        useHeight: function() {
+            return numOr(this.height, 20)
+        },
+
         changeValue: function() {
             let vo = this
             vo.valueTrans = numOr(vo.value, 1)
@@ -119,7 +127,7 @@ export default {
         updateCurLocByValue: function() {
             let vo = this
 
-            let curLocLeft = vo.valueTrans * (vo.width - 1)
+            let curLocLeft = vo.valueTrans * (vo.useWidth - 1)
 
             vo.curLocLeft = curLocLeft
             // console.log('updateCurLocByValue curLocLeft', curLocLeft)
@@ -129,7 +137,7 @@ export default {
         updateAlpha: function() {
             let vo = this
             let xmin = 0
-            let xmax = (vo.width - 1)
+            let xmax = (vo.useWidth - 1)
             let rx = 0
             if ((xmax - xmin - 1) > 0) {
                 rx = (vo.curLocLeft - xmin) / (xmax - xmin)

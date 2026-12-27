@@ -8,7 +8,7 @@
             class="WGroupChipScroll"
             :style="`margin:-${pad.top}px 0px -${pad.bottom-barReserve}px 0px; pointer-events:none;`"
             v-domresize="{event:'resize',tolerancePixel:0}"
-            @domresize="resizeRow"
+            @domresize="(msg)=>{resizeRow('wrap',msg)}"
         >
 
             <WPanelScrolly
@@ -22,7 +22,7 @@
                     ref="row"
                     :style="`position:relative; display:flex; align-items:center; justify-content:${align==='center'?'center':'flex-start'}; padding:0px ${pad.right}px 0px ${pad.left}px; pointer-events:auto;`"
                     v-domresize="{event:'resize',tolerancePixel:0}"
-                    @domresize="resizeRow"
+                    @domresize="(msg)=>{resizeRow('row',msg)}"
                 >
                     <slot></slot>
                 </div>
@@ -38,6 +38,7 @@
 import each from 'lodash-es/each.js'
 import filter from 'lodash-es/filter.js'
 import find from 'lodash-es/find.js'
+import get from 'lodash-es/get.js'
 import isEqual from 'lodash-es/isEqual.js'
 import last from 'lodash-es/last.js'
 import some from 'lodash-es/some.js'
@@ -125,12 +126,17 @@ export default {
 
     },
     created: function() {
-        //刻意不置於data之實例欄位(非響應式): 陰影已量測旗標、已知作用中清單、捲入目標、待捲入旗標、上次之寬度
+        //刻意不置於data之實例欄位(非響應式): 陰影已量測旗標、已知作用中清單、捲入目標、待捲入旗標、上次之寬度、兩受監聽元素最近所報之寬度、最近一次排定之再判斷
         this.___measured___ = false
         this.___actives___ = []
         this.___target___ = null
         this.___pending___ = false
         this.___widths___ = ''
+        this.___reported___ = {}
+        this.___tagRecheck___ = null
+    },
+    beforeDestroy: function() {
+        this.___tagRecheck___ = null
     },
     mounted: function() {
         let vo = this
@@ -223,8 +229,8 @@ export default {
 
         },
 
-        //resizeRow, 按鈕列或面板寬改變時重新判斷可捲與否, 並使捲入目標仍在可見範圍
-        resizeRow: function() {
+        //resizeRow, 按鈕列或面板(which為'row'或'wrap')寬改變時重新判斷可捲與否, 並使捲入目標仍在可見範圍
+        resizeRow: function(which, msg) {
             let vo = this
 
             //掛載時尚未接上文件者於此補量
@@ -232,10 +238,25 @@ export default {
                 vo.measureShadow()
             }
 
+            vo.___reported___[which] = get(msg, 'snew.offsetWidth', null)
+            vo.updateOverflow()
+
+        },
+
+        //updateOverflow, 兩寬皆讀當下者(分別取所報者會以不同時點之兩寬相比, 使捲軸閃現)
+        //  與所報者不同者為事件待送期間寬度又變, 若於下一幀之前改回所報之寬, 偵測器不再發事件, 故於下一幀繪製後再判斷一次; 相同即停止, 不逐幀重複
+        updateOverflow: function() {
+            let vo = this
+
             let wrap = vo.$refs.wrap
             let row = vo.$refs.row
             if (!wrap || !row) {
                 return
+            }
+
+            let { wrap: w = null, row: r = null } = vo.___reported___
+            if ((w !== null && w !== wrap.offsetWidth) || (r !== null && r !== row.offsetWidth)) {
+                vo.recheckOverflow()
             }
 
             vo.overflow = row.offsetWidth > wrap.clientWidth
@@ -246,6 +267,21 @@ export default {
                 vo.requestScroll()
             }
 
+        },
+
+        //recheckOverflow, 下一幀繪製後(requestAnimationFrame之後之巨任務)再判斷一次, 重複排定者只有最後一次有效
+        recheckOverflow: function() {
+            let vo = this
+            let tag = {}
+            vo.___tagRecheck___ = tag
+            requestAnimationFrame(() => {
+                setTimeout(() => {
+                    if (vo.___tagRecheck___ === tag) {
+                        vo.___reported___ = {}
+                        vo.updateOverflow()
+                    }
+                }, 0)
+            })
         },
 
     },

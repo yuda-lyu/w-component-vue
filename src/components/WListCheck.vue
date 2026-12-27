@@ -33,7 +33,7 @@
             :itemCursorPointer="itemCursorPointer"
             :query="queryTrans"
             :funFilter="queryFunFilter"
-            @click="(vitem,kitem)=>{clickItem(vitem.data,kitem)}"
+            @click="(vitem)=>{clickItem(vitem.data,vitem.kitemOri)}"
         >
 
             <template v-slot:header>
@@ -172,7 +172,7 @@ import WListVertical from './WListVertical.vue'
 
 /**
  * @vue-prop {Boolean} [multiCheck=true] 輸入是否為複選模式布林值，預設true
- * @vue-prop {Array} [items=[]] 輸入項目的字串陣列或物件陣列，預設[]
+ * @vue-prop {Array} [items=[]] 輸入項目的字串陣列或物件陣列，預設[]。內容完全相同之項目視為同一項：input只含其內容，click之kitem為所點者於items內之索引；內容重複者單選時不顯示勾選，多選時勾選後再點不會取消，故各項目之內容宜相異
  * @vue-prop {Array|String|Object} [value=null] 輸入單、複選陣列、字串或物件陣列，預設null
  * @vue-prop {String} [keyText='text'] 輸入項目為物件時，存放顯示文字之欄位字串，預設'text'
  * @vue-prop {String} [keyIcon='icon'] 輸入項目為物件時，存放圖標之欄位字串，預設'icon'
@@ -709,23 +709,26 @@ export default {
                 return true
             }
 
+            //item, 傳入之v為modifyItems所包裝者, 原項目於其data; 逐項判斷是否為物件, 使字串與物件混用者各自可過濾
+            let item = v.data
+
             //vt
             let vt = null
-            if (vo.isObjValue) {
+            if (isobj(item)) {
                 if (isearr(vo.queryKeysPickForObjItem)) {
                     let ks = []
                     each(vo.queryKeysPickForObjItem, (k) => {
-                        let kk = get(v, `data.${k}`)
+                        let kk = get(item, k)
                         ks.push(kk)
                     })
                     vt = join(ks, '|')
                 }
                 else {
-                    vt = o2j(v)
+                    vt = o2j(item)
                 }
             }
             else {
-                vt = cstr(v)
+                vt = cstr(item)
             }
             vt = vt.toLowerCase()
             // console.log('vt', vt)
@@ -795,6 +798,7 @@ export default {
                     [vo.keyIcon]: icon,
                     editable,
                     data: v,
+                    kitemOri: k, //於items內之索引, 過濾後之清單序號與之不同, 內容重複者亦無法以內容反查
                 }
                 return item
             })
@@ -820,8 +824,8 @@ export default {
             let kpCheck = cloneDeep(vo.kpCheck)
             // console.log('kpCheck(cloneDeep)', kpCheck)
 
-            //vk
-            let vk = vo.getKeyFromItem(item) //kitem可能受list query影響, 為非真實ind
+            //vk, 勾選以項目內容為準, 內容完全相同之項目視為同一項, 皆以其第一筆之鍵代表
+            let vk = vo.getKeyFromItem(item)
             // console.log('vk', vk)
 
             //modify
@@ -831,14 +835,14 @@ export default {
             }
             else {
                 //單選
-                if (!kpCheck[kitem]) {
+                if (!kpCheck[vk]) {
                     each(kpCheck, (v, k) => {
                         kpCheck[k] = false
                     })
                     kpCheck[vk] = true
                 }
                 // else { //不提供單選時點擊已勾選能取消機制
-                //     kpCheck[kitem] = !kpCheck[kitem]
+                //     kpCheck[vk] = !kpCheck[vk]
                 // }
             }
             // console.log('kpCheck', kpCheck)
@@ -879,8 +883,8 @@ export default {
             //emit
             vo.$emit('click', {
                 check: kpCheck[vk],
-                item: cloneDeep(vo.items[kitem]),
-                kitem,
+                item: cloneDeep(item),
+                kitem, //於items內之索引
             })
 
             //emit

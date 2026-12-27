@@ -11,10 +11,10 @@
         <!-- 代價: 本列(高度sliderSize)上起手之垂直捲動手勢會失效 -->
         <div
             ref="divRow"
-            :style="`position:relative; width:100%; height:${sliderSize}px; touch-action:none; ${editable?'cursor:pointer;':''}`"
+            :style="`position:relative; width:100%; height:${useSliderSize}px; touch-action:none; ${editable?'cursor:pointer;':''}`"
         >
 
-            <div :style="`position:absolute; top:${sliderSize/2-progHeight/2}px; left:${sliderSize/2}px; width:${progWidth}px;`">
+            <div :style="`position:absolute; top:${useSliderSize/2-useProgHeight/2}px; left:${useSliderSize/2}px; width:${progWidth}px;`">
 
                 <div
                     ref="divPanel"
@@ -22,23 +22,23 @@
                 >
 
                     <div
-                        :style="`${useProgBorderRadius} overflow:hidden; width:${progWidth}px; height:${progHeight}px;`"
+                        :style="`${useProgBorderRadius} overflow:hidden; width:${progWidth}px; height:${useProgHeight}px;`"
                     >
                         <div
                             ref="divBarTrack"
-                            :style="`background:${useProgBackgroundColor}; height:${progHeight}px;`"
+                            :style="`background:${useProgBackgroundColor}; height:${useProgHeight}px;`"
 
                         >
                             <div
                                 ref="divBarProgress"
-                                :style="`background:${useProgColor}; width:${(rt)*progWidth}px; height:${progHeight}px;`"
+                                :style="`background:${useProgColor}; width:${(rt)*progWidth}px; height:${useProgHeight}px;`"
                             ></div>
                         </div>
                     </div>
 
                     <div
                         ref="divTriggerOuter"
-                        :style="`position:absolute; left:${(rt)*progWidth-widthCir/2}px; top:${progHeight/2-heightCir/2}px; z-index:1; ${editable?'cursor:pointer;':''}`"
+                        :style="`position:absolute; left:${(rt)*progWidth-widthCir/2}px; top:${useProgHeight/2-heightCir/2}px; z-index:1; ${editable?'cursor:pointer;':''}`"
                     >
 
                         <div
@@ -51,7 +51,7 @@
 
                     <div
                         ref="divBar"
-                        :style="`position:absolute; left:${(r)*progWidth-widthCir/2}px; top:${progHeight/2-heightCir/2}px; z-index:2; ${editable?'cursor:pointer;':''}`"
+                        :style="`position:absolute; left:${(r)*progWidth-widthCir/2}px; top:${useProgHeight/2-heightCir/2}px; z-index:2; ${editable?'cursor:pointer;':''}`"
                     >
 
                         <div
@@ -92,7 +92,6 @@
 
 <script>
 import get from 'lodash-es/get.js'
-import isNumber from 'lodash-es/isNumber.js'
 import dig from 'wsemi/src/dig.mjs'
 import round from 'wsemi/src/round.mjs'
 import cdbl from 'wsemi/src/cdbl.mjs'
@@ -320,9 +319,19 @@ export default {
             return ''
         },
 
+        useSliderSize: function() {
+            let vo = this
+            return numOr(vo.sliderSize, 20)
+        },
+
+        useProgHeight: function() {
+            let vo = this
+            return numOr(vo.progHeight, 4)
+        },
+
         heightCir: function() {
             let vo = this
-            return vo.sliderSize
+            return vo.useSliderSize
         },
 
         widthCir: function() {
@@ -335,8 +344,9 @@ export default {
 
             let vo = this
 
-            //check
+            //check, 拖曳中轉為不可編輯者提示窗隨即隱藏, 一併釋放其定位器
             if (!vo.editable) {
+                vo.hidePopper()
                 return
             }
 
@@ -364,7 +374,7 @@ export default {
 
         progWidth: function() {
             let vo = this
-            return vo.panelWidth - vo.sliderSize
+            return vo.panelWidth - vo.useSliderSize
         },
 
         useProgBorderRadius: function() {
@@ -439,10 +449,7 @@ export default {
 
             let vo = this
 
-            if (isNumber(vo.tooltipBorderRadius)) {
-                return `border-radius:${vo.tooltipBorderRadius}px;`
-            }
-            return ''
+            return `border-radius:${numOr(vo.tooltipBorderRadius, 4)}px;`
         },
 
         useTooltipTextFontSize: function() {
@@ -477,7 +484,7 @@ export default {
             let t = (vo.rt) * vo.useValueRange + vo.useValueMin
 
             //dig
-            let c = dig(t, vo.valueDecimal)
+            let c = dig(t, numOr(vo.valueDecimal, 0))
 
             return c
         },
@@ -538,6 +545,9 @@ export default {
 
             let vo = this
 
+            //___dragAt___, 最後一次收到之指標位置(非響應式), 供放開時判斷是否移動過
+            vo.___dragAt___ = msg.clientX
+
             //check
             if (!vo.editable) {
                 return
@@ -545,7 +555,7 @@ export default {
 
             //r
             let bd = vo.$el.getBoundingClientRect()
-            let x = msg.clientX - vo.sliderSize / 2
+            let x = msg.clientX - vo.useSliderSize / 2
             let w = vo.progWidth //vo.$el.offsetWidth
             let r = 0
             if (w > 0) {
@@ -580,6 +590,9 @@ export default {
             //dragTrans, 使提示窗顯示, 並讓放開時effecting之else分支把r收斂回rt
             vo.dragTrans = true
 
+            //___dragAt___, 按於把手者不定值, 亦須記錄按下處
+            vo.___dragAt___ = msg.clientX
+
             //check, 按於把手上只起手不定值, 否則「按住鈕不動即放開」會跳值(Radix Slider同法: thumbs.has(target)時不onSlideStart)
             //須用contains不可用===, 因按於鈕中心時target為divBar內之透明圓子節點, 按於20x20方框四角時target才為divBar自身
             let target = msg.event.target
@@ -599,8 +612,15 @@ export default {
 
         },
 
-        freeBar: function() {
+        freeBar: function(msg) {
             let vo = this
+
+            //以放開處定值: 最後之移動事件可能未送達. 僅限正常放開, 取消、接手、移出視窗後才得知已放開者, 其座標非放開處;
+            //  差不到1px視為未移動: 移動事件之座標可帶小數而放開事件為整數, 按住把手不動即放開者不得改值. 拖曳中轉為不可編輯者由dragBar擋下
+            if (msg.reason === 'up' && Math.abs(msg.event.clientX - vo.___dragAt___) >= 1) {
+                vo.dragBar({ clientX: msg.event.clientX })
+            }
+
             vo.dragTrans = false
         },
 
@@ -678,7 +698,7 @@ export default {
                                 // else {
                                 //     return []
                                 // }
-                                return [0, vo.tooltipPlacementDist] //[Skidding, Distance]
+                                return [0, numOr(vo.tooltipPlacementDist, 5)] //[Skidding, Distance]
                             },
                         },
                     },

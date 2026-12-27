@@ -43,8 +43,8 @@
                     :shadowActive="shadowActive"
                     :shadowActiveStyle="shadowActiveStyle"
                     :paddingStyle="paddingStyle"
-                    :shiftLeft="shiftLeft+item.spcShiftLeft"
-                    :shiftRight="shiftRight+item.spcShiftRight"
+                    :shiftLeft="useShiftLeft+item.spcShiftLeft"
+                    :shiftRight="useShiftRight+item.spcShiftRight"
                     :loading="loading"
                     :loadingColor="loadingColor"
                     :editable="editable"
@@ -79,6 +79,7 @@ import isestr from 'wsemi/src/isestr.mjs'
 import WButtonChip from './WButtonChip.vue'
 import WGroupChipScrollCore from './WGroupChipScrollCore.vue'
 import parseSpace from '../js/parseSpace.mjs'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -368,6 +369,18 @@ export default {
     },
     computed: {
 
+        useShiftLeft: function() {
+            return numOr(this.shiftLeft, 0)
+        },
+
+        useShiftRight: function() {
+            return numOr(this.shiftRight, 0)
+        },
+
+        useGroupShift: function() {
+            return numOr(this.groupShift, 5)
+        },
+
         changeItems: function () {
             //console.log('computed changeItems')
 
@@ -504,10 +517,10 @@ export default {
                 let spcShiftRight = 0
                 if (vo.group) {
                     if (k === 0) {
-                        spcShiftLeft = vo.groupShift
+                        spcShiftLeft = vo.useGroupShift
                     }
                     else if (k === t.length - 1) {
-                        spcShiftRight = vo.groupShift
+                        spcShiftRight = vo.useGroupShift
                     }
                 }
                 o.spcShiftLeft = spcShiftLeft

@@ -1,8 +1,8 @@
 import isNumber from 'lodash-es/isNumber.js'
 import isArray from 'lodash-es/isArray.js'
-import isstr from 'wsemi/src/isstr.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 import isobj from 'wsemi/src/isobj.mjs'
+import numOr from './numOr.mjs'
 
 
 //panelDivideLayout: WPanelDivideMulti之佈局與分隔條位置計算(純函數, 不碰DOM)
@@ -13,15 +13,9 @@ import isobj from 'wsemi/src/isobj.mjs'
 let E = 1e-9
 
 
-//toCount, 切分數轉正整數: 數字字串視同數字, 小數捨去, 小於1者為1, 非有限數字者為1
+//toCount, 切分數轉正整數: 數字字串視同數字, 小數捨去, 小於1者為1, 無效者(判定同numOr)為1
 function toCount(v) {
-    if (isstr(v)) {
-        v = Number(v)
-    }
-    if (!isNumber(v) || !isFinite(v)) {
-        return 1
-    }
-    return Math.max(Math.floor(v), 1)
+    return Math.max(Math.floor(numOr(v, 1)), 1)
 }
 
 

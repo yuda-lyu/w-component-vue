@@ -41,13 +41,13 @@
 </template>
 
 <script>
-import isnum from 'wsemi/src/isnum.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 import replace from 'wsemi/src/replace.mjs'
 import waitFun from 'wsemi/src/waitFun.mjs'
 import domIsRendered from 'wsemi/src/domIsRendered.mjs'
 import domResize from '../js/domResize.mjs'
 import convertColor from '../js/convertColor.mjs'
+import { lenOr } from '../js/numOr.mjs'
 
 
 /**
@@ -128,11 +128,9 @@ export default {
             let vo = this
 
             let h = ''
-            if (isnum(vo.height)) {
-                h = `height:${vo.height}px;` //line-height:${vo.height}px;
-            }
-            else if (isestr(vo.height)) {
-                h = `height:${vo.height};` //line-height:${vo.height}px;
+            let len = lenOr(vo.height, '')
+            if (len !== '') {
+                h = `height:${len};`
             }
 
             return h

@@ -1,5 +1,5 @@
 import assert from 'assert/strict'
-import numOr from '../src/js/numOr.mjs'
+import numOr, { lenOr } from '../src/js/numOr.mjs'
 
 
 //unit-numOr: 元件數值prop之共用取值函數, 有效數字回數字, 無效或超出範圍回預設值
@@ -45,6 +45,21 @@ describe('unit-numOr', function() {
         assert.equal(numOr(1, 9, { lt: 1 }), 9)
         assert.equal(numOr('5', 9, { min: 0, max: 4 }), 9)
         assert.equal(numOr(null, 9, { min: 0 }), 9)
+    })
+
+    it('opt.use為timer: 毫秒以計時器上限檢查, 超過者回預設值而不夾到上限', function() {
+        for (let [v, r] of [[0, 0], [12.5, 12.5], ['200', 200], [2147483647, 2147483647], [2147483648, 9], [-1, 9], [NaN, 9], [Infinity, 9], ['abc', 9]]) {
+            assert.equal(numOr(v, 9, { use: 'timer' }), r, String(v))
+        }
+    })
+
+    it('lenOr: 有效數字加px, CSS字串原樣, 其餘回預設值', function() {
+        for (let [v, r] of [[0, '0px'], [12.5, '12.5px'], [-3, '-3px'], ['20', '20px'], [' 20 ', '20px'], ['50%', '50%'], ['2rem', '2rem'], ['calc( 100% - 5px )', 'calc( 100% - 5px )'], ['auto', 'auto']]) {
+            assert.equal(lenOr(v, 'def'), r, JSON.stringify(v))
+        }
+        for (let v of [undefined, null, '', ' ', NaN, Infinity, -Infinity, 'Infinity', '0x10', true, {}, [], [5]]) {
+            assert.equal(lenOr(v, 'def'), 'def', String(JSON.stringify(v)))
+        }
     })
 
 })

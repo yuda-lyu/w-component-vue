@@ -21,8 +21,7 @@
 
 <script>
 import domIsVisible from 'wsemi/src/domIsVisible.mjs'
-import isnum from 'wsemi/src/isnum.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
+import numOr from '../js/numOr.mjs'
 import WIconLoading from './WIconLoading.vue'
 
 
@@ -104,7 +103,7 @@ export default {
                     //showed
                     setTimeout(() => {
                         vo.showed = true
-                    }, vo.delay)
+                    }, numOr(vo.delay, 300, { use: 'timer' }))
 
                 }
                 catch (err) {}
@@ -146,28 +145,27 @@ export default {
             let vo = this
 
             //width, height, ratio
-            let width = vo.width
-            let height = vo.height
-            let ratio = vo.ratio
+            let width = numOr(vo.width, null)
+            let height = numOr(vo.height, null)
+            let ratio = numOr(vo.ratio, null)
 
-            if (isnum(width) && isnum(height)) {
-                width = Math.max(cdbl(width), 0)
-                height = Math.max(cdbl(height), 0)
+            if (width !== null && height !== null) {
+                width = Math.max(width, 0)
+                height = Math.max(height, 0)
                 vo.useWidth = width
                 vo.useHeight = height
                 // console.log(`width,height`, width, height)
             }
-            else if (isnum(width) && isnum(ratio)) {
-                width = Math.max(cdbl(width), 0)
-                ratio = Math.max(cdbl(ratio), 0)
+            else if (width !== null && ratio > 0) { //比例不大於0者無法換算高度, 視同未給
+                width = Math.max(width, 0)
                 height = width / ratio
                 vo.useWidth = width
                 vo.useHeight = height
                 // console.log(`width,ratio=>height`, width, ratio, '=>', height)
             }
-            else if (isnum(height) && isnum(ratio)) {
-                height = Math.max(cdbl(height), 0)
-                ratio = Math.max(cdbl(ratio), 0)
+            else if (height !== null && ratio !== null) {
+                height = Math.max(height, 0)
+                ratio = Math.max(ratio, 0)
                 width = height * ratio
                 vo.useWidth = width
                 vo.useHeight = height
@@ -205,7 +203,7 @@ export default {
             vo.loaded = false
 
             //check
-            if (vo.numRetry >= vo.numRetryMax) {
+            if (vo.numRetry >= numOr(vo.numRetryMax, 10)) {
                 console.log(`url[${vo.url}] can not load`)
                 return
             }

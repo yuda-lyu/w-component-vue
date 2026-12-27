@@ -91,6 +91,7 @@ import domIsRendered from 'wsemi/src/domIsRendered.mjs'
 import binarySearch from '../js/binarySearch.mjs'
 import globalMemory from '../js/globalMemory.mjs'
 import parseSpace from '../js/parseSpace.mjs'
+import numOr from '../js/numOr.mjs'
 import WPanelScrollyCore from './WPanelScrollyCore.vue'
 
 
@@ -349,14 +350,17 @@ export default {
 
             }
 
+            //itemMinHeight
+            let itemMinHeight = numOr(vo.itemMinHeight, 24)
+
             //items, lodash使用new Array建構比for+push快
             let items = map(rows, (v, k) => {
                 return {
                     index: k,
-                    height: vo.itemMinHeight,
+                    height: itemMinHeight,
                     displayShow: true, //bol, 是否直接顯示此節點
                     filterShow: true, //bol, 是否過濾後顯示此節點
-                    y: k * vo.itemMinHeight,
+                    y: k * itemMinHeight,
                     row: v,
                 }
             })
@@ -466,7 +470,7 @@ export default {
                 if (indEndActual === null) {
                     indEndActual = n - 1
                 }
-                let indEnd = Math.min(indEndActual + vo.itemsPreload, n - 1)
+                let indEnd = Math.min(indEndActual + numOr(vo.itemsPreload, 5), n - 1)
 
                 //itemsHeightPre
                 let itemsHeightPre = 0
@@ -745,7 +749,7 @@ export default {
                 vo.scrollInfor = {
                     r: 0,
                     t: 0,
-                    b: vo.viewHeightMax,
+                    b: numOr(vo.viewHeightMax, 400),
                     ch: vo.itemsHeight,
                 }
             }
@@ -799,7 +803,7 @@ export default {
                     // console.log('refreshCore 須更新itemsHeight', vo.itemsHeight, '->', itemsHeight)
 
                     //check, 當點擊瞬間減少顯示內容區高度可能比外框高度小, 此時外部給予之scrollTop只能給0
-                    if (itemsHeight <= vo.viewHeightMax) {
+                    if (itemsHeight <= numOr(vo.viewHeightMax, 400)) {
 
                         //check, 若scrollTop非0則需歸零
                         if (vo.scrollTop > 0) {

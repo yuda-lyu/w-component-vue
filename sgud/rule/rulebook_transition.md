@@ -53,9 +53,9 @@
 | 改動範圍 | 須跑之測試檔 |
 |---|---|
 | `src/js/createTransitionState.mjs` | `unit-createTransitionState`、`e2e-transitionState` |
-| `src/js/buildPopper.mjs`、`WTooltip.vue`、`WPopup.vue` | `unit-buildPopper`、`unit-buildPopperTrigger`、`e2e-transitionState`、`e2e-hover`(WButtonCircle 提示框)、`e2e-tooltipTouch`、`e2e-tooltipKeyboard`(第十一節;觸發層之 `triggerTabindex`、事件綁定、Esc、觸控、外框)、`e2e-dialogKeyboard`(`Esc` 註冊表與 WDialog 共用)、`unit-propsDeclaration`(屬性宣告) |
+| `src/js/buildPopper.mjs`、`WTooltip.vue`、`WPopup.vue` | `unit-buildPopper`、`unit-buildPopperTrigger`、`e2e-transitionState`、`e2e-hover`(WButtonCircle 提示框)、`e2e-tooltipTouch`、`e2e-tooltipKeyboard`(第十一節;觸發層之 `triggerTabindex`、事件綁定、Esc、觸控、外框)、`e2e-dialogKeyboard`(`Esc` 註冊表與 WDialog 共用)、`e2e-multiPointer`(第十三節;多指標之點外側判定)、`e2e-colorSelect`、`unit-propsDeclaration`(屬性宣告) |
 | `src/js/popupKeyboardFocus.mjs`、`WPopup.vue`(鍵盤開啟之焦點) | `unit-popupKeyboardFocus`、`e2e-popupKeyboardFocus`、`e2e-dialogKeyboard`(對話框焦點處理同檔)、`e2e-tooltipKeyboard`(第十二節) |
-| `src/js/evKeydownActivate.mjs`、`WCheckbox.vue`、`WImageCascading.vue`、`WImageViewer.vue`、`WButtonCircle.vue`、`WShellEllipse.vue`、`WTreeIconCheckbox.vue`、`WTreeIconToggle.vue`、`WTextSuggestCore.vue`(啟動鍵與焦點輪廓) | `unit-evKeydownActivate`、`e2e-keyboardActivation`、`e2e-buttonChipKeyboard`(共用啟動鍵模組;第十二節) |
+| `src/js/evKeydownActivate.mjs`、`WCheckbox.vue`、`WImageCascading.vue`、`WImageViewer.vue`、`WButtonCircle.vue`、`WShellEllipse.vue`、`WTreeIconCheckbox.vue`、`WTreeIconToggle.vue`、`WTextSuggestCore.vue`(啟動鍵與焦點輪廓) | `unit-evKeydownActivate`、`e2e-keyboardActivation`、`e2e-buttonChipKeyboard`(共用啟動鍵模組;第十二節);`WImageCascading.vue` 另跑 `e2e-imageCascading` |
 | `WButtonChip.vue`(停駐點、啟動鍵、焦點輪廓、拖曳) | `e2e-buttonChipKeyboard`、`e2e-tooltipKeyboard`、`e2e-transitionState`(WGroupTags 以 WButtonChip 組成;第十二節) |
 | `WGroupChipCheck.vue`、`WGroupChipRadio.vue`、`WGroupIconCheck.vue`、`WGroupIconRadio.vue`(相接排列之版面;焦點輪廓疊序 R-KB-STACK) | `e2e-buttonChipKeyboard` |
 | 以 WTooltip、WPopup 為底之元件的 `triggerTabindex` 傳入(`WButtonCircle.vue`、`WButtonChip.vue`、`WTextSuggestCore.vue`)與 `WShellEllipse.vue` 之停駐點 | `e2e-tooltipKeyboard`(各組件 Tab 停駐點表與真 Tab 序)、`e2e-hover`、`e2e-tooltipTouch`(WButtonCircle 觸控) |
@@ -68,7 +68,7 @@
 | `WExplorer.vue`(`convertItems` 之錯誤處理) | `e2e-explorerError` |
 | `WTimedayCore.vue`(日曆核心;`WTimeday`、`WTimedayRange(Core)`、`WTimeminute(Core)`、`WTimeminuteRange(Core)` 共用)、`WTimeday.vue` | `e2e-timeday`、`unit-timedayWeekday`、`e2e-timeRange` |
 | `WTimedayRange(Core).vue`、`WTimeminute(Core).vue`、`WTimeminuteRange(Core).vue`(及其時分清單、外框所用之 `WTextSuggestCore.vue`、`WShellEllipse.vue`) | `e2e-timeRange` |
-| `WAlert.mjs` | `e2e-alert` |
+| `WAlert.mjs` | `e2e-alert`(含鍵盤操作) |
 | `WBadge.vue` | `e2e-badge` |
 | `WPanelScale.vue` | `e2e-panelScale` |
 | `src/js/verifyInputValue.mjs`、`WTextCore.vue`、`WTextIntCore.vue`、`WText.vue`、`WTextInt.vue` | `unit-verifyInputValue`、`e2e-textVerify`、`unit-propsDeclaration`(`WText`、`WTextCore`)、`unit-colorSelect`、`e2e-colorSelectFlat`(選色器之數值框與色碼框) |
@@ -84,7 +84,14 @@
 | `src/js/trackPress.mjs`(按住期間之追蹤;`WColorSelect`、`WColorSelectFlatCore` 取用) | `unit-trackPress`、`unit-colorSelect`(確認鈕之兩版面各案、選擇區之多指操作)、`e2e-colorSelect`(拖曳途中另有手指觸碰) |
 | `src/js/touchDeep.mjs`(`WListHorizontal` 監看項目內容) | `unit-touchDeep`、`unit-listHorizontal` |
 | `src/js/getColorVar.mjs`(`WTooltip`、`WPanelScrollyCore` 取用) | `unit-getColorVar`、`e2e-tooltipKeyboard`、`unit-panelScrollyDirection`、`unit-groupChipScroll` |
-| `src/js/numOr.mjs` | `unit-numOr`、`unit-invalidNumber`、`unit-colorSelect` |
+| `src/js/numOr.mjs`(`numOr`、`lenOr`) | `unit-numOr`、`unit-invalidNumber`、`unit-invalidProps`、`unit-parseSpace`、`unit-colorSelect` |
+| 以屬性為來源之數值之讀取(第二十三節站點表所列之元件與 `binarySearch`、`domRipple`、`createTransitionState`) | `unit-invalidProps`(新增站點須於 `PARAMS` 加列)、`unit-invalidNumber`、`unit-createTransitionState` |
+| `src/js/parseDirection.mjs`、`src/js/parseSpace.mjs` | `unit-parseSpace`、`unit-invalidProps`(`WExplorer` 之高度) |
+| `WImageCascading.vue`(載入與排列) | `e2e-imageCascading`(第二十二節) |
+| `WListCheck.vue`、`WListRadio.vue` | `e2e-listCheckQuery`(第二十二節) |
+| `WPickSurface.vue` | `e2e-multiPointer`(第二十四節)、`unit-invalidNumber`、`e2e-colorSelect`、`e2e-colorSelectFlat` |
+| `WGroupChipScrollCore.vue`、`WTextSelect.vue`、`WTextSuggest.vue`、`WImageCascading.vue` 之尺寸事件處理 | `e2e-resizeRace`(第二十五節)、`unit-groupChipScroll`、`e2e-groupChipScroll`、`e2e-imageCascading` |
+| `test/tools/holdTransition.mjs`(把頁面停在過場途中) | `e2e-drawerFadePassThrough`、`e2e-transitionState` |
 | `WProgressBar.vue`、`WProgressCircle.vue`、`WSlider.vue`、`WColorPickAlpha.vue`、`WPickSurface.vue`、`WPanelDivideHorizontal.vue`、`WPanelDivideVertical.vue`、兩個 `Triple`、`WSegmentsVertical.vue` | `unit-invalidNumber`(含改前版有效值夾具;分割面板四檔與 `WSegmentsVertical` 無其他測試)(第二十節) |
 | `WListHorizontal.vue` | `unit-listHorizontal`(第二十節) |
 | `WColorSelectPanel.vue`、`WColorSelectPanelHsva.vue`、`WColorSelectPanelBlock.vue`、`WColorSelectInput.vue`、`WColorPick*.vue`(選色器內部元件;`WColorPickAlpha.vue` 之無效值另列上一列) | `unit-colorSelect`、`unit-colorSelectInput`(`WColorSelectInput` 單獨使用)、`e2e-colorSelect` |

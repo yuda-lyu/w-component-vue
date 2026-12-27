@@ -67,7 +67,7 @@ function binarySearch(items, fGetValue) {
                 return v.v <= 0
             })
             let r = maxBy(rs, 'v')
-            index = r.i
+            index = r ? r.i : null //無不大於0者(如取值為NaN)視為查無
             run = false
             break
         }

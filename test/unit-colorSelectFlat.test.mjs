@@ -103,9 +103,9 @@ describe(NAME, function() {
         let ct = window.ctOf(0)
         let root = ct.querySelector('.WColorSelectFlatCore')
         let q = ct.getBoundingClientRect()
-        let rows = Array.from(root.children).map((e) => e.getBoundingClientRect())
-        let tools = Array.from(root.children[0].children).map((e) => e.getBoundingClientRect())
-        return { w: q.width, h: q.height, contentWidth: rows[1].width, overflow: ct.scrollWidth - ct.clientWidth, toolOver: Math.max(...tools.map((t) => t.right)) - rows[0].right }
+        let [tool, middle] = root.children //工具列, 中段(其第一列為色域或色票; 中段含左右內距, 故不以其寬為內容寬)
+        let tools = Array.from(tool.children).map((e) => e.getBoundingClientRect())
+        return { w: q.width, h: q.height, contentWidth: middle.children[0].getBoundingClientRect().width, overflow: ct.scrollWidth - ct.clientWidth, toolOver: Math.max(...tools.map((t) => t.right)) - tool.getBoundingClientRect().right }
     })
 
 

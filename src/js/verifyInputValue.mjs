@@ -1,3 +1,4 @@
+import get from 'lodash-es/get.js'
 import chkValue from 'wsemi/src/chkValue.mjs'
 import isbol from 'wsemi/src/isbol.mjs'
 import isstr from 'wsemi/src/isstr.mjs'
@@ -49,7 +50,7 @@ function verifyByCustom(value, funCustom) {
     }
     let r = funCustom(value)
     markHandled(r) //async函數回傳之Promise無err鍵而由下一行拋固定訊息, 其拒絕一併忽略
-    if (!isbol(r.err)) {
+    if (!isbol(get(r, 'err'))) { //未回傳(undefined)、null等亦由此拋固定訊息
         throw new Error(`invalid return.err: must be a boolean when type is 'custom'`)
     }
     if (r.err && !isestr(r.errmsg)) {
@@ -62,10 +63,10 @@ function verifyByCustom(value, funCustom) {
 }
 
 
-function verifyInputValue(value, type, opt = {}) {
+function verifyInputValue(value, type, opt) {
 
     if (type === 'custom') {
-        return verifyByCustom(value, opt.funCustom)
+        return verifyByCustom(value, get(opt, 'funCustom'))
     }
 
     //prop之type宣告為String; 仍給函數者以其回傳值為value且不判錯

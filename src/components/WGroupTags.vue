@@ -1025,9 +1025,10 @@ export default {
                 }
                 else {
 
-                    //check
+                    //check, 存入者為去空白後之值, 故以其查重; 既有項目本身帶空白而與輸入完全相同者亦為重複
+                    let inp = trim(vo.userInput)
                     let r = filter(vo.itemsTrans, (v) => {
-                        return isEqual(v, vo.userInput)
+                        return isEqual(v, inp) || isEqual(v, vo.userInput)
                     })
                     if (size(r) >= 1) {
 
@@ -1049,7 +1050,7 @@ export default {
                     vo.$nextTick(() => {
 
                         //push
-                        vo.itemsTrans.push(trim(vo.userInput))
+                        vo.itemsTrans.push(inp)
 
                         //emit
                         vo.$emit('input', vo.itemsTrans)

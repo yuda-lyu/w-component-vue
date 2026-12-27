@@ -42,7 +42,7 @@
             v-if="enableContinuous"
         >
             <div :style="`position:relative; background:${useProgBackgroundColor}; height:${height}px;`">
-                <div :style="`position:absolute; transition:all ${continuousFirst?0:continuousPeriod}ms linear; left:${continuousShiftX}%; top:0px; background:${useProgColor}; width:${continuousWidth}%; height:${height}px;`"></div>
+                <div :style="`position:absolute; transition:all ${continuousFirst?0:useContinuousPeriod}ms linear; left:${continuousShiftX}%; top:0px; background:${useProgColor}; width:${continuousWidth}%; height:${height}px;`"></div>
             </div>
         </div>
 
@@ -199,6 +199,11 @@ export default {
     },
     computed: {
 
+        useContinuousPeriod: function() {
+            let vo = this
+            return numOr(vo.continuousPeriod, 100, { use: 'timer' })
+        },
+
         changeContinuous: function() {
             let vo = this
             if (vo.enableContinuous) {
@@ -296,7 +301,7 @@ export default {
         digValue: function(value) {
             //console.log('methods digValue', value)
             let vo = this
-            return dig(value, vo.decimal)
+            return dig(value, numOr(vo.decimal, 1))
         },
 
         runContinuous: function() {
@@ -341,11 +346,12 @@ export default {
                 vo.timer = setInterval(() => {
 
                     //continuousRatio
-                    vo.continuousRatio += vo.continuousIncrease
+                    let continuousIncrease = numOr(vo.continuousIncrease, 12)
+                    vo.continuousRatio += continuousIncrease
                     vo.continuousFirst = false
-                    if (vo.continuousRatio >= (100 + vo.continuousIncrease)) {
+                    if (vo.continuousRatio >= (100 + continuousIncrease)) {
                         vo.continuousFirst = true
-                        vo.continuousRatio = -vo.continuousIncrease
+                        vo.continuousRatio = -continuousIncrease
                     }
 
                     //continuousShiftX
@@ -354,7 +360,7 @@ export default {
                     //continuousWidth
                     vo.continuousWidth = waveGausian(vo.continuousRatio)
 
-                }, vo.continuousPeriod)
+                }, vo.useContinuousPeriod)
             }
         },
 

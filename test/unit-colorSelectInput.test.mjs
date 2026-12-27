@@ -280,6 +280,64 @@ describe(NAME, function() {
             noError()
         })
 
+        it('同一輪內連續改變兩次而父層只採用前一次: 為第一次送出時之狀態, 不由顏色反算', async function() {
+            for (let [value, list, got] of [
+                //灰階: 第一次將亮度改為0.7(色相30為先前所打, 灰階反算不出), 第二次改飽和度
+                ['#808080', [[6, '0.7'], [5, '0.5']], ['30', '0', '0.7', '1']],
+                //彩色: 第一次之飽和度0.9由顏色反算為0.902
+                ['#336699', [[5, '0.9'], [6, '0.33']], ['210', '0.9', '0.6', '1']],
+            ]) {
+                await mount({ props: { value }, mode: 'once' })
+                await toHsva()
+                if (value === '#808080') {
+                    await paste(4, '30')
+                    await leave()
+                    assert.deepEqual(await log(), [], '前提: 灰階只改色相不送出')
+                }
+                await page.evaluate((v) => window.putAll(v), list)
+                await settle(page)
+                assert.equal((await log()).length, 2)
+                await page.locator('#host input').nth(6).click()
+                await leave()
+                assert.deepEqual((await texts()).slice(4), got, value)
+
+                //其後父層才採用第二次者: 為第二次送出時之狀態
+                await page.evaluate(() => window.adopt())
+                await settle(page)
+                assert.deepEqual((await texts()).slice(4), value === '#808080' ? ['30', '0.5', '0.7', '1'] : ['210', '0.9', '0.33', '1'], value)
+            }
+            noError()
+        })
+
+        it('灰階不採用後由外部改為另一顏色, 再改為該灰階: 沿用目前之色相, 不還原被拒絕者之色相', async function() {
+            await mount({ props: { value: '#336699' }, mode: 'fixed' })
+            await toHsva()
+            await paste(5, '0')
+            await leave()
+            assert.deepEqual(await log(), ['rgba(153, 153, 153, 1)'])
+            assert.deepEqual((await texts()).slice(4), ['210', '0.667', '0.6', '1'], '前提: 未採用而回到送出前')
+            await set({ value: '#ff0000' })
+            await set({ value: 'rgba(153, 153, 153, 1)' })
+            assert.deepEqual((await texts()).slice(4), ['0', '0', '0.6', '1'])
+            noError()
+        })
+
+        it('連續送出多次而皆未採用, 其後依序採用: 各為當時所送出之狀態', async function() {
+            await mount({ props: { value: '#336699' }, mode: 'fixed' })
+            await toHsva()
+            for (let [i, text] of [[5, '0.9'], [5, '0.8'], [6, '0.33']]) {
+                await paste(i, text)
+                await leave()
+            }
+            let vs = await log()
+            assert.equal(vs.length, 3)
+            for (let [k, r] of [[0, ['210', '0.9', '0.6', '1']], [1, ['210', '0.8', '0.6', '1']], [2, ['210', '0.667', '0.33', '1']]]) {
+                await set({ value: vs[k] })
+                assert.deepEqual((await texts()).slice(4), r, vs[k])
+            }
+            noError()
+        })
+
         it('不採用: 拖滑桿後數值與滑桿皆回到value', async function() {
             await mount({ props: { value: C }, mode: 'fixed' })
             let html = await page.evaluate(() => window.snapAll())
@@ -369,6 +427,23 @@ describe(NAME, function() {
             noError()
         })
 
+        it('送出黑色後尚未採用之期間改黑色之飽和度與色相(不送出): 採用後為剛輸入者', async function() {
+            await mount({ props: { value: '#000000' }, mode: 'delay' })
+            await toHsva()
+            await paste(7, '0.5')
+            await leave()
+            await paste(5, '0.4')
+            await leave()
+            await paste(4, '30')
+            await leave()
+            assert.deepEqual((await texts()).slice(4), ['30', '0.4', '0', '1'])
+            assert.deepEqual(await log(), ['rgba(0, 0, 0, 0.5)'])
+            await page.evaluate(() => window.adopt())
+            await settle(page)
+            assert.deepEqual((await texts()).slice(4), ['30', '0.4', '0', '0.5'])
+            noError()
+        })
+
         it('送出後尚未採用之期間改彩色之色相: 稍後才採用者仍為當時所送出之顏色', async function() {
             await mount({ props: { value: '#808080' }, mode: 'delay' })
             await toHsva()
@@ -382,6 +457,31 @@ describe(NAME, function() {
             assert.deepEqual(await texts(), ['128', '13', '13', '1', '0', '0.9', '0.502', '1'])
             noError()
         })
+
+        for (let [n, hue] of [[99, '30'], [100, '210']]) {
+
+            it(`連續送出而皆未被採用, 其後採用者之後另有${n}次: 送出紀錄留最近100次, 色相為${hue === '30' ? '送出時者' : '目前者'}`, async function() {
+                //送出紀錄之上限: 父層恆不採用者不無限累積
+                await mount({ props: { value: '#336699' }, mode: 'delay' })
+                await toHsva()
+                await page.evaluate(async (m) => {
+                    window.putAll([[4, '30'], [5, '0']])
+                    for (let k = 1; k <= m; k++) { //同一輸入框於同一輪內只送出最後一次, 故逐幀各改一次
+                        await new Promise((resolve) => requestAnimationFrame(resolve))
+                        window.putAll([[7, `0.${String(k).padStart(3, '0')}`]])
+                    }
+                }, n)
+                await settle(page)
+                let rs = await log()
+                assert.equal(rs.length, n + 2, '前提: 每次皆已送出')
+                assert.equal(rs[1], 'rgba(153, 153, 153, 1)')
+                assert.equal((await texts())[4], '210', '前提: 皆未被採用, 已回到送出前')
+                await set({ value: 'rgba(153, 153, 153, 1)' })
+                assert.deepEqual((await texts()).slice(4, 7), [hue, '0', '0.6']) //透明度之輸入框仍在輸入中而顯示所打者, 不比
+                noError()
+            })
+
+        }
 
         it('採用後由外部改回送出前之顏色: 由value反算, 灰階沿用剛輸入之色相', async function() {
             await mount({ props: { value: '#336699' } })

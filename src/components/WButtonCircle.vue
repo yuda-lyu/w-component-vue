@@ -94,6 +94,7 @@ import domRipple from 'wsemi/src/domRipple.mjs'
 import oc from 'wsemi/src/color.mjs'
 import convertColor from '../js/convertColor.mjs'
 import parseSpace from '../js/parseSpace.mjs'
+import { lenOr } from '../js/numOr.mjs'
 import evKeydownActivate, { evKeyupEnter } from '../js/evKeydownActivate.mjs'
 import WIcon from './WIcon.vue'
 import WIconLoading from './WIconLoading.vue'
@@ -385,14 +386,7 @@ export default {
             let vo = this
 
             //bdr
-            let bdr = '0px'
-            if (isnum(vo.borderRadius)) {
-                let r = cdbl(vo.borderRadius)
-                bdr = `${r}px;`
-            }
-            else if (isestr(vo.borderRadius)) {
-                bdr = vo.borderRadius
-            }
+            let bdr = lenOr(vo.borderRadius, '50%')
 
             //四方向radius
             let tl = '0px'

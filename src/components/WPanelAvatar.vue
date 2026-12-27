@@ -6,7 +6,7 @@
         <div style="position:absolute; top:0px; left:0px;">
 
             <div
-                :style="`transition:all 0.3s; padding:0px ${avatarOuterPadding}px ${avatarOuterPadding}px ${avatarOuterPadding}px;`"
+                :style="`transition:all 0.3s; padding:0px ${useAvatarOuterPadding}px ${useAvatarOuterPadding}px ${useAvatarOuterPadding}px;`"
             >
                 <div
                     :class="`${avatarShadow?'shadow-header':''}`"
@@ -35,7 +35,7 @@
 
         </div>
 
-        <div :style="`transition:all 0.3s; padding-top:${avatarHeight/2-shiftVFromAvaterCenter}px;`"></div>
+        <div :style="`transition:all 0.3s; padding-top:${avatarHeight/2-useShiftVFromAvaterCenter}px;`"></div>
 
         <div
             avatarWidth
@@ -45,7 +45,7 @@
 
             <div style="display:flex;">
 
-                <div :style="`transition:all 0.3s; min-width:${avatarOuterPadding+avatarWidth+spaceHBetweenAvatarAndHeader}px; min-height:${avatarOuterPadding+(avatarHeight/2+shiftVFromAvaterCenter)+spaceVBetweenHeaderAndContent}px;`"></div>
+                <div :style="`transition:all 0.3s; min-width:${useAvatarOuterPadding+avatarWidth+useSpaceHBetweenAvatarAndHeader}px; min-height:${useAvatarOuterPadding+(avatarHeight/2+useShiftVFromAvaterCenter)+useSpaceVBetweenHeaderAndContent}px;`"></div>
 
                 <div :style="`transition:all 0.3s; width:100%; padding:${headerPadding}px; display:flex; align-items:${useHeaderVerticalAlign}; justify-content:flex-end;`">
 
@@ -81,6 +81,7 @@ import { mdiForest } from '@mdi/js'
 import convertColor from '../js/convertColor.mjs'
 import domResize from '../js/domResize.mjs'
 import WIcon from './WIcon.vue'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -235,6 +236,22 @@ export default {
         }
     },
     computed: {
+
+        useAvatarOuterPadding: function() {
+            return numOr(this.avatarOuterPadding, 15)
+        },
+
+        useShiftVFromAvaterCenter: function() {
+            return numOr(this.shiftVFromAvaterCenter, 20)
+        },
+
+        useSpaceHBetweenAvatarAndHeader: function() {
+            return numOr(this.spaceHBetweenAvatarAndHeader, 20)
+        },
+
+        useSpaceVBetweenHeaderAndContent: function() {
+            return numOr(this.spaceVBetweenHeaderAndContent, 0)
+        },
 
         useAvatarIconColor: function() {
             //console.log('computed useAvatarIconColor')

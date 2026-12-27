@@ -94,9 +94,10 @@ describe(NAME, function() {
             return { x: q.left - q0.left, y: q.top - q0.top, w: q.width, h: q.height }
         }
         let root = ct.querySelector('.WColorSelectFlatCore')
+        let mid = root.querySelector('.WColorSelectFlatCoreMiddle') //中段(可捲動者), 其內各列與工具列、確認列一併計
         return {
             outer: { x: q0.left, y: q0.top, w: q0.width, h: q0.height },
-            rows: Array.from(root.children).map(rect),
+            rows: Array.from(root.children).flatMap((e) => (e === mid ? Array.from(e.children) : [e])).map(rect),
             tools: Array.from(root.children[0].children).map(rect),
             btn: rect(root.querySelector('.WButtonChipBtn')),
             scroll: [ct.scrollWidth, ct.clientWidth, ct.scrollHeight, ct.clientHeight],
@@ -901,29 +902,140 @@ describe(NAME, function() {
             }
         })
 
+        //layout, 彈窗、工具列、中段與確認鈕之現況: 相對於視窗之上下緣, 是否可點到, 以及中段之捲動量
+        let layout = () => page.evaluate(() => {
+            let ct = window.ctOf(0)
+            let root = ct.querySelector('.WColorSelectFlatCore')
+            let mid = root.querySelector('.WColorSelectFlatCoreMiddle')
+            let at = (e) => {
+                let q = e.getBoundingClientRect()
+                return [q.top, q.bottom]
+            }
+            //hit, 元素中心點之最上層元素為其本身或其內容
+            let hit = (e) => {
+                let q = e.getBoundingClientRect()
+                let h = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2)
+                return !!h && e.contains(h)
+            }
+            return {
+                outer: at(ct),
+                tool: at(root.firstElementChild),
+                tools: Array.from(root.firstElementChild.children).filter((e) => e.offsetHeight > 0).map(hit), //略過無高度之空白間隔
+                btn: at(root.querySelector('.WButtonChipBtn')),
+                btnHit: hit(root.querySelector('.WButtonChipBtn')),
+                hex: hit(root.querySelector('input[aria-label="HEX"]')),
+                last: mid ? hit(Array.from(mid.querySelectorAll('input:not([type="radio"])')).pop()) : null, //中段最末列之輸入框
+                mid: mid ? [mid.scrollTop, mid.scrollHeight, mid.clientHeight] : null,
+                ct: [ct.scrollTop, ct.scrollHeight, ct.clientHeight],
+            }
+        })
+
+        //openAt, 觸發區距頂pad時以滑鼠展開
+        let openAt = async (width, height, pad) => {
+            await open({ viewport: { width, height } }, br)
+            await mountFlat(page, {}, { hostStyle: `padding-top:${pad}px;` })
+            await page.locator('#cs0 .WTooltipTrigger').click()
+            await page.waitForFunction(() => window.panelOf(0).getAttribute('state') === 'opened', null, { timeout: 10000 })
+            await away(page)
+        }
+
+        for (let height of [760, 600, 480, 360]) {
+            for (let [at, pad] of [['上', 20], ['中', Math.round(height / 2) - 10], ['下', height - 60]]) {
+
+                it(`可視高${height}、觸發區在${at}: 彈窗不超出視窗, 工具列與確認鈕恆可見可點, 放不下時只捲中段`, async function() {
+                    await openAt(800, height, pad)
+                    let r = await layout()
+                    assert.ok(r.outer[0] >= 0 && r.outer[1] <= height, `out of viewport ${JSON.stringify(r)}`)
+                    assert.ok(r.tools.length === 3 && r.tools.every(Boolean), `toolbar ${JSON.stringify(r)}`)
+                    assert.deepEqual([r.hex, r.btnHit], [true, true], `confirm row ${JSON.stringify(r)}`)
+                    assert.equal(r.ct[1], r.ct[2], `container scrolls ${JSON.stringify(r)}`)
+                    let full = r.outer[1] - r.outer[0] === 476
+                    assert.equal(r.mid[1] > r.mid[2], !full, JSON.stringify(r))
+                    assert.equal(r.last, full, JSON.stringify(r))
+
+                    //滾輪於中段上: 只捲中段, 可捲至最末列, 工具列與確認鈕不動
+                    if (!full) {
+                        let q = (await rects()).outer
+                        await page.mouse.move(q.x + q.w / 2, (r.tool[1] + r.btn[0]) / 2)
+                        await page.mouse.wheel(0, 600)
+                        await settle(page)
+                        let t = await layout()
+                        assert.equal(t.mid[0], t.mid[1] - t.mid[2], JSON.stringify(t))
+                        assert.equal(t.last, true, `last row not reachable ${JSON.stringify(t)}`)
+                        assert.deepEqual([t.outer, t.tool, t.btn, t.btnHit], [r.outer, r.tool, r.btn, true])
+                    }
+
+                    await confirm(page)
+                    assert.deepEqual(await logOf(page), [{ k: 0, name: 'input', v: V }])
+                })
+
+            }
+        }
+
+        it('可視高200、觸發區在中(R-CS-FLATFIT之下限以下): 整個面板可捲動, 捲到底可點到確認鈕並發出', async function() {
+            await openAt(800, 200, 80)
+            let r = await layout()
+            assert.ok(r.outer[0] >= 0 && r.outer[1] <= 200, JSON.stringify(r))
+            assert.ok(r.ct[1] > r.ct[2] && !r.btnHit, `前提: 工具列與確認列放不下 ${JSON.stringify(r)}`)
+            let q = (await rects()).outer
+            await page.mouse.move(q.x + q.w / 2, q.y + 15) //工具列上: 中段先捲至底才輪到面板者, 不在此驗
+            await page.mouse.wheel(0, 900)
+            await settle(page)
+            r = await layout()
+            assert.equal(r.ct[0], r.ct[1] - r.ct[2], JSON.stringify(r))
+            assert.deepEqual([r.btnHit, r.hex], [true, true], JSON.stringify(r))
+            await confirm(page)
+            assert.deepEqual(await logOf(page), [{ k: 0, name: 'input', v: V }])
+        })
+
+        it('可視高360: 以Tab依序移焦, 停在中段者皆捲入可見範圍, 工具列與確認鈕不動', async function() {
+            await open({ viewport: { width: 800, height: 360 } }, br)
+            await mountFlat(page)
+            await openByKey(page)
+            let r0 = await layout()
+            assert.ok(r0.mid[1] > r0.mid[2], JSON.stringify(r0))
+            let seen = []
+            for (let key of [...new Array(14).fill('Tab'), ...new Array(14).fill('Shift+Tab')]) {
+                let [name] = await tab(page, 1, key)
+                await settle(page)
+                let q = await page.evaluate(() => {
+                    let e = document.activeElement
+                    let mid = document.querySelector('.WColorSelectFlatCoreMiddle')
+                    if (!mid.contains(e)) {
+                        return null
+                    }
+                    let q = e.getBoundingClientRect()
+                    let m = mid.getBoundingClientRect()
+                    return { top: q.top - m.top, bottom: m.bottom - q.bottom, h: q.height, mh: m.height }
+                })
+                if (q) {
+                    seen.push(name)
+                    //高於中段者(色域)至少填滿中段, 其餘整個落在中段內
+                    let ok = q.h > q.mh ? (q.top <= 1 || q.bottom <= 1) : (q.top >= 0 && q.bottom >= 0)
+                    assert.ok(ok, `${key} ${name} ${JSON.stringify(q)}`)
+                }
+                let r = await layout()
+                assert.deepEqual([r.tool, r.btn, r.ct[0]], [r0.tool, r0.btn, 0], name)
+            }
+            assert.ok(new Set(seen).size >= 8, seen.join())
+        })
+
         for (let [width, height] of [[320, 480], [800, 400]]) {
 
-            it(`${width}×${height}(原生捲軸佔寬): 內容寬不變而無水平捲軸, 以滾輪可捲至確認鈕並確認`, async function() {
+            it(`${width}×${height}(原生捲軸佔寬): 內容寬不變而無水平捲軸, 不必捲動即可確認`, async function() {
                 await open({ viewport: { width, height } }, br)
                 await mountFlat(page)
                 await page.locator('#cs0 .WTooltipTrigger').click()
                 await page.waitForFunction(() => window.panelOf(0).getAttribute('state') === 'opened', null, { timeout: 10000 })
                 await away(page)
                 let r = await rects()
-                assert.ok(r.scroll[2] > r.scroll[3], `not scrollable ${r.scroll}`)
                 assert.ok(r.outer.w > 250 && r.outer.x >= 0 && r.outer.x + r.outer.w <= width && r.outer.y + r.outer.h <= height, JSON.stringify(r.outer))
                 assert.equal(r.scroll[0], r.scroll[1])
-                assert.deepEqual([r.rows[1].w, r.scroll[1]], [224, 248])
+                assert.deepEqual(r.rows.map((e) => e.w), r.rows.map(() => 224))
+                assert.ok(r.btn.y + r.btn.h <= r.outer.h, `confirm not visible ${JSON.stringify(r.btn)}`)
                 if (width === 320) {
                     await assertPic('color-select-flat-light-5-narrow', { x: 0, y: 0, width, height })
                 }
-                let q = r.outer
-                assert.ok(r.btn.y > q.h, 'confirm visible before scrolling')
-                await page.mouse.move(q.x + 40, q.y + 20)
-                await page.mouse.wheel(0, 600)
-                await settle(page)
-                r = await rects()
-                assert.ok(r.btn.y + r.btn.h <= r.outer.h, `confirm not reachable ${JSON.stringify(r.btn)}`)
                 await confirm(page)
                 assert.deepEqual(await logOf(page), [{ k: 0, name: 'input', v: V }])
             })

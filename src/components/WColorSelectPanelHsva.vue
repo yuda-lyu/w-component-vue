@@ -15,7 +15,7 @@
             ></WColorPickHsv>
         </div>
 
-        <div :style="`height:${space}px;`"></div>
+        <div :style="`height:${useSpace}px;`"></div>
 
         <div style="display:flex;">
             <WColorPickHue
@@ -27,7 +27,7 @@
             ></WColorPickHue>
         </div>
 
-        <div :style="`height:${space}px;`"></div>
+        <div :style="`height:${useSpace}px;`"></div>
 
         <div style="display:flex;">
             <WColorPickAlpha
@@ -49,6 +49,7 @@ import convertColor from '../js/convertColor.mjs'
 import WColorPickHsv from './WColorPickHsv.vue'
 import WColorPickHue from './WColorPickHue.vue'
 import WColorPickAlpha from './WColorPickAlpha.vue'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -90,6 +91,14 @@ export default {
         }
     },
     computed: {
+
+        useSize: function() {
+            return numOr(this.size, 200)
+        },
+
+        useSpace: function() {
+            return numOr(this.space, 10)
+        },
 
         changeParams: function() {
             let vo = this
@@ -152,7 +161,7 @@ export default {
 
         hsvWidth: function() {
             let vo = this
-            return vo.size
+            return vo.useSize
         },
 
         hsvHeight: function() {
@@ -162,7 +171,7 @@ export default {
 
         hueWidth: function() {
             let vo = this
-            return vo.size
+            return vo.useSize
         },
 
         hueHeight: function() {
@@ -172,7 +181,7 @@ export default {
 
         alphaWidth: function() {
             let vo = this
-            return vo.size
+            return vo.useSize
         },
 
         alphaHeight: function() {
@@ -182,12 +191,12 @@ export default {
 
         width: function() {
             let vo = this
-            return vo.size
+            return vo.useSize
         },
 
         height: function() {
             let vo = this
-            return vo.hsvHeight + vo.space + vo.hueHeight + vo.space + vo.alphaHeight
+            return vo.hsvHeight + vo.useSpace + vo.hueHeight + vo.useSpace + vo.alphaHeight
         },
 
     },

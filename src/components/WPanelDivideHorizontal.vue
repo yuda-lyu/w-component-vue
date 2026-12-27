@@ -21,9 +21,9 @@
 
             <div
                 ref="divBar"
-                :style="`position:absolute; z-index:1; left:${(r)*panelWidth-bw/2}px; width:${barSize}px; height:${panelHeight}px; border-left:${barBorderSize}px solid ${useBarBorderColor}; border-right:${barBorderSize}px solid ${useBarBorderColor}; cursor:col-resize; user-select:none; touch-action:none;`"
+                :style="`position:absolute; z-index:1; left:${(r)*panelWidth-bw/2}px; width:${useBarSize}px; height:${panelHeight}px; border-left:${useBarBorderSize}px solid ${useBarBorderColor}; border-right:${useBarBorderSize}px solid ${useBarBorderColor}; cursor:col-resize; user-select:none; touch-action:none;`"
             >
-                <div :style="`width:${barSize}px; height:${panelHeight}px; background:${useBarColor};`"></div>
+                <div :style="`width:${useBarSize}px; height:${panelHeight}px; background:${useBarColor};`"></div>
             </div>
 
             <div ref="right" :style="`width:${(1-r)*panelWidth}px; height:${panelHeight}px;`">
@@ -41,7 +41,6 @@
 </template>
 
 <script>
-import isNumber from 'lodash-es/isNumber.js'
 import domDragBarAndScroll from 'wsemi/src/domDragBarAndScroll.mjs'
 import domResize from '../js/domResize.mjs'
 import convertColor from '../js/convertColor.mjs'
@@ -145,6 +144,14 @@ export default {
     },
     computed: {
 
+        useBarSize: function() {
+            return numOr(this.barSize, 2)
+        },
+
+        useBarBorderSize: function() {
+            return numOr(this.barBorderSize, 3)
+        },
+
         changeParam: function() {
             // console.log('computed changeParam')
 
@@ -167,7 +174,7 @@ export default {
 
             let vo = this
 
-            return vo.barSize + vo.barBorderSize * 2
+            return vo.useBarSize + vo.useBarBorderSize * 2
         },
 
         useBarColor: function() {
@@ -207,20 +214,26 @@ export default {
             //check
             if (vo.panelWidth > 0) {
 
+                //各區尺寸限制, 非有效數字者為不限制
+                let leftWidthMin = numOr(vo.leftWidthMin, null)
+                let leftWidthMax = numOr(vo.leftWidthMax, null)
+                let rightWidthMin = numOr(vo.rightWidthMin, null)
+                let rightWidthMax = numOr(vo.rightWidthMax, null)
+
                 //leftWidth
                 let leftWidth = (r) * vo.panelWidth
 
                 //check leftWidthMin
-                if (isNumber(vo.leftWidthMin)) {
-                    if (leftWidth < vo.leftWidthMin) {
-                        r = vo.leftWidthMin / vo.panelWidth
+                if (leftWidthMin !== null) {
+                    if (leftWidth < leftWidthMin) {
+                        r = leftWidthMin / vo.panelWidth
                     }
                 }
 
                 //check leftWidthMax
-                if (isNumber(vo.leftWidthMax)) {
-                    if (leftWidth > vo.leftWidthMax) {
-                        r = vo.leftWidthMax / vo.panelWidth
+                if (leftWidthMax !== null) {
+                    if (leftWidth > leftWidthMax) {
+                        r = leftWidthMax / vo.panelWidth
                     }
                 }
 
@@ -228,16 +241,16 @@ export default {
                 let rightWidth = (1 - r) * vo.panelWidth
 
                 //check rightWidthMin
-                if (isNumber(vo.rightWidthMin)) {
-                    if (rightWidth < vo.rightWidthMin) {
-                        r = -(vo.rightWidthMin / vo.panelWidth - 1)
+                if (rightWidthMin !== null) {
+                    if (rightWidth < rightWidthMin) {
+                        r = -(rightWidthMin / vo.panelWidth - 1)
                     }
                 }
 
                 //check rightWidthMax
-                if (isNumber(vo.rightWidthMax)) {
-                    if (rightWidth > vo.rightWidthMax) {
-                        r = -(vo.rightWidthMax / vo.panelWidth - 1)
+                if (rightWidthMax !== null) {
+                    if (rightWidth > rightWidthMax) {
+                        r = -(rightWidthMax / vo.panelWidth - 1)
                     }
                 }
 

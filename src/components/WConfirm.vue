@@ -1,7 +1,7 @@
 <template>
     <WDialog
         :minWidth="minWidth"
-        :maxWidth="maxWidth"
+        :maxWidth="useMaxWidth"
         :headerShadow="false"
         :show.sync="showTrans"
         :changeParam="changeParam"
@@ -92,6 +92,7 @@ import convertColor from '../js/convertColor.mjs'
 import WButtonChip from './WButtonChip.vue'
 import WIcon from './WIcon.vue'
 import WDialog from './WDialog.vue'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -235,6 +236,10 @@ export default {
     mounted: function() {
     },
     computed: {
+
+        useMaxWidth: function() {
+            return numOr(this.maxWidth, 500)
+        },
 
         changeParam: function () {
             //console.log('computed changeParam')

@@ -5,7 +5,7 @@ import WColorSelectInput from '@src/components/WColorSelectInput.vue'
 //e2e-entry-colorSelectInput: 供unit-colorSelectInput.test.mjs打包, 在真瀏覽器單獨掛載WColorSelectInput(@src為待測之src資料夾, 預設工作區之src)
 //  window.mountCase(cfg): 清空頁面後掛載, cfg鍵:
 //    props: 只含欲給之props, 未列者不傳入
-//    mode: 父層對input事件之處置, 'sync'立即回寫value(同v-model, 預設), 'fixed'不採用, 'delay'待window.adopt()時才回寫最後一次之值, 'late'於30ms後回寫該次之值, 'rewrite'立即以cfg.to取代(執行中可改window.vm.mode)
+//    mode: 父層對input事件之處置, 'sync'立即回寫value(同v-model, 預設), 'fixed'不採用, 'delay'待window.adopt()時才回寫最後一次之值, 'late'於30ms後回寫該次之值, 'rewrite'立即以cfg.to取代, 'once'只立即回寫下一次之值其後不採用(執行中可改window.vm.mode)
 //    to: mode為'rewrite'時所回寫之值
 //  window.setProps(o): 改寫props; window.log: input事件之值
 //  window.putAll([[i, text], ...]): 於同一個同步區段內依序改寫第i個數值框之文字並派發input事件, 使元件於同一輪內連續改變
@@ -40,6 +40,10 @@ window.mountCase = (cfg = {}) => {
                 }
                 else if (this.mode === 'late') {
                     setTimeout(() => window.setProps({ value: v }), 30)
+                }
+                else if (this.mode === 'once') {
+                    window.setProps({ value: v })
+                    this.mode = 'fixed'
                 }
                 else if (this.mode === 'rewrite') {
                     window.setProps({ value: this.to })

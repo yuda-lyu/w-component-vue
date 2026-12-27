@@ -151,7 +151,6 @@
 
 <script>
 import isEqual from 'lodash-es/isEqual.js'
-import isNumber from 'lodash-es/isNumber.js'
 import isArray from 'lodash-es/isArray.js'
 import isUndefined from 'lodash-es/isUndefined.js'
 import omitBy from 'lodash-es/omitBy.js'
@@ -162,6 +161,7 @@ import domResize from '../js/domResize.mjs'
 import convertColor from '../js/convertColor.mjs'
 import parseDirection from '../js/parseDirection.mjs'
 import parseSpace from '../js/parseSpace.mjs'
+import numOr from '../js/numOr.mjs'
 import supportsOverflowClip from '../js/supportsOverflowClip.mjs'
 import { toCount, parseLayouts, evenBounds, normalizeBounds, limitBounds, dragBound, moveBound } from '../js/panelDivideLayout.mjs'
 import WTextSelect from './WTextSelect.vue'
@@ -193,12 +193,6 @@ let defSelectProps = {
     itemPaddingStyle: { v: 0, h: 0 },
     defItemHeight: 28,
     maxHeight: 240,
-}
-
-
-//isPosNum, 有限正數
-function isPosNum(v) {
-    return isNumber(v) && isFinite(v) && v > 0
 }
 
 
@@ -502,6 +496,14 @@ export default {
     },
     computed: {
 
+        useBarSize: function() {
+            return numOr(this.barSize, 2)
+        },
+
+        useBarBorderSize: function() {
+            return numOr(this.barBorderSize, 3)
+        },
+
         useLayout: function() {
             let vo = this
             return vo.checkLayout(vo.rowsTrans, vo.colsTrans)
@@ -516,6 +518,17 @@ export default {
             return !this.showToolbar && !this.scrollable
         },
 
+        //useLimits, 各欄寬與各格高之限制, 非有效數字者為不限制
+        useLimits: function() {
+            let vo = this
+            return {
+                widthMin: numOr(vo.sectionWidthMin, null),
+                widthMax: numOr(vo.sectionWidthMax, null),
+                heightMin: numOr(vo.sectionHeightMin, null),
+                heightMax: numOr(vo.sectionHeightMax, null),
+            }
+        },
+
         useSize: function() {
             let vo = this
 
@@ -523,11 +536,11 @@ export default {
             let w = vo.panelWidth
             let h = vo.panelHeight
             if (vo.scrollable) {
-                if (isPosNum(vo.sectionWidthMin)) {
-                    w = Math.max(w, vo.sectionWidthMin * vo.useLayout.cols)
+                if (vo.useLimits.widthMin > 0) {
+                    w = Math.max(w, vo.useLimits.widthMin * vo.useLayout.cols)
                 }
-                if (isPosNum(vo.sectionHeightMin)) {
-                    h = Math.max(h, vo.sectionHeightMin * vo.useLayout.rows)
+                if (vo.useLimits.heightMin > 0) {
+                    h = Math.max(h, vo.useLimits.heightMin * vo.useLayout.rows)
                 }
             }
 
@@ -558,13 +571,13 @@ export default {
 
         rxUse: function() {
             let vo = this
-            return limitBounds(vo.rxRaw, vo.useSize.w, vo.sectionWidthMin, vo.sectionWidthMax)
+            return limitBounds(vo.rxRaw, vo.useSize.w, vo.useLimits.widthMin, vo.useLimits.widthMax)
         },
 
         ryUse: function() {
             let vo = this
             return vo.ryRaw.map((bs) => {
-                return limitBounds(bs, vo.useSize.h, vo.sectionHeightMin, vo.sectionHeightMax)
+                return limitBounds(bs, vo.useSize.h, vo.useLimits.heightMin, vo.useLimits.heightMax)
             })
         },
 
@@ -609,7 +622,7 @@ export default {
 
             let { rows, cols } = vo.useLayout
             let { w, h } = vo.useSize
-            let bw = vo.barSize + vo.barBorderSize * 2
+            let bw = vo.useBarSize + vo.useBarBorderSize * 2
             let bc = convertColor(vo.barBorderColor)
             let bx = [0, ...vo.rxUse, 1]
             let base = 'position:absolute; user-select:none; touch-action:none;'
@@ -633,21 +646,21 @@ export default {
                     return b ? 0 : 1
                 })
             }
-            let ox = order(vo.rxUse, w, vo.sectionWidthMin, vo.sectionWidthMax)
+            let ox = order(vo.rxUse, w, vo.useLimits.widthMin, vo.useLimits.widthMax)
 
             //逐欄先列橫向再列其右側之直向
             let bs = []
             for (let kc = 0; kc < cols; kc++) {
                 let width = (bx[kc + 1] - bx[kc]) * w
-                let oy = order(vo.ryUse[kc], h, vo.sectionHeightMin, vo.sectionHeightMax)
+                let oy = order(vo.ryUse[kc], h, vo.useLimits.heightMin, vo.useLimits.heightMax)
                 for (let kb = 0; kb < rows - 1; kb++) {
                     bs.push({
                         key: `y-${kc}-${kb}`,
                         dir: 'y',
                         kc,
                         kb,
-                        style: `${base} z-index:${oy[kb]}; left:${bx[kc] * w}px; top:${pos(vo.ryUse[kc][kb], h)}px; width:${width}px; height:${vo.barSize}px; border-top:${vo.barBorderSize}px solid ${bc}; border-bottom:${vo.barBorderSize}px solid ${bc}; ${cur('row-resize')}`,
-                        styleLine: `width:100%; height:${vo.barSize}px;`,
+                        style: `${base} z-index:${oy[kb]}; left:${bx[kc] * w}px; top:${pos(vo.ryUse[kc][kb], h)}px; width:${width}px; height:${vo.useBarSize}px; border-top:${vo.useBarBorderSize}px solid ${bc}; border-bottom:${vo.useBarBorderSize}px solid ${bc}; ${cur('row-resize')}`,
+                        styleLine: `width:100%; height:${vo.useBarSize}px;`,
                     })
                 }
                 if (kc < cols - 1) {
@@ -656,8 +669,8 @@ export default {
                         dir: 'x',
                         kc: null,
                         kb: kc,
-                        style: `${base} z-index:${ox[kc]}; left:${pos(vo.rxUse[kc], w)}px; top:0; width:${vo.barSize}px; height:${h}px; border-left:${vo.barBorderSize}px solid ${bc}; border-right:${vo.barBorderSize}px solid ${bc}; ${cur('col-resize')}`,
-                        styleLine: `width:${vo.barSize}px; height:100%;`,
+                        style: `${base} z-index:${ox[kc]}; left:${pos(vo.rxUse[kc], w)}px; top:0; width:${vo.useBarSize}px; height:${h}px; border-left:${vo.useBarBorderSize}px solid ${bc}; border-right:${vo.useBarBorderSize}px solid ${bc}; ${cur('col-resize')}`,
+                        styleLine: `width:${vo.useBarSize}px; height:100%;`,
                     })
                 }
             }
@@ -688,11 +701,11 @@ export default {
             if (vo.scrollable) {
                 //不以量測值設定寬高, 由瀏覽器隨面板區調整; 量測值為整數, 各格合計可能比實際多不到1px, 裁切之以免撐出捲軸
                 r += ` ${getClipStyle()}`
-                if (isPosNum(vo.sectionWidthMin)) {
-                    r += ` min-width:${vo.sectionWidthMin * vo.useLayout.cols}px;`
+                if (vo.useLimits.widthMin > 0) {
+                    r += ` min-width:${vo.useLimits.widthMin * vo.useLayout.cols}px;`
                 }
-                if (isPosNum(vo.sectionHeightMin)) {
-                    r += ` min-height:${vo.sectionHeightMin * vo.useLayout.rows}px;`
+                if (vo.useLimits.heightMin > 0) {
+                    r += ` min-height:${vo.useLimits.heightMin * vo.useLayout.rows}px;`
                 }
             }
             return r
@@ -733,8 +746,7 @@ export default {
         },
 
         useSelectWidth: function() {
-            let w = this.useSelectProps.width
-            return isPosNum(w) ? w : null
+            return numOr(this.useSelectProps.width, null, { use: 'positive' })
         },
 
         useSelectSizeStyle: function() {
@@ -1067,7 +1079,7 @@ export default {
             //save, emit, 記住者盡量維持給定值, 發出者為畫面上各分隔條之位置
             if (q.dir === 'x') {
                 let r = w > 0 ? (clientX - bd.left) / w : 0
-                vo.$set(vo.kpMoveX, vo.useLayout.cols, move(vo.rxRaw, vo.rxUse, r, w, vo.sectionWidthMin, vo.sectionWidthMax))
+                vo.$set(vo.kpMoveX, vo.useLayout.cols, move(vo.rxRaw, vo.rxUse, r, w, vo.useLimits.widthMin, vo.useLimits.widthMax))
                 vo.$emit('update:ratiosX', vo.rxUse.slice())
             }
             else {
@@ -1075,7 +1087,7 @@ export default {
                 let r = h > 0 ? (clientY - bd.top) / h : 0
                 let all = vo.dragRowMode === 'all-cols'
                 vo.$set(vo.kpMoveY, vo.keyLayout, vo.ryRaw.map((bs, kc) => {
-                    return all || kc === q.kc ? move(bs, vo.ryUse[kc], r, h, vo.sectionHeightMin, vo.sectionHeightMax) : bs.slice()
+                    return all || kc === q.kc ? move(bs, vo.ryUse[kc], r, h, vo.useLimits.heightMin, vo.useLimits.heightMax) : bs.slice()
                 }))
                 vo.$emit('update:ratiosY', vo.ryUse.map((bs) => bs.slice()))
             }

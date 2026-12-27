@@ -5,8 +5,8 @@
     <!-- slot內容於本元件之作用域編譯, 故canvas之ref="cvs"仍註冊於本元件, plotBackground不需更動 -->
     <WPickSurface
         :changeValue="changeValue"
-        :width="width"
-        :height="height"
+        :width="useWidth"
+        :height="useHeight"
         :cursorSize="cursorSize"
         :axis="'x'"
         :locLeft="curLocLeft"
@@ -15,13 +15,13 @@
 
             <div :style="`
                 position:absolute; left:0px; top:0px;
-                width:${width}px; height:${height}px;
+                width:${useWidth}px; height:${useHeight}px;
                 overflow:hidden;
             `">
                 <div style="display:flex;">
                     <canvas
                         ref="cvs"
-                        :style="`width:${width}px; height:${height}px;`"
+                        :style="`width:${useWidth}px; height:${useHeight}px;`"
                     ></canvas>
                 </div>
             </div>
@@ -35,6 +35,7 @@ import waitFun from 'wsemi/src/waitFun.mjs'
 import oc from 'wsemi/src/color.mjs'
 import convertColor from '../js/convertColor.mjs'
 import WPickSurface from './WPickSurface.vue'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -86,6 +87,14 @@ export default {
     },
     computed: {
 
+        useWidth: function() {
+            return numOr(this.width, 200)
+        },
+
+        useHeight: function() {
+            return numOr(this.height, 20)
+        },
+
         changeValue: function() {
             let vo = this
             vo.valueTrans = convertColor(vo.value)
@@ -113,8 +122,8 @@ export default {
                 // console.log('offsetHeight', offsetHeight)
 
                 //canvas預設寬高是300x150, 須重設寬高
-                canvas.width = vo.width
-                canvas.height = vo.height
+                canvas.width = vo.useWidth
+                canvas.height = vo.useHeight
 
                 //ctx
                 let ctx = canvas.getContext('2d')
@@ -122,7 +131,7 @@ export default {
                 // let t = oc.toHsv(vo.colorRight)
                 // // console.log('t', t)
 
-                let w = (vo.width - 1)
+                let w = (vo.useWidth - 1)
                 // let h = vo.height - 1
 
                 for (let j = 0; j <= w; j++) {
@@ -139,7 +148,7 @@ export default {
 
                     //draw
                     ctx.fillStyle = c
-                    ctx.fillRect(j, 0, 1, vo.height)
+                    ctx.fillRect(j, 0, 1, vo.useHeight)
 
                 }
 
@@ -168,7 +177,7 @@ export default {
             let r = oc.toHsv(vo.valueTrans)
             // console.log('updateCurLocByValue toHsv', r)
 
-            let curLocLeft = r.h / 360 * (vo.width - 1)
+            let curLocLeft = r.h / 360 * (vo.useWidth - 1)
 
             vo.curLocLeft = curLocLeft
             // console.log('updateCurLocByValue curLocLeft', curLocLeft)
@@ -178,7 +187,7 @@ export default {
         updateColor: function() {
             let vo = this
             let xmin = 0
-            let xmax = (vo.width - 1)
+            let xmax = (vo.useWidth - 1)
             let rx = 0
             if ((xmax - xmin - 1) > 0) {
                 rx = (vo.curLocLeft - xmin) / (xmax - xmin)

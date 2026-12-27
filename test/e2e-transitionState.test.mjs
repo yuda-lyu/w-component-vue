@@ -1,6 +1,7 @@
 import assert from 'assert'
 import path from 'path'
 import { bundleEntry, removeBundle, launchBrowser, openPage } from './tools/e2e-setup.mjs'
+import * as hold from './tools/holdTransition.mjs'
 
 
 //e2e-transitionState: 有過場動畫之組件於DOM提供可偵測之state屬性之真瀏覽器測試(建議書 Gitea #29 〈驗證建議〉)
@@ -278,14 +279,17 @@ describe(NAME, function() {
         })
 
         it('驗證建議2: 開啟過程中即關閉, 以最後一次為準落定為hidden, 不殘留opening', async function() {
-            //過場時長: 本案須於過場進行中操作, 測試程式得知opening至送出點擊之延遲(機器忙碌時可逾1秒)必須遠小於它; 用預設之200ms時, 忙碌時會等不到opening
-            let transitionTime = 5000
+            //本案須於過場進行中操作: 於state變為opening之同一時點停住過場與計時, 真滑鼠點擊何時送達皆在過場途中, 不受負載影響
+            let transitionTime = 200
             let { page } = await openCase({ cmp: 'pop', transitionTime })
+            await hold.install(page)
             await page.evaluate(() => window.startRec('.WPopperFix', 'popInner'))
+            await hold.arm(page, SEL, 'opening', 0.5)
             await page.locator('#btnPop').click()
-            await page.locator(`${SEL}[state="opening"]`).waitFor({ state: 'attached', timeout: 5000 })
+            await hold.waitHeld(page)
             await page.mouse.click(900, 650)
-            await page.locator(`${SEL}[state="hidden"]`).waitFor({ state: 'attached', timeout: 5000 })
+            await hold.release(page)
+            await page.locator(`${SEL}[state="hidden"]`).waitFor({ state: 'attached', timeout: 15000 })
             //負向觀察窗: 逾時後備(過場時長加300ms)不得把已關閉者誤寫為opened, 故須觀察至其後
             await page.waitForTimeout(transitionTime + 700)
             checkLogs()

@@ -1,5 +1,5 @@
 <template>
-    <div :style="`display:inline-block; width:${iconSize}px; height:${iconSize}px; overflow:hidden;`">
+    <div :style="`display:inline-block; width:${useIconSize}px; height:${useIconSize}px; overflow:hidden;`">
         <div :style="`transform:scale(${useScale}); transform-origin:0% 0%;`">
 
             <!-- 鍵盤: Enter(keyup)與空白鍵(keydown)皆可點擊, 帶修飾鍵或組字中不處理; 焦點輪廓僅鍵盤焦點(:focus-visible)顯示, 故不可於style設outline; editable為false時不佔停駐點 -->
@@ -69,6 +69,7 @@
 import get from 'lodash-es/get.js'
 import convertColor from '../js/convertColor.mjs'
 import evKeydownActivate, { evKeyupEnter } from '../js/evKeydownActivate.mjs'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -121,6 +122,10 @@ export default {
     },
     computed: {
 
+        useIconSize: function() {
+            return numOr(this.iconSize, 24)
+        },
+
         useRotate: function() {
             //console.log('computed useRotate')
 
@@ -136,7 +141,7 @@ export default {
         },
 
         useScale: function() {
-            return this.iconSize / this.defIconSize
+            return this.useIconSize / this.defIconSize
         },
 
         useIconColor: function() {

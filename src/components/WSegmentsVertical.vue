@@ -1,5 +1,5 @@
 <template>
-    <div :style="`width:${width}px; height:${height}px;`">
+    <div :style="`width:${useWidth}px; height:${useHeight}px;`">
 
         <div :style="`padding:${paddingTop}px ${paddingRight}px ${paddingBottom}px ${paddingLeft}px;`">
 
@@ -26,11 +26,11 @@
 
                 <!-- 刻度, 絕對定位之包含塊原點在垂直線軸(1px)之右緣, 故left需再左推1px, 使刻度以線軸為中心左右各tickSize -->
                 <div
-                    :style="`position:absolute; top:${l.y}px; left:-${tickSize+1}px;`"
+                    :style="`position:absolute; top:${l.y}px; left:-${useTickSize+1}px;`"
                     :key="'tick'+kl"
                     v-for="(l,kl) in useLabelsLocs"
                 >
-                    <div :style="`width:${tickSize*2+1}px; border-top:1px solid ${useTickColor};`"></div>
+                    <div :style="`width:${useTickSize*2+1}px; border-top:1px solid ${useTickColor};`"></div>
                 </div>
 
                 <!-- 區塊, 與刻度同規則: 以垂直線軸為中心左右各segmentSize, 總寬segmentSize*2+1(含邊框, 故須box-sizing:border-box) -->
@@ -38,7 +38,7 @@
                 <!-- 定位div須用display:flex, 因WPopup根元素為display:inline-block, 於行內脈絡下較矮之區塊會被行框基線往下推擠 -->
                 <template v-if="segmentWithPopup">
                     <div
-                        :style="`position:absolute; top:${s.y}px; left:-${segmentSize+1}px; display:flex;`"
+                        :style="`position:absolute; top:${s.y}px; left:-${useSegmentSize+1}px; display:flex;`"
                         :key="'sample-block'+s.index"
                         v-for="s in useSamplesLocs"
                     >
@@ -52,7 +52,7 @@
 
                             <template v-slot:trigger>
                                 <div
-                                    :style="`width:${segmentSize*2+1}px; height:${s.height}px; box-sizing:border-box; ${getSegmentBackground(s.index)} ${getSegmentBorder(s.index)} ${useSegmentCursor}`"
+                                    :style="`width:${useSegmentSize*2+1}px; height:${s.height}px; box-sizing:border-box; ${getSegmentBackground(s.index)} ${getSegmentBorder(s.index)} ${useSegmentCursor}`"
                                     @click="(ev)=>{clickSegment(ev,s.data)}"
                                 ></div>
                             </template>
@@ -70,7 +70,7 @@
                 </template>
                 <template v-else>
                     <div
-                        :style="`position:absolute; top:${s.y}px; left:-${segmentSize+1}px; width:${segmentSize*2+1}px; height:${s.height}px; box-sizing:border-box; ${getSegmentBackground(s.index)} ${getSegmentBorder(s.index)} ${useSegmentCursor}`"
+                        :style="`position:absolute; top:${s.y}px; left:-${useSegmentSize+1}px; width:${useSegmentSize*2+1}px; height:${s.height}px; box-sizing:border-box; ${getSegmentBackground(s.index)} ${getSegmentBorder(s.index)} ${useSegmentCursor}`"
                         :key="'sample-block'+s.index"
                         v-for="s in useSamplesLocs"
                         @click="(ev)=>{clickSegment(ev,s.data)}"
@@ -129,7 +129,7 @@
                                                     >
 
                                                         <!-- 三角形 -->
-                                                        <div :style="`width:0; height:0; border-top:${useTextTriangularSizeHalf}px solid transparent; border-right:${useTextTriangularSizeHalf*textTriangularRatio}px solid ${useTextBackgroundColor}; border-bottom:${useTextTriangularSizeHalf}px solid transparent;`"></div>
+                                                        <div :style="`width:0; height:0; border-top:${useTextTriangularSizeHalf}px solid transparent; border-right:${useTextTriangularSizeHalf*useTextTriangularRatio}px solid ${useTextBackgroundColor}; border-bottom:${useTextTriangularSizeHalf}px solid transparent;`"></div>
 
                                                         <!-- 文字區, 寬度內要含padding, 故須box-sizing:border-box -->
                                                         <div :style="`padding-right:5px; max-width:${useTextWidthMax}px; box-sizing:border-box; background:${useTextBackgroundColor};`">
@@ -167,7 +167,7 @@
                                         >
 
                                             <!-- 三角形 -->
-                                            <div :style="`width:0; height:0; border-top:${useTextTriangularSizeHalf}px solid transparent; border-right:${useTextTriangularSizeHalf*textTriangularRatio}px solid ${useTextBackgroundColor}; border-bottom:${useTextTriangularSizeHalf}px solid transparent;`"></div>
+                                            <div :style="`width:0; height:0; border-top:${useTextTriangularSizeHalf}px solid transparent; border-right:${useTextTriangularSizeHalf*useTextTriangularRatio}px solid ${useTextBackgroundColor}; border-bottom:${useTextTriangularSizeHalf}px solid transparent;`"></div>
 
                                             <!-- 文字區, 寬度內要含padding, 故須box-sizing:border-box -->
                                             <div :style="`padding-right:5px; max-width:${useTextWidthMax}px; box-sizing:border-box; background:${useTextBackgroundColor};`">
@@ -213,7 +213,6 @@ import groupBy from 'lodash-es/groupBy.js'
 import values from 'lodash-es/values.js'
 import isestr from 'wsemi/src/isestr.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
-import isnum from 'wsemi/src/isnum.mjs'
 import isobj from 'wsemi/src/isobj.mjs'
 import replace from 'wsemi/src/replace.mjs'
 import WPopup from './WPopup.vue'
@@ -459,6 +458,30 @@ export default {
     },
     computed: {
 
+        useWidth: function() {
+            return numOr(this.width, 230)
+        },
+
+        useHeight: function() {
+            return numOr(this.height, 600)
+        },
+
+        useTickSize: function() {
+            return numOr(this.tickSize, 5)
+        },
+
+        useSegmentSize: function() {
+            return numOr(this.segmentSize, 3)
+        },
+
+        useTextTriangularSize: function() {
+            return numOr(this.textTriangularSize, 15)
+        },
+
+        useTextTriangularRatio: function() {
+            return numOr(this.textTriangularRatio, 1.5)
+        },
+
         paddingFormat: function() {
             let vo = this
 
@@ -496,7 +519,7 @@ export default {
         plotWidth: function() {
             let vo = this
 
-            let pw = vo.width - vo.paddingLeft - vo.paddingRight
+            let pw = vo.useWidth - vo.paddingLeft - vo.paddingRight
             // console.log('vo.width', vo.width)
             // console.log('vo.paddingLeft', vo.paddingLeft)
             // console.log('vo.paddingRight', vo.paddingRight)
@@ -510,7 +533,7 @@ export default {
         plotHeight: function() {
             let vo = this
 
-            let ph = vo.height - vo.paddingTop - vo.paddingBottom
+            let ph = vo.useHeight - vo.paddingTop - vo.paddingBottom
             ph = Math.max(ph, 0)
 
             return ph
@@ -518,8 +541,8 @@ export default {
 
         useTextTriangularSizeHalf: function() {
             let vo = this
-            let s = vo.textTriangularSize
-            let r = vo.textTriangularRatio
+            let s = vo.useTextTriangularSize
+            let r = vo.useTextTriangularRatio
             let t = s / r
             // console.log('useTextTriangularSizeHalf', t)
             return t
@@ -554,18 +577,18 @@ export default {
             each(vo.items, (v, k) => {
 
                 //vs
-                let vs = get(v, vo.keyValueStart, '')
-                if (!isnum(vs)) {
-                    console.log(`value[${vs}] at items[${k}].${vo.keyValueStart} is not a number`)
+                let vsOri = get(v, vo.keyValueStart, '')
+                let vs = numOr(vsOri, null)
+                if (vs === null) {
+                    console.log(`value[${vsOri}] at items[${k}].${vo.keyValueStart} is not a number`)
                 }
-                vs = numOr(vs, null)
 
                 //ve
-                let ve = get(v, vo.keyValueEnd, '')
-                if (!isnum(ve)) {
-                    console.log(`value[${ve}] at items[${k}].${vo.keyValueEnd} is not a number`)
+                let veOri = get(v, vo.keyValueEnd, '')
+                let ve = numOr(veOri, null)
+                if (ve === null) {
+                    console.log(`value[${veOri}] at items[${k}].${vo.keyValueEnd} is not a number`)
                 }
-                ve = numOr(ve, null)
 
                 //t
                 let t = get(v, vo.keyText, '')
@@ -703,8 +726,8 @@ export default {
             let gs = groupBy(rs, 'value')
             // console.log('gs', gs)
             let rst = []
-            each(gs, (vs, value) => {
-                // console.log(value, size(vs), vs)
+            each(gs, (vs) => {
+                // console.log(size(vs), vs)
                 if (size(vs) === 1) {
                     rst.push(vs[0])
                     // console.log('vs[0]', vs[0])
@@ -722,7 +745,7 @@ export default {
                     else { //gvs.length>1
                         //2種align, 直接生成align=left項目
                         let r = {
-                            value,
+                            value: vs[0].value, //取組內原值, groupBy之鍵為字串
                             align: 'left',
                         }
                         rst.push(r)
@@ -825,8 +848,9 @@ export default {
             let vo = this
 
             //titleShift
-            if (isNumber(vo.titleShift)) {
-                return vo.titleShift
+            let titleShift = numOr(vo.titleShift, null)
+            if (titleShift !== null) {
+                return titleShift
             }
 
             //自動計算
@@ -838,7 +862,7 @@ export default {
         useTickOuter: function() {
             let vo = this
 
-            let s = vo.tickSize
+            let s = vo.useTickSize
             s += 4
 
             return s
@@ -848,12 +872,13 @@ export default {
             let vo = this
 
             //textShift
-            if (isNumber(vo.textShift)) {
-                return vo.textShift
+            let textShift = numOr(vo.textShift, null)
+            if (textShift !== null) {
+                return textShift
             }
 
             //自動計算, 區塊右緣位於segmentSize處, 再留1px間距
-            let s = 1 + vo.segmentSize
+            let s = 1 + vo.useSegmentSize
             if (vo.useAlignStart === 'right' || vo.useAlignEnd === 'right') {
                 s += vo.paddingLeft
             }

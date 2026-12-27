@@ -125,13 +125,13 @@ import isNumber from 'lodash-es/isNumber.js'
 import waitFun from 'wsemi/src/waitFun.mjs'
 import genID from 'wsemi/src/genID.mjs'
 import debounce from 'wsemi/src/debounce.mjs'
-import isenum from 'wsemi/src/isenum.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 import domResize from '../js/domResize.mjs'
 import domMutation from '../js/domMutation.mjs'
 import domVisible from '../js/domVisible.mjs'
 import supportsOverflowClip from '../js/supportsOverflowClip.mjs'
 import getColorVar from '../js/getColorVar.mjs'
+import numOr from '../js/numOr.mjs'
 
 
 //自訂捲軸之粗細(px), 同.sb之樣式
@@ -296,13 +296,19 @@ export default {
         },
 
         padTop: function() {
-            let v = get(this, 'clipPadding.top')
-            return isenum(v, { use: 'nonnegative' }) ? Number(v) : 0
+            return numOr(get(this, 'clipPadding.top'), 0, { use: 'nonnegative' })
         },
 
         padBottom: function() {
-            let v = get(this, 'clipPadding.bottom')
-            return isenum(v, { use: 'nonnegative' }) ? Number(v) : 0
+            return numOr(get(this, 'clipPadding.bottom'), 0, { use: 'nonnegative' })
+        },
+
+        useScrollTop: function() {
+            return numOr(this.scrollTop, 0)
+        },
+
+        useScrollLeft: function() {
+            return numOr(this.scrollLeft, 0)
         },
 
         changeScrollTop: function () {
@@ -312,7 +318,7 @@ export default {
 
             //updateScrollTop
             if (vo.hasY) {
-                vo.updateScrollTop(vo.scrollTop)
+                vo.updateScrollTop(vo.useScrollTop)
             }
 
             return ''
@@ -327,9 +333,13 @@ export default {
             }
 
             //updateScrollLeft
-            vo.updateScrollLeft(vo.scrollLeft)
+            vo.updateScrollLeft(vo.useScrollLeft)
 
             return ''
+        },
+
+        useViewHeightMax: function() {
+            return numOr(this.viewHeightMax, 400)
         },
 
         panelHeight: function () {
@@ -341,7 +351,7 @@ export default {
                 return vo.contentHeight
             }
 
-            return Math.min(vo.contentHeight, vo.viewHeightMax)
+            return Math.min(vo.contentHeight, vo.useViewHeightMax)
         },
 
         isMobile: function() {
@@ -450,7 +460,7 @@ export default {
 
         viewBottom: function() {
             let vo = this
-            return vo.viewTop + vo.viewHeightMax
+            return vo.viewTop + vo.useViewHeightMax
         },
 
     },
@@ -894,8 +904,7 @@ export default {
 
             //getMargin, opt.margin之預留距離(px), 使目標之陰影等繪製範圍一併捲入可見; 非有限非負數者視為0
             let getMargin = (side) => {
-                let v = get(opt, `margin.${side}`)
-                return isenum(v, { use: 'nonnegative' }) ? Number(v) : 0
+                return numOr(get(opt, `margin.${side}`), 0, { use: 'nonnegative' })
             }
 
             //check
@@ -997,9 +1006,9 @@ export default {
             //scrollInfor
             let scrollInfor = {
                 r: vo.ratio,
-                sti: vo.scrollTop, //輸入給予scrollTop
+                sti: vo.useScrollTop, //輸入給予scrollTop
                 stn: vo.$refs.divShell.scrollTop, //目前scrollTop, 要等emit scrollTop出去後才會與sti同值
-                dir: vo.scrollTop > vo.$refs.divShell.scrollTop ? 'up' : 'down', //判斷是往上還往下捲
+                dir: vo.useScrollTop > vo.$refs.divShell.scrollTop ? 'up' : 'down', //判斷是往上還往下捲
                 t: vo.viewTop,
                 b: vo.viewBottom,
                 ch: vo.contentHeight,
@@ -1011,7 +1020,7 @@ export default {
             if (vo.hasX) {
                 scrollInfor = {
                     ...scrollInfor,
-                    sli: vo.scrollLeft, //輸入給予scrollLeft
+                    sli: vo.useScrollLeft, //輸入給予scrollLeft
                     sln: vo.$refs.divShell.scrollLeft, //目前scrollLeft
                     cw: vo.contentWidth,
                     cwe: vo.contentWidthEff,

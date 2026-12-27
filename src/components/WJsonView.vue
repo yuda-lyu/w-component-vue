@@ -6,7 +6,7 @@
             :viewHeightMax="viewHeightMax"
             :defaultDisplayLevel="defaultDisplayLevel"
             :indent="indent"
-            :iconSize="iconSize"
+            :iconSize="useIconSize"
             :iconToggleColor="iconToggleColor"
             :iconToggleBackgroundColor="iconToggleBackgroundColor"
             :iconToggleBackgroundColorHover="iconToggleBackgroundColorHover"
@@ -16,7 +16,7 @@
             :loadingText="loadingText"
             :noResultsText="lockFromSetData?'':noResultsText"
             :searchingText="searchingText"
-            :defItemHeight="defItemHeight"
+            :defItemHeight="useDefItemHeight"
             :itemsPreload="itemsPreload"
             :show="show"
             @change-view-items="(msg)=>{$emit('change-view-items',msg)}"
@@ -77,6 +77,7 @@ import isNumber from 'lodash-es/isNumber.js'
 // import isFunction from 'lodash-es/isFunction.js'
 // import toString from 'lodash-es/toString.js'
 // import cint from 'wsemi/src/cint.mjs'
+import cstr from 'wsemi/src/cstr.mjs'
 import isarr from 'wsemi/src/isarr.mjs'
 import isobj from 'wsemi/src/isobj.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
@@ -100,6 +101,7 @@ import convertToTreeWk from '../js/convertToTreeWk.wk.umd.js'
 // import WPanelScrollyCore from './WPanelScrollyCore.vue'
 // import WDynamicList from './WDynamicList.vue'
 import WTree from './WTree.vue'
+import numOr from '../js/numOr.mjs'
 
 
 // //gm
@@ -284,6 +286,14 @@ export default {
     },
     computed: {
 
+        useIconSize: function() {
+            return numOr(this.iconSize, 24)
+        },
+
+        useDefItemHeight: function() {
+            return numOr(this.defItemHeight, 24)
+        },
+
         changeColors: function() {
             //console.log('computed changeColors')
 
@@ -314,7 +324,7 @@ export default {
 
             let vo = this
 
-            return `min-height:${Math.max(vo.iconSize, vo.defItemHeight)}px;`
+            return `min-height:${Math.max(vo.useIconSize, vo.useDefItemHeight)}px;`
         },
 
     },
@@ -374,12 +384,12 @@ export default {
                 //lock
                 vo.lockFromSetData = true
 
-                //check
-                if (!isarr(data) && !isobj(data)) {
-                    let msg = 'data is not an array or object'
-                    //console.log(msg)
-                    return msg
+                //check, 不是陣列或物件者: 先前給過資料時清除, 不留舊資料; 尚未給過資料者不處理
+                let bClear = !isarr(data) && !isobj(data)
+                if (bClear && !vo.___hasSetData___) {
+                    return 'data is not an array or object'
                 }
+                vo.___hasSetData___ = true
 
                 //convertColors, 解析資料比computed還快, 故需先執行轉換顏色
                 vo.convertColors()
@@ -389,7 +399,7 @@ export default {
                 // console.log('data', cloneDeep(data))
 
                 //parseData, convertToTree轉出預設有root
-                let tree = await vo.parseData(data)
+                let tree = bClear ? [] : await vo.parseData(data)
 
                 //check, 已被較晚之設定取代則放棄(以最後一次為準), 不再寫入tree
                 if (vo.___tagSetDataNow___ !== tagSet) {
@@ -466,8 +476,8 @@ export default {
                 let n = size(rows)
                 // console.log('size(rows)', n)
 
-                //nn, 列數字元數
-                let nn = Math.ceil(Math.log10(n))
+                //nn, 最大列號之字元數
+                let nn = cstr(Math.max(n, 1)).length //無任何列時同1列
 
                 //lineNumberWidth, 每個字元概估使用寬度8px, 若為111這種就會很窄, 若為999就會較寬, 故多0.5字元數避免過窄
                 let lineNumberWidth = (nn + 0.5) * 8

@@ -93,6 +93,7 @@ import isp0int from 'wsemi/src/isp0int.mjs'
 import cdbl from 'wsemi/src/cdbl.mjs'
 import dig from 'wsemi/src/dig.mjs'
 import convertColor from '../js/convertColor.mjs'
+import numOr from '../js/numOr.mjs'
 import WIcon from './WIcon.vue'
 
 
@@ -241,11 +242,15 @@ export default {
 
         getTick: function(v) {
             let vo = this
-            if (isnum(v)) {
+            if (isenum(v)) {
                 v = cdbl(v)
             }
-            if (isp0int(vo.tickDig)) {
-                v = dig(v, vo.tickDig)
+            else if (isnum(v)) {
+                return v //Infinity等作為不設限之界者, 照原值顯示
+            }
+            let tickDig = numOr(vo.tickDig, null) //isp0int不排除Infinity與'0x10', 須先換算
+            if (isp0int(tickDig)) {
+                v = dig(v, tickDig)
             }
             return v
         },

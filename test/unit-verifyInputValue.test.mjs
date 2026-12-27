@@ -206,13 +206,19 @@ describe('verifyInputValue', function() {
             let message = `invalid opt.funCustom: must be a function when type is 'custom'`
             assert.throws(() => verifyInputValue('1', 'custom'), { message })
             assert.throws(() => verifyInputValue('1', 'custom', {}), { message })
+            assert.throws(() => verifyInputValue('1', 'custom', null), { message })
             assert.throws(() => custom('1', null), { message })
             assert.throws(() => custom('1', 'isnum'), { message })
         })
 
-        it('funCustom未回傳物件(undefined、null): 拋TypeError', function() {
-            assert.throws(() => custom('1', () => undefined), TypeError)
-            assert.throws(() => custom('1', () => null), TypeError)
+        it('funCustom未回傳物件(undefined、null): 拋err型別之固定訊息, 不是讀取屬性失敗之TypeError', function() {
+            let message = `invalid return.err: must be a boolean when type is 'custom'`
+            assert.throws(() => custom('1', () => undefined), { name: 'Error', message })
+            assert.throws(() => custom('1', () => null), { name: 'Error', message })
+        })
+
+        it('type不是custom時opt給null不影響判定', function() {
+            assert.deepStrictEqual(verifyInputValue('5', 'isnum', null), verifyInputValue('5', 'isnum'))
         })
 
         it('回傳之err不是布林: 拋錯', function() {

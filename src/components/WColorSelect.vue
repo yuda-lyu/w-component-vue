@@ -19,7 +19,7 @@
 
         <template v-slot:trigger>
 
-            <div style="">
+            <div style="" ref="trigger">
                 <!-- 盡量不要讓display:flex暴露至外層 -->
                 <div :style="`display:flex; align-items:center; ${editable?'cursor:pointer;':''} outline:none;`">
 
@@ -51,6 +51,7 @@
 
                 <!-- 直式版面(flat) -->
                 <WColorSelectFlatCore
+                    ref="flat"
                     :value="valueNew"
                     :valueOri="valuePanel"
                     :type="typeTrans"
@@ -77,6 +78,7 @@
                     :hasEyeDropper="hasEyeDropper"
                     :loadingEyeDropper="loadingEyeDropper"
                     :outlineColorFocus="outlineColorFocus"
+                    :scrollable="layoutShowScrollY"
                     @input="setValueNew"
                     @update:type="(v)=>{typeTrans=v;$emit('update:type',v)}"
                     @eye-dropper="openEyeDropper"
@@ -142,9 +144,10 @@
 
                 </div>
 
-                <!-- 分區版面(boxed): 顏色選擇區、顏色數值區、確認按鈕區 -->
+                <!-- 分區版面(boxed): 顏色選擇區、顏色數值區、確認按鈕區; 高度不足時只捲動本區, 確認按鈕區固定於底部 -->
                 <div
-                    :style="`padding:${useSpace}px;`"
+                    ref="boxed"
+                    :style="`padding:${useSpace}px;${useBoxedScroll}`"
                     v-if="!isFlat"
                 >
 
@@ -218,7 +221,7 @@
                     <div :style="`height:${useSpace}px;`"></div>
 
                     <!-- 確認按鈕區 -->
-                    <div style="text-align:right;">
+                    <div ref="boxedConfirm" :style="`text-align:right;${useBoxedConfirmFix}`">
 
                         <WButtonChip
                             :text="btnText"
@@ -276,6 +279,10 @@ import WColorSelectInput from './WColorSelectInput.vue'
 import WColorSelectFlatCore from './WColorSelectFlatCore.vue'
 import WButtonChip from './WButtonChip.vue'
 import WIcon from './WIcon.vue'
+
+
+//panelMinHeight, 彈窗之最小高度, 單位px; 可視高度不足時另行縮小, 見getPanelMinHeight
+let panelMinHeight = 300
 
 
 //defTexts, 直式版面之提示文字預設, 亦為未提供文字時之讀屏名稱
@@ -722,8 +729,9 @@ export default {
             loadingEyeDropper: false,
 
             layoutShowScrollY: false,
-            layoutMinHeight: 300,
-            layoutMaxHeight: 300,
+            layoutMinHeight: panelMinHeight,
+            layoutMaxHeight: panelMinHeight,
+            layoutConfirmHeight: 0, //分區版面之確認按鈕高度
 
             valueOri: null, //觸發區用, 照value呈現
             valuePanel: null, //彈窗用, 恆為有效顏色
@@ -745,6 +753,7 @@ export default {
                 //以最小高度顯示時, 讓Popper.js先決定方向
                 vo.popperPlacement = null
                 vo.layoutShowScrollY = true
+                vo.layoutMinHeight = vo.getPanelMinHeight()
                 vo.layoutMaxHeight = vo.layoutMinHeight
                 // 等 Popper.js 定位完成後重算可用空間
                 vo.$nextTick(() => {
@@ -856,7 +865,7 @@ export default {
 
         useContentFrame: function() {
             let vo = this
-            return vo.isFlat ? `box-sizing:border-box; border:1px solid ${vo.colors.panelBorderColor}; border-radius:${vo.usePopupBorderRadius}px;` : ''
+            return vo.isFlat ? `display:flex; flex-direction:column; box-sizing:border-box; border:1px solid ${vo.colors.panelBorderColor}; border-radius:${vo.usePopupBorderRadius}px;` : ''
         },
 
         useColorScheme: function() {
@@ -888,16 +897,41 @@ export default {
 
         usePanelOverflowAndHeight: function() {
             let vo = this
-            //直式版面之內容寬固定: 須捲動時以scroll使捲軸寬計入容器寬而另外加寬(auto不計入), 不擠壓內容
+            //直式版面由其中段捲動(見WColorSelectFlatCore之scrollable), 分區版面由選單區以下捲動(見useBoxedScroll), 容器只於高度連工具列與確認列都放不下時才捲動
             let y = 'auto'
-            if (vo.isFlat) {
-                y = vo.layoutShowScrollY ? 'scroll' : 'hidden'
+            if (vo.isFlat && !vo.layoutShowScrollY) {
+                y = 'hidden'
             }
             let of = `overflow-y:${y}; min-height:${vo.layoutMinHeight}px;`
             if (vo.layoutShowScrollY) {
                 of += `max-height:${vo.layoutMaxHeight}px;`
+                if (!vo.isFlat) {
+                    of += 'display:flex; flex-direction:column;'
+                }
             }
             return of
+        },
+
+        useBoxedScroll: function() {
+            let vo = this
+            //分區版面於高度不足時捲動選單區以下之內容; 以scroll使捲軸寬計入容器寬而另外加寬(auto不計入), 不擠壓內容;
+            //  確認按鈕區固定於底部而蓋住捲動區下緣, 故至少另留40px, 且鍵盤移焦捲入時避開該處
+            if (!vo.layoutShowScrollY) {
+                return ''
+            }
+            let h = vo.layoutConfirmHeight + vo.useSpace * 2
+            return ` flex:0 1 auto; box-sizing:border-box; min-height:${h + 40}px; overflow-x:hidden; overflow-y:scroll; scroll-padding:${vo.useSpace}px 0 ${h + vo.useSpace}px;`
+        },
+
+        useBoxedConfirmFix: function() {
+            let vo = this
+            //高度不足時固定於捲動區底部並填滿至左右下緣(外距與內距相抵, 內容總高不變; bottom由捲動區之內距起算, 故為負之間距), 上以線與捲動之內容區隔; 底色可能半透明, 故其下另墊不透明色; 疊於滑桿把手(z-index為2)之上
+            if (!vo.layoutShowScrollY) {
+                return ''
+            }
+            let s = vo.useSpace
+            let c = vo.colors.panelBackgroundColor
+            return ` position:sticky; bottom:-${s}px; z-index:3; margin:-${s}px -${s}px -${s}px -${s}px; padding:${s}px; background:linear-gradient(${c},${c}),${vo.useDark ? '#000' : '#fff'}; box-shadow:0 -1px 0 ${vo.colors.borderColor};`
         },
 
     },
@@ -959,6 +993,22 @@ export default {
 
         },
 
+        //getPanelMinHeight, 彈窗之最小高度: 觸發區上下兩側較大之空間不足panelMinHeight時縮至該空間, 使彈窗不超出視窗;
+        //  縮至較大一側之空間者, 於另一側放不下時由Popper.js翻至該側
+        getPanelMinHeight: function() {
+            let vo = this
+            let h = window.innerHeight
+            let rt = domGetBoudRect(vo.$refs.trigger)
+
+            //d, 彈窗與觸發區之間距加上至視窗邊緣所留之間距
+            let d = numOr(vo.popupPlacementDist, 5) + 8
+
+            //hs, 觸發區捲出視窗外時一側之空間會大於視窗高, 故以視窗高為限
+            let hs = Math.min(Math.max(rt.top - d, h - rt.bottom - d), h - 16)
+
+            return Math.max(Math.min(hs, panelMinHeight), 0)
+        },
+
         onPlacementChange: function(placement) {
             let vo = this
             vo.popperPlacement = placement
@@ -995,8 +1045,15 @@ export default {
                 //rt
                 let rt = domGetBoudRect(ct)
 
-                //hc, 實際內容高度
+                //layoutConfirmHeight
+                vo.layoutConfirmHeight = get(vo, '$refs.boxedConfirm.firstElementChild.offsetHeight', 0)
+
+                //hc, 實際內容高度, 另加其捲動區未顯示之高度
                 let hc = ct.scrollHeight
+                let mid = vo.isFlat ? get(vo, '$refs.flat.$refs.middle') : vo.$refs.boxed
+                if (mid) {
+                    hc += mid.scrollHeight - mid.clientHeight
+                }
 
                 //根據方向計算可用空間
                 let margin = 30
@@ -1013,13 +1070,19 @@ export default {
                 //layoutShowScrollYNew
                 let layoutShowScrollYNew = hc > hca
 
+                //layoutMinHeightNew
+                let layoutMinHeightNew = vo.getPanelMinHeight()
+
                 //layoutMaxHeightNew
-                let layoutMaxHeightNew = Math.max(hca, vo.layoutMinHeight)
+                let layoutMaxHeightNew = Math.max(hca, layoutMinHeightNew)
 
                 //check, 避免微小的數值抖動導致迴圈
-                if (layoutShowScrollYNew === vo.layoutShowScrollY && Math.abs(layoutMaxHeightNew - vo.layoutMaxHeight) < 2) {
+                if (layoutShowScrollYNew === vo.layoutShowScrollY && Math.abs(layoutMinHeightNew - vo.layoutMinHeight) < 2 && Math.abs(layoutMaxHeightNew - vo.layoutMaxHeight) < 2) {
                     return
                 }
+
+                //layoutMinHeight
+                vo.layoutMinHeight = layoutMinHeightNew
 
                 //layoutShowScrollY
                 vo.layoutShowScrollY = layoutShowScrollYNew

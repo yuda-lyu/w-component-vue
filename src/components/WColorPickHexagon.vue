@@ -48,6 +48,7 @@ import join from 'lodash-es/join.js'
 import isestr from 'wsemi/src/isestr.mjs'
 import oc from 'wsemi/src/color.mjs'
 import convertColor from '../js/convertColor.mjs'
+import numOr from '../js/numOr.mjs'
 
 
 function genHexagon(size) {
@@ -248,7 +249,7 @@ export default {
 
         width: function() {
             let vo = this
-            return vo.size
+            return numOr(vo.size, 200)
         },
 
         height: function() {

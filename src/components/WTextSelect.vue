@@ -412,8 +412,8 @@ export default {
             //ypb
             let ypb = cs.bottom - defv
 
-            //h
-            let h = get(vo, '$el.offsetHeight', 0)
+            //h, 取事件所報之高度: 事件待送期間高度又變而於下一幀之前改回者, 偵測器不再發事件, 讀當下之高度會停在中間值
+            let h = get(msg, 'snew.offsetHeight', 0)
 
             //ych
             let ych = (h - 26) - ypb * 2 //要扣掉padding-top與padding-bottom的影響, 故需減ypb*2

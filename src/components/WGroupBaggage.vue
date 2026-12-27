@@ -15,17 +15,17 @@
 
                 <div>
 
-                    <div :style="`height:${tagDistBetweenTopAndBaseline}px; display:flex; align-items:stretch;`">
-                        <div :style="`${getStyleWidth(connLineZoneWidth/2)} height:${tagDistBetweenTopAndBaseline}px; border-right:${connLineWidth}px solid ${effConnLineColor};`">
+                    <div :style="`height:${useTagDistBetweenTopAndBaseline}px; display:flex; align-items:stretch;`">
+                        <div :style="`${getStyleWidth(useConnLineZoneWidth/2)} height:${useTagDistBetweenTopAndBaseline}px; border-right:${connLineWidth}px solid ${effConnLineColor};`">
                         </div>
-                        <div :style="`${getStyleWidth(connLineZoneWidth/2)} height:${tagDistBetweenTopAndBaseline}px; border-bottom:${connLineWidth}px solid ${effConnLineColor};`">
+                        <div :style="`${getStyleWidth(useConnLineZoneWidth/2)} height:${useTagDistBetweenTopAndBaseline}px; border-bottom:${connLineWidth}px solid ${effConnLineColor};`">
                         </div>
                     </div>
 
-                    <div :style="`height:calc( 100% - ${tagDistBetweenTopAndBaseline}px ); display:flex; align-items:stretch;`">
-                        <div :style="`${getStyleWidth(connLineZoneWidth/2)} border-right:${connLineWidth}px solid ${kt===(items.length-1)?'transparent':effConnLineColor};`">
+                    <div :style="`height:calc( 100% - ${useTagDistBetweenTopAndBaseline}px ); display:flex; align-items:stretch;`">
+                        <div :style="`${getStyleWidth(useConnLineZoneWidth/2)} border-right:${connLineWidth}px solid ${kt===(items.length-1)?'transparent':effConnLineColor};`">
                         </div>
-                        <div :style="`${getStyleWidth(connLineZoneWidth/2)}`">
+                        <div :style="`${getStyleWidth(useConnLineZoneWidth/2)}`">
                         </div>
                     </div>
 
@@ -34,7 +34,7 @@
                 <div style="width:100%;">
 
                     <!-- 上方空間使用padding-top撐開, 記得不能與click區合併 -->
-                    <div :style="`padding-top:${tagDistBetweenTopAndBaseline-contentShiftTopFromBaseline}px;`">
+                    <div :style="`padding-top:${useTagDistBetweenTopAndBaseline-useContentShiftTopFromBaseline}px;`">
 
                         <WGroupBaggageItem
                             :style="`${contentClickable?'cursor:pointer;':''}`"
@@ -68,7 +68,7 @@
 
             </div>
 
-            <div :style="`position:absolute; left:${connLineZoneWidth/2}px; top:${tagDistBetweenTopAndBaseline}px;`">
+            <div :style="`position:absolute; left:${useConnLineZoneWidth/2}px; top:${useTagDistBetweenTopAndBaseline}px;`">
                 <WGroupBaggageItem
                     :style="`transform:translate(-50%, -50%); ${tagClickable?'cursor:pointer;':''}`"
                     @click.native="(ev)=>{ckTag(ev,t)}"
@@ -96,9 +96,9 @@
 
 <script>
 import get from 'lodash-es/get.js'
-import isNumber from 'lodash-es/isNumber.js'
 import replace from 'wsemi/src/replace.mjs'
 import parseSpace from '../js/parseSpace.mjs'
+import numOr from '../js/numOr.mjs'
 import convertColor from '../js/convertColor.mjs'
 import WGroupBaggageItem from './WGroupBaggageItem.vue'
 
@@ -277,6 +277,19 @@ export default {
     },
     computed: {
 
+        useConnLineZoneWidth: function() {
+            let vo = this
+            return numOr(vo.connLineZoneWidth, 120)
+        },
+
+        useTagDistBetweenTopAndBaseline: function() {
+            return numOr(this.tagDistBetweenTopAndBaseline, 24)
+        },
+
+        useContentShiftTopFromBaseline: function() {
+            return numOr(this.contentShiftTopFromBaseline, 11)
+        },
+
         effConnLineColor: function() {
             let vo = this
             return convertColor(vo.connLineColor)
@@ -388,9 +401,6 @@ export default {
     methods: {
 
         getStyleWidth: function(w) {
-            if (!isNumber(w)) {
-                return ''
-            }
             //box-sizing為border-box, 因連接線區塊寬高內須含border繪製之連接線, 否則區塊會被撐大
             return `width:${w}px; min-width:${w}px; max-width:${w}px; box-sizing:border-box;`
         },

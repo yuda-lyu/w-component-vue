@@ -21,9 +21,9 @@
 
             <div
                 ref="divBar"
-                :style="`position:absolute; z-index:1; top:${(r)*panelHeight-bw/2}px; width:100%; height:${barSize}px; border-top:${barBorderSize}px solid ${useBarBorderColor}; border-bottom:${barBorderSize}px solid ${useBarBorderColor}; cursor:row-resize; user-select:none; touch-action:none;`"
+                :style="`position:absolute; z-index:1; top:${(r)*panelHeight-bw/2}px; width:100%; height:${useBarSize}px; border-top:${useBarBorderSize}px solid ${useBarBorderColor}; border-bottom:${useBarBorderSize}px solid ${useBarBorderColor}; cursor:row-resize; user-select:none; touch-action:none;`"
             >
-                <div :style="`width:100%; height:${barSize}px; background:${useBarColor};`"></div>
+                <div :style="`width:100%; height:${useBarSize}px; background:${useBarColor};`"></div>
             </div>
 
             <div ref="bottom" :style="`width:100%; height:${(1-r)*panelHeight}px;`">
@@ -41,7 +41,6 @@
 </template>
 
 <script>
-import isNumber from 'lodash-es/isNumber.js'
 import domDragBarAndScroll from 'wsemi/src/domDragBarAndScroll.mjs'
 import domResize from '../js/domResize.mjs'
 import convertColor from '../js/convertColor.mjs'
@@ -145,6 +144,14 @@ export default {
     },
     computed: {
 
+        useBarSize: function() {
+            return numOr(this.barSize, 2)
+        },
+
+        useBarBorderSize: function() {
+            return numOr(this.barBorderSize, 3)
+        },
+
         changeParam: function() {
             //console.log('computed changeParam')
 
@@ -167,7 +174,7 @@ export default {
 
             let vo = this
 
-            return vo.barSize + vo.barBorderSize * 2
+            return vo.useBarSize + vo.useBarBorderSize * 2
         },
 
         useBarColor: function() {
@@ -207,20 +214,26 @@ export default {
             //check
             if (vo.panelHeight > 0) {
 
+                //各區尺寸限制, 非有效數字者為不限制
+                let topHeightMin = numOr(vo.topHeightMin, null)
+                let topHeightMax = numOr(vo.topHeightMax, null)
+                let bottomHeightMin = numOr(vo.bottomHeightMin, null)
+                let bottomHeightMax = numOr(vo.bottomHeightMax, null)
+
                 //topHeight
                 let topHeight = (r) * vo.panelHeight
 
                 //check topHeightMin
-                if (isNumber(vo.topHeightMin)) {
-                    if (topHeight < vo.topHeightMin) {
-                        r = vo.topHeightMin / vo.panelHeight
+                if (topHeightMin !== null) {
+                    if (topHeight < topHeightMin) {
+                        r = topHeightMin / vo.panelHeight
                     }
                 }
 
                 //check topHeightMax
-                if (isNumber(vo.topHeightMax)) {
-                    if (topHeight > vo.topHeightMax) {
-                        r = vo.topHeightMax / vo.panelHeight
+                if (topHeightMax !== null) {
+                    if (topHeight > topHeightMax) {
+                        r = topHeightMax / vo.panelHeight
                     }
                 }
 
@@ -228,16 +241,16 @@ export default {
                 let bottomHeight = (1 - r) * vo.panelHeight
 
                 //check bottomHeightMin
-                if (isNumber(vo.bottomHeightMin)) {
-                    if (bottomHeight < vo.bottomHeightMin) {
-                        r = -(vo.bottomHeightMin / vo.panelHeight - 1)
+                if (bottomHeightMin !== null) {
+                    if (bottomHeight < bottomHeightMin) {
+                        r = -(bottomHeightMin / vo.panelHeight - 1)
                     }
                 }
 
                 //check bottomHeightMax
-                if (isNumber(vo.bottomHeightMax)) {
-                    if (bottomHeight > vo.bottomHeightMax) {
-                        r = -(vo.bottomHeightMax / vo.panelHeight - 1)
+                if (bottomHeightMax !== null) {
+                    if (bottomHeight > bottomHeightMax) {
+                        r = -(bottomHeightMax / vo.panelHeight - 1)
                     }
                 }
 

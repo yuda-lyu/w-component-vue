@@ -318,6 +318,31 @@ describe(NAME, function() {
             })
         }
 
+        it('相接、重疊與兩端重合之刻度: 格式函數收到之值皆為Number, 可直接用數值方法', async function() {
+            let items = [
+                { valueStart: 0, valueEnd: 5, text: 'a' },
+                { valueStart: 5, valueEnd: 10.25, text: 'b' },
+                { valueStart: 10.25, valueEnd: 20, text: 'c' },
+            ]
+            await mountSeg([{ items }])
+            let labels = async () => (await view()).labels.sort() //各刻度以絕對位置呈現, 節點之先後不拘
+            assert.deepEqual(await labels(), ['0', '10.25', '20', '5'])
+            let r = await page.evaluate(async () => {
+                let got = []
+                window.setProps(0, {
+                    funFormatTickValue: (v) => {
+                        got.push(`${typeof v}:${v}`)
+                        return v.toFixed(1)
+                    },
+                })
+                await window.vm.$nextTick()
+                return [...new Set(got)]
+            })
+            assert.deepEqual(r.sort(), ['number:0', 'number:10.25', 'number:20', 'number:5'])
+            assert.deepEqual(await labels(), ['0.0', '10.3', '20.0', '5.0'])
+            noError()
+        })
+
         it('附彈窗時無效項之後之區塊與文字仍為原項目', async function() {
             let props = { items: items(null, 'both'), segmentWithPopup: true, textWithPopup: true }
             await mountSeg([props])

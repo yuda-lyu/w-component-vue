@@ -41,6 +41,7 @@
 import isbol from 'wsemi/src/isbol.mjs'
 import replace from 'wsemi/src/replace.mjs'
 import convertColor from '../js/convertColor.mjs'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -156,6 +157,10 @@ export default {
     },
     computed: {
 
+        useSwitchSize: function() {
+            return numOr(this.switchSize, 24)
+        },
+
         changeParam: function () {
             //console.log('computed changeParam')
 
@@ -177,7 +182,7 @@ export default {
 
         heightCir: function() { // heightCir: 20,
             let vo = this
-            return vo.switchSize - vo.dh
+            return vo.useSwitchSize - vo.dh
         },
 
         widthCir: function() { // widthCir: 20,
@@ -187,12 +192,12 @@ export default {
 
         heightBar: function() { // heightBar: 14,
             let vo = this
-            return vo.switchSize / 24 * 14
+            return vo.useSwitchSize / 24 * 14
         },
 
         widthBar: function() { // widthBar: 36,
             let vo = this
-            return vo.switchSize / 24 * 36
+            return vo.useSwitchSize / 24 * 36
         },
 
         heightToogle: function() {

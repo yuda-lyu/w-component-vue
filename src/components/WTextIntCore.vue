@@ -55,6 +55,7 @@ import { mdiPlusCircle, mdiMinusCircle } from '@mdi/js'
 import WShellEllipse from './WShellEllipse.vue'
 import cint from 'wsemi/src/cint.mjs'
 import verifyInputValue from '../js/verifyInputValue.mjs'
+import numOr from '../js/numOr.mjs'
 import WTextCore from './WTextCore.vue'
 
 
@@ -250,10 +251,9 @@ export default {
             }
 
             //check valueMax
-            if (vo.valueMax) {
-                if (v > vo.valueMax) {
-                    v = vo.valueMax
-                }
+            let valueMax = numOr(vo.valueMax, null)
+            if (valueMax !== null && v > valueMax) {
+                v = valueMax
             }
 
             //check valueMin

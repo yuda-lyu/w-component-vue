@@ -14,13 +14,13 @@
 
             <template v-slot:trigger>
 
-                <div :style="`position:relative; width:${size}px; height:${size}px;`">
+                <div :style="`position:relative; width:${useSize}px; height:${useSize}px;`">
 
                     <svg
                         :style="`transform-origin:radius; transform:rotate(-90deg);`"
-                        :width="size"
-                        :height="size"
-                        :viewPort="`0 0 ${size} ${size}`"
+                        :width="useSize"
+                        :height="useSize"
+                        :viewPort="`0 0 ${useSize} ${useSize}`"
                         version="1.1"
                         xmlns="http://www.w3.org/2000/svg"
                     >
@@ -50,7 +50,7 @@
 
                     </svg>
 
-                    <div :style="`position:absolute; top:50%; left:50%; width:${size}px; height:${size}px;`">
+                    <div :style="`position:absolute; top:50%; left:50%; width:${useSize}px; height:${useSize}px;`">
 
                         <div style="text-align:center; transform:translate(-50%,-50%);">
                             <div :style="[valueStyle]">{{useValue}}%</div>
@@ -165,24 +165,32 @@ export default {
     },
     computed: {
 
+        useSize: function() {
+            return numOr(this.size, 120)
+        },
+
+        useWidth: function() {
+            return numOr(this.width, 6)
+        },
+
         radius: function() {
             let vo = this
-            return vo.size / 2 - vo.width / 2
+            return vo.useSize / 2 - vo.useWidth / 2
         },
 
         sizeHalf: function() {
             let vo = this
-            return vo.size / 2
+            return vo.useSize / 2
         },
 
         widthOuter: function() {
             let vo = this
-            return vo.width * 1 //0.99
+            return vo.useWidth * 1 //0.99
         },
 
         widthInner: function() {
             let vo = this
-            return vo.width
+            return vo.useWidth
         },
 
         progSdAll: function() {
@@ -230,8 +238,8 @@ export default {
             let vo = this
 
             //size
-            let fs = vo.size / 5.4
-            let ts = (vo.size - 26) / (94) * (0.25) + 0.75
+            let fs = vo.useSize / 5.4
+            let ts = (vo.useSize - 26) / (94) * (0.25) + 0.75
             let s = {
                 'color': vo.useColor,
                 'font-size': fs + 'pt',
@@ -247,7 +255,7 @@ export default {
             let vo = this
 
             //size
-            let fs = vo.size / 12
+            let fs = vo.useSize / 12
             let ts = 1.2
             let s = {
                 'color': vo.useTextColor,

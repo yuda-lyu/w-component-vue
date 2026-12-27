@@ -7,9 +7,9 @@
     <WPickSurface
         :changeParams="changeParams"
         :changeColor="changeColor"
-        :width="width"
-        :height="height"
-        :cursorSize="cursorSize"
+        :width="useWidth"
+        :height="useHeight"
+        :cursorSize="useCursorSize"
         :axis="'xy'"
         :locLeft="curLocLeft"
         :locTop="curLocTop"
@@ -18,13 +18,13 @@
 
             <div :style="`
                 position:absolute; left:0px; top:0px;
-                width:${width}px; height:${height}px;
+                width:${useWidth}px; height:${useHeight}px;
                 background:linear-gradient(to right, ${colorLeftTop}, ${colorTrans});
             `"></div>
 
             <div :style="`
                 position:absolute; left:0px; top:0px;
-                width:${width}px; height:${height}px;
+                width:${useWidth}px; height:${useHeight}px;
                 background:linear-gradient(to top, ${colorBottom}, transparent);
             `"></div>
 
@@ -35,6 +35,7 @@
 import oc from 'wsemi/src/color.mjs'
 import convertColor from '../js/convertColor.mjs'
 import WPickSurface from './WPickSurface.vue'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -96,14 +97,26 @@ export default {
     },
     computed: {
 
+        useWidth: function() {
+            return numOr(this.width, 200)
+        },
+
+        useHeight: function() {
+            return numOr(this.height, 200)
+        },
+
+        useCursorSize: function() {
+            return numOr(this.cursorSize, 14)
+        },
+
         curLocLeft: function() {
             let vo = this
-            return vo.curRatioLeft * (vo.width - 1)
+            return vo.curRatioLeft * (vo.useWidth - 1)
         },
 
         curLocTop: function() {
             let vo = this
-            return vo.curRatioTop * (vo.height - 1)
+            return vo.curRatioTop * (vo.useHeight - 1)
         },
 
         changeParams: function() {

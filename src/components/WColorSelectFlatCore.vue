@@ -1,12 +1,12 @@
 <template>
-    <!-- 各列等寬(layout.contentWidth), 尺寸一律取自calcFlatLayout; 區塊間距由row-gap給予 -->
+    <!-- 各列等寬(layout.contentWidth), 尺寸一律取自calcFlatLayout; 由上而下為工具列、中段、確認列, 高度不足時只有中段捲動 -->
     <div
         class="WColorSelectFlatCore"
         :style="useStyle"
     >
 
         <!-- 工具列: 選色方式、取色鈕、原色與新色 -->
-        <div :style="`display:flex; align-items:center; height:${layout.toolHeight}px;`">
+        <div :style="`${useFixedRowStyle} display:flex; align-items:center; height:${layout.toolHeight}px;`">
 
             <div
                 class="WColorSelectFlatCoreGroup"
@@ -105,144 +105,153 @@
 
         </div>
 
-        <!-- 色域或色票, 兩者同高, 切換時面板高度不變 -->
-        <div :style="`display:flex; justify-content:center; height:${layout.surfaceHeight}px;`">
+        <!-- 中段: 色域或色票、滑桿與數值模式; 上下之區塊間距屬中段, 隨之捲動 -->
+        <div
+            ref="middle"
+            class="WColorSelectFlatCoreMiddle"
+            :style="useMiddleStyle"
+        >
 
-            <WColorPickHexagonGray
-                :size="layout.surfaceHeight-5"
-                :space="5"
-                :value="hexOpaque"
-                @input="pickPalette"
-                v-if="type==='LUMP'"
-            ></WColorPickHexagonGray>
+            <!-- 色域或色票, 兩者同高, 切換時面板高度不變 -->
+            <div :style="`display:flex; justify-content:center; height:${layout.surfaceHeight}px;`">
 
-            <div
-                class="WColorSelectFlatCoreStop"
-                style="display:flex;"
-                tabindex="0"
-                role="slider"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                :aria-label="texts.menuIconHsvaTooltip.label"
-                :aria-valuenow="Math.round(state.s*100)"
-                :aria-valuetext="`S ${Math.round(state.s*100)}%, V ${Math.round(state.v*100)}%, ${hex}`"
-                @keydown="evKeydownField"
-                v-else
-            >
-                <WPickSurface
-                    :width="layout.contentWidth"
-                    :height="layout.surfaceHeight"
-                    :cursorSize="14"
-                    :axis="'xy'"
-                    :locLeft="state.s*(layout.contentWidth-1)"
-                    :locTop="(1-state.v)*(layout.surfaceHeight-1)"
-                    @pick="pickField"
+                <WColorPickHexagonGray
+                    :size="layout.surfaceHeight-5"
+                    :space="5"
+                    :value="hexOpaque"
+                    @input="pickPalette"
+                    v-if="type==='LUMP'"
+                ></WColorPickHexagonGray>
+
+                <div
+                    class="WColorSelectFlatCoreStop"
+                    style="display:flex;"
+                    tabindex="0"
+                    role="slider"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    :aria-label="texts.menuIconHsvaTooltip.label"
+                    :aria-valuenow="Math.round(state.s*100)"
+                    :aria-valuetext="`S ${Math.round(state.s*100)}%, V ${Math.round(state.v*100)}%, ${hex}`"
+                    @keydown="evKeydownField"
+                    v-else
                 >
-                    <div :style="`height:100%; background:linear-gradient(to top,#000,rgba(0,0,0,0)),linear-gradient(to right,#fff,rgba(255,255,255,0)),${pureColor};`"></div>
-                </WPickSurface>
+                    <WPickSurface
+                        :width="layout.contentWidth"
+                        :height="layout.surfaceHeight"
+                        :cursorSize="14"
+                        :axis="'xy'"
+                        :locLeft="state.s*(layout.contentWidth-1)"
+                        :locTop="(1-state.v)*(layout.surfaceHeight-1)"
+                        @pick="pickField"
+                    >
+                        <div :style="`height:100%; background:linear-gradient(to top,#000,rgba(0,0,0,0)),linear-gradient(to right,#fff,rgba(255,255,255,0)),${pureColor};`"></div>
+                    </WPickSurface>
+                </div>
+
             </div>
+
+            <!-- 滑桿兩組: 色相與透明度, 4個通道; 通道組之前為數值模式切換 -->
+            <template v-for="(bars,kbars) in barGroups">
+
+                <div
+                    class="WColorSelectFlatCoreGroup"
+                    :style="useModeGroupStyle"
+                    role="radiogroup"
+                    aria-label="RGBA / HSVA"
+                    :key="`mode-${kbars}`"
+                    v-if="kbars===1"
+                >
+                    <label
+                        :key="m"
+                        :class="['WColorSelectFlatCoreItem',{'WColorSelectFlatCoreItemActive':mode===m}]"
+                        v-for="m in modes"
+                    >
+                        <input
+                            class="WColorSelectFlatCoreRadio"
+                            type="radio"
+                            :name="`${id}-mode`"
+                            :value="m"
+                            :checked="mode===m"
+                            @change="mode=m"
+                        >
+                        {{m}}
+                    </label>
+                </div>
+
+                <div :key="`bars-${kbars}`">
+                    <div
+                        :key="bar.key"
+                        :style="`display:flex; align-items:center; height:${bar.height}px;`"
+                        v-for="bar in bars"
+                    >
+
+                        <div
+                            :style="`width:${rows.channelLabel}px; margin-right:${rows.channelGap}px; font-size:${inputLabelFontSize}; color:${colors.inputLabelColor};`"
+                            v-if="bar.isChannel"
+                        >{{bar.text.label}}</div>
+
+                        <!-- 拖曳中收起提示窗: 提示窗位於滑桿旁, 指標自滑桿移入時提示窗因離開滑桿而隨即移除, 該次pointermove失去目標而不送達, 數值會停在前一點 -->
+                        <WTooltip
+                            :isolated="true"
+                            :editable="bar.text.tip!==''&&dragging!==bar.key"
+                            :triggerTabindex="null"
+                            :placement="'left'"
+                        >
+                            <template v-slot:trigger>
+                                <div
+                                    :class="['WColorSelectFlatCoreStop','WColorSelectFlatCoreBar',{'WColorSelectFlatCoreBarDragging':dragging===bar.key}]"
+                                    style="display:flex;"
+                                    tabindex="0"
+                                    role="slider"
+                                    aria-valuemin="0"
+                                    :aria-valuemax="bar.max"
+                                    :aria-valuenow="getText(bar.channel)"
+                                    :aria-label="bar.text.label"
+                                    @keydown="evKeydownBar($event,bar)"
+                                >
+                                    <WPickSurface
+                                        :width="bar.width"
+                                        :height="bar.height"
+                                        :cursorSize="bar.ball"
+                                        :cursorColor="'transparent'"
+                                        :cursorBorderColor="'transparent'"
+                                        :locLeft="bar.left"
+                                        @pick="pickBar($event,bar)"
+                                        @pick-end="dragging=''"
+                                    >
+                                        <div :style="`position:absolute; left:0px; top:${(bar.height-bar.track)/2}px; width:100%; height:${bar.track}px; border-radius:${bar.track/2}px; background:${bar.background};`"></div>
+                                        <div
+                                            class="WColorSelectFlatCoreBall"
+                                            :style="`left:${bar.left-bar.ball/2}px; top:${(bar.height-bar.ball)/2}px; width:${bar.ball}px; height:${bar.ball}px;`"
+                                        ></div>
+                                    </WPickSurface>
+                                </div>
+                            </template>
+                            <template v-slot:content>
+                                <div>{{bar.text.tip}}</div>
+                            </template>
+                        </WTooltip>
+
+                        <WText
+                            v-bind="getInputProps(bar.key,bar.text.label)"
+                            :style="`width:${rows.channelInput}px; margin-left:${rows.channelGap}px;`"
+                            :value="getInputText(bar.key,bar.channel)"
+                            @input="(v)=>{evInputChannel(v,bar)}"
+                            @blur="commitInput(bar.key)"
+                            @enter="commitInput(bar.key)"
+                            v-if="bar.isChannel"
+                        ></WText>
+
+                    </div>
+                </div>
+
+            </template>
 
         </div>
 
-        <!-- 滑桿兩組: 色相與透明度, 4個通道; 通道組之前為數值模式切換 -->
-        <template v-for="(bars,kbars) in barGroups">
-
-            <div
-                class="WColorSelectFlatCoreGroup"
-                :style="useModeGroupStyle"
-                role="radiogroup"
-                aria-label="RGBA / HSVA"
-                :key="`mode-${kbars}`"
-                v-if="kbars===1"
-            >
-                <label
-                    :key="m"
-                    :class="['WColorSelectFlatCoreItem',{'WColorSelectFlatCoreItemActive':mode===m}]"
-                    v-for="m in modes"
-                >
-                    <input
-                        class="WColorSelectFlatCoreRadio"
-                        type="radio"
-                        :name="`${id}-mode`"
-                        :value="m"
-                        :checked="mode===m"
-                        @change="mode=m"
-                    >
-                    {{m}}
-                </label>
-            </div>
-
-            <div :key="`bars-${kbars}`">
-                <div
-                    :key="bar.key"
-                    :style="`display:flex; align-items:center; height:${bar.height}px;`"
-                    v-for="bar in bars"
-                >
-
-                    <div
-                        :style="`width:${rows.channelLabel}px; margin-right:${rows.channelGap}px; font-size:${inputLabelFontSize}; color:${colors.inputLabelColor};`"
-                        v-if="bar.isChannel"
-                    >{{bar.text.label}}</div>
-
-                    <!-- 拖曳中收起提示窗: 提示窗位於滑桿旁, 指標自滑桿移入時提示窗因離開滑桿而隨即移除, 該次pointermove失去目標而不送達, 數值會停在前一點 -->
-                    <WTooltip
-                        :isolated="true"
-                        :editable="bar.text.tip!==''&&dragging!==bar.key"
-                        :triggerTabindex="null"
-                        :placement="'left'"
-                    >
-                        <template v-slot:trigger>
-                            <div
-                                :class="['WColorSelectFlatCoreStop','WColorSelectFlatCoreBar',{'WColorSelectFlatCoreBarDragging':dragging===bar.key}]"
-                                style="display:flex;"
-                                tabindex="0"
-                                role="slider"
-                                aria-valuemin="0"
-                                :aria-valuemax="bar.max"
-                                :aria-valuenow="getText(bar.channel)"
-                                :aria-label="bar.text.label"
-                                @keydown="evKeydownBar($event,bar)"
-                            >
-                                <WPickSurface
-                                    :width="bar.width"
-                                    :height="bar.height"
-                                    :cursorSize="bar.ball"
-                                    :cursorColor="'transparent'"
-                                    :cursorBorderColor="'transparent'"
-                                    :locLeft="bar.left"
-                                    @pick="pickBar($event,bar)"
-                                    @pick-end="dragging=''"
-                                >
-                                    <div :style="`position:absolute; left:0px; top:${(bar.height-bar.track)/2}px; width:100%; height:${bar.track}px; border-radius:${bar.track/2}px; background:${bar.background};`"></div>
-                                    <div
-                                        class="WColorSelectFlatCoreBall"
-                                        :style="`left:${bar.left-bar.ball/2}px; top:${(bar.height-bar.ball)/2}px; width:${bar.ball}px; height:${bar.ball}px;`"
-                                    ></div>
-                                </WPickSurface>
-                            </div>
-                        </template>
-                        <template v-slot:content>
-                            <div>{{bar.text.tip}}</div>
-                        </template>
-                    </WTooltip>
-
-                    <WText
-                        v-bind="getInputProps(bar.key,bar.text.label)"
-                        :style="`width:${rows.channelInput}px; margin-left:${rows.channelGap}px;`"
-                        :value="getInputText(bar.key,bar.channel)"
-                        @input="(v)=>{evInputChannel(v,bar)}"
-                        @blur="commitInput(bar.key)"
-                        @enter="commitInput(bar.key)"
-                        v-if="bar.isChannel"
-                    ></WText>
-
-                </div>
-            </div>
-
-        </template>
-
         <!-- 色碼與確認鈕, 確認文字過長時確認鈕換到下一行 -->
-        <div :style="`display:flex; flex-wrap:wrap; align-items:center; gap:${rows.channelGap}px; min-height:${rows.confirmHeight}px;`">
+        <div :style="`${useFixedRowStyle} display:flex; flex-wrap:wrap; align-items:center; gap:${rows.channelGap}px; min-height:${rows.confirmHeight}px;`">
 
             <WText
                 v-bind="getInputProps('hex','HEX')"
@@ -300,6 +309,7 @@ import WColorPickHexagonGray from './WColorPickHexagonGray.vue'
 import WText from './WText.vue'
 import WButtonChip from './WButtonChip.vue'
 import WIcon from './WIcon.vue'
+import numOr from '../js/numOr.mjs'
 
 
 //modes, 數值模式, 各字母(小寫)即其通道
@@ -369,6 +379,7 @@ let keepText = (v) => {
  * @vue-prop {Boolean} [hasEyeDropper=false] 輸入是否顯示取色鈕布林值，預設false
  * @vue-prop {Boolean} [loadingEyeDropper=false] 輸入是否取色中布林值，預設false
  * @vue-prop {String} [outlineColorFocus='#1e88e5'] 輸入以鍵盤取得焦點時之輪廓顏色字串，預設'#1e88e5'
+ * @vue-prop {Boolean} [scrollable=false] 輸入中段是否捲動布林值，為true時高度由外層限制，工具列與確認列不捲動，預設false
  * @vue-event {String} input 待選顏色字串改變時發射，帶出'rgba(r, g, b, a)'字串
  * @vue-event {String} update:type 選到另一種選擇顏色方式時發射，帶出'LUMP'或'HSVA'
  * @vue-event {Object} eye-dropper 點擊取色鈕時發射，不帶參數
@@ -493,6 +504,10 @@ export default {
             type: String,
             default: '#1e88e5',
         },
+        scrollable: {
+            type: Boolean,
+            default: false,
+        },
     },
     data: function() {
         return {
@@ -541,6 +556,10 @@ export default {
     },
     computed: {
 
+        useMenuBorderRadius: function() {
+            return numOr(this.menuBorderRadius, 4)
+        },
+
         layout: function() {
             let vo = this
             return calcFlatLayout(vo)
@@ -548,10 +567,10 @@ export default {
 
         useStyle: function() {
             let vo = this
-            let { contentWidth, space, padding } = vo.layout
+            let { padding } = vo.layout
             let c = vo.colors
             return `
-                display:grid; grid-template-columns:${contentWidth}px; row-gap:${space}px; padding:${padding}px; line-height:1.4; user-select:none;
+                display:flex; flex-direction:column; min-height:0; padding:${padding}px 0; line-height:1.4; user-select:none;
                 --w-cs-menu-background:${c.menuBackgroundColor}; --w-cs-menu-background-hover:${c.menuBackgroundColorHover}; --w-cs-menu-background-active:${c.menuBackgroundColorActive};
                 --w-cs-ball:${c.barSliderBackgroundColor}; --w-cs-ball-hover:${c.barSliderBackgroundColorHover};
                 --w-cs-icon:${c.menuIconColor}; --w-cs-icon-hover:${c.menuIconColorHover};
@@ -559,9 +578,27 @@ export default {
             `
         },
 
+        useFixedRowStyle: function() {
+            //工具列與確認列: 寬固定為內容寬, 不隨中段之捲軸加寬, 亦不因高度不足而縮小
+            let vo = this
+            let { contentWidth, padding } = vo.layout
+            return `flex:none; width:${contentWidth}px; margin:0 ${padding}px;`
+        },
+
+        useMiddleStyle: function() {
+            let vo = this
+            let { contentWidth, space, padding } = vo.layout
+            let s = `flex:0 1 auto; display:grid; grid-template-columns:${contentWidth}px; align-content:start; row-gap:${space}px; padding:${space}px ${padding}px;`
+            if (vo.scrollable) {
+                //以scroll使捲軸寬計入容器寬而另外加寬(auto不計入), 不擠壓內容; 至少留40px, 再放不下時由外層捲動; 上下以線與固定列區隔, 線畫於框外不佔高度
+                s += ` min-height:40px; overflow-x:hidden; overflow-y:scroll; scroll-padding:${space}px 0; box-shadow:0 -1px 0 ${vo.colors.borderColor},0 1px 0 ${vo.colors.borderColor};`
+            }
+            return s
+        },
+
         useGroupStyle: function() {
             let vo = this
-            return `border:1px solid ${vo.colors.borderColor}; border-radius:${vo.menuBorderRadius}px; --w-cs-item-radius:${Math.max(vo.menuBorderRadius - 2, 0)}px;`
+            return `border:1px solid ${vo.colors.borderColor}; border-radius:${vo.useMenuBorderRadius}px; --w-cs-item-radius:${Math.max(vo.useMenuBorderRadius - 2, 0)}px;`
         },
 
         useToolGroupStyle: function() {

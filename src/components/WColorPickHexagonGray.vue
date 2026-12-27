@@ -12,7 +12,7 @@
             ></WColorPickHexagon>
         </div>
 
-        <div :style="`height:${space}px;`"></div>
+        <div :style="`height:${useSpace}px;`"></div>
 
         <div style="display:flex;">
             <WColorPickStripe
@@ -32,6 +32,7 @@ import oc from 'wsemi/src/color.mjs'
 import convertColor from '../js/convertColor.mjs'
 import WColorPickHexagon from './WColorPickHexagon.vue'
 import WColorPickStripe from './WColorPickStripe.vue'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -67,6 +68,14 @@ export default {
     },
     computed: {
 
+        useSize: function() {
+            return numOr(this.size, 200)
+        },
+
+        useSpace: function() {
+            return numOr(this.space, 5)
+        },
+
         changeValue: function() {
             let vo = this
             vo.valueTrans = convertColor(vo.value)
@@ -75,12 +84,12 @@ export default {
 
         hexagonSize: function() {
             let vo = this
-            return vo.size
+            return vo.useSize
         },
 
         hexagonWidth: function() {
             let vo = this
-            return vo.size
+            return vo.useSize
         },
 
         hexagonHeight: function() {
@@ -90,7 +99,7 @@ export default {
 
         stripeWidth: function() {
             let vo = this
-            return vo.size
+            return vo.useSize
         },
 
         stripeHeight: function() {
@@ -100,12 +109,12 @@ export default {
 
         width: function() {
             let vo = this
-            return vo.size
+            return vo.useSize
         },
 
         height: function() {
             let vo = this
-            return vo.hexagonHeight + vo.space + vo.stripeHeight
+            return vo.hexagonHeight + vo.useSpace + vo.stripeHeight
         },
 
     },

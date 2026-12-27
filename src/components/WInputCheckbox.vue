@@ -16,9 +16,9 @@
 
                 <div :style="`display:flex; ${useVerticalAlign};`">
 
-                    <div :style="`display:flex; align-items:center; height:${inputSize+inputShiftTop}px; padding-top:${inputShiftTop}px; box-sizing:border-box;`">
+                    <div :style="`display:flex; align-items:center; height:${useInputSize+useInputShiftTop}px; padding-top:${useInputShiftTop}px; box-sizing:border-box;`">
                         <input
-                            :style="`width:${inputSize}px; height:${inputSize}px; margin:0px; padding:0px; ${editable?'cursor:pointer;':''}`"
+                            :style="`width:${useInputSize}px; height:${useInputSize}px; margin:0px; padding:0px; ${editable?'cursor:pointer;':''}`"
                             :type="multiCheck?'checkbox':'radio'"
                             :value="item.id"
                             v-model="dataActive"
@@ -66,6 +66,7 @@ import replace from 'wsemi/src/replace.mjs'
 import arrHas from 'wsemi/src/arrHas.mjs'
 import parseSpace from '../js/parseSpace.mjs'
 import convertColor from '../js/convertColor.mjs'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -168,6 +169,14 @@ export default {
     mounted: function() {
     },
     computed: {
+
+        useInputSize: function() {
+            return numOr(this.inputSize, 16)
+        },
+
+        useInputShiftTop: function() {
+            return numOr(this.inputShiftTop, 0)
+        },
 
         changeItems: function () {
             //console.log('computed changeItems')

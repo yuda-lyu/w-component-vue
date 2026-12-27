@@ -20,7 +20,7 @@
 
                 <div
                     ref="wli"
-                    :style="`${(space>0 && kitem>0)?'padding-left:'+space+'px;':''}`"
+                    :style="`${(useSpace>0 && kitem>0)?'padding-left:'+useSpace+'px;':''}`"
                 >
 
                     <WListItem
@@ -116,6 +116,7 @@ import domResize from '../js/domResize.mjs'
 import convertColor from '../js/convertColor.mjs'
 import touchDeep from '../js/touchDeep.mjs'
 import WListItem from './WListItem.vue'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -317,6 +318,10 @@ export default {
     },
     computed: {
 
+        useSpace: function() {
+            return numOr(this.space, 0)
+        },
+
         changeItemActive: function() {
             let vo = this
             if (vo.enableActive) {
@@ -428,9 +433,9 @@ export default {
                 let heiht = h
 
                 //modify by space
-                if (kcomp > 0 && vo.space > 0) {
-                    left += vo.space
-                    width -= vo.space
+                if (kcomp > 0 && vo.useSpace > 0) {
+                    left += vo.useSpace
+                    width -= vo.useSpace
                 }
 
                 //push

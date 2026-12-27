@@ -9,16 +9,16 @@
         <!-- 座標基準為本層而非根層: 根層會吃到呼叫端傳入之style與class, 一旦有padding或border, 座標即整體偏移 -->
         <div
             ref="divSurface"
-            :style="`position:relative; width:${width}px; height:${height}px;`"
+            :style="`position:relative; width:${getWidth()}px; height:${getHeight()}px;`"
         >
 
             <!-- 背景層之滿版外框由本元件自備, 故slot內容不需自行position:absolute;
                  本層須為相對定位容器之第一個子節點, 因四層皆無z-index, 疊層與命中順序純由樹序決定;
                  本層不可加overflow:hidden, 呼叫端若需裁切應自行於slot內處理 -->
-            <div :style="`position:absolute; left:0px; top:0px; width:${width}px; height:${height}px;`">
+            <div :style="`position:absolute; left:0px; top:0px; width:${getWidth()}px; height:${getHeight()}px;`">
                 <slot
-                    :width="width"
-                    :height="height"
+                    :width="getWidth()"
+                    :height="getHeight()"
                     :locLeft="curLocLeft"
                     :locTop="curLocTop"
                     :editable="editable"
@@ -27,8 +27,8 @@
 
             <!-- 游標外框. 其上下各溢出感應區1px, 該1px帶之命中元素為本層而非感應區; 本層為divSurface之子孫, pointerdown冒泡至掛於divSurface之手勢通道(DOM包含而非幾何), 故不需自行綁定 -->
             <div :style="`
-                position:absolute; left:${curLocLeft-Math.floor(cursorSize/2)-1}px; top:${isPlanar?(curLocTop-Math.floor(cursorSize/2)-1):-1}px;
-                width:${cursorSize+2}px; height:${isPlanar?(cursorSize+2):(height+2)}px;
+                position:absolute; left:${curLocLeft-Math.floor(curCursorSize/2)-1}px; top:${isPlanar?(curLocTop-Math.floor(curCursorSize/2)-1):-1}px;
+                width:${curCursorSize+2}px; height:${isPlanar?(curCursorSize+2):(getHeight()+2)}px;
                 box-sizing:border-box;
                 background:transparent;
                 ${isPlanar?'border-radius:50%;':''}
@@ -40,8 +40,8 @@
             ></div>
 
             <div :style="`
-                position:absolute; left:${curLocLeft-Math.floor(cursorSize/2)}px; top:${isPlanar?(curLocTop-Math.floor(cursorSize/2)):0}px;
-                width:${cursorSize}px; height:${isPlanar?cursorSize:height}px;
+                position:absolute; left:${curLocLeft-Math.floor(curCursorSize/2)}px; top:${isPlanar?(curLocTop-Math.floor(curCursorSize/2)):0}px;
+                width:${curCursorSize}px; height:${isPlanar?curCursorSize:getHeight()}px;
                 box-sizing:border-box;
                 background:transparent;
                 ${isPlanar?'border-radius:50%;':''}
@@ -55,7 +55,7 @@
             <!-- 滿版感應區, 須為最後一個子節點 -->
             <div :style="`
                 position:absolute; left:0px; top:0px;
-                width:${width}px; height:${height}px;
+                width:${getWidth()}px; height:${getHeight()}px;
                 ${editable?'cursor:pointer;':''}
                 user-select:none;
                 _pointer-events:none;
@@ -81,6 +81,8 @@ import numOr from '../js/numOr.mjs'
  *
  * 為完全受控元件：自身不保存座標，游標位置一律由locLeft與locTop決定，不綁定事件即不會有任何反應。
  * 按下當下即發出一次pick，其後拖曳期間持續發出，放開或手勢被取消時發出pick-end。亦發出update:locLeft與update:locTop，故可用.sync綁定。
+ * 放開處與最後一次pick之處不同時(最後之移動事件未送達)，於pick-end之前以放開處補發一次pick；手勢被取消者其座標不可信，不補發。
+ * 拖曳途中editable轉為false者，其後不再發出pick，放開時仍發出pick-end。
  *
  * 座標以px計，原點為感應面左上角，範圍為0至width-1與0至height-1(非width與height)，payload另附已換算之0至1比例。
  * axis為'x'時，pick之top與ratioTop恆為0，locTop亦不使用。
@@ -160,7 +162,13 @@ export default {
         let dragPointer = domDragPointer(vo.$refs.divSurface, { canPress: () => vo.editable })
         dragPointer.on('press', vo.pickByEvent)
         dragPointer.on('drag', vo.pickByEvent)
-        dragPointer.on('free', () => {
+        dragPointer.on('free', (msg) => {
+
+            //以放開處定值, 僅限正常放開: 取消、接手、移出視窗後才得知已放開者, 其座標非放開處
+            if (msg.reason === 'up' && vo.isMovedFromPick(msg.event)) {
+                vo.pickByEvent({ clientX: msg.event.clientX, clientY: msg.event.clientY, pointerType: msg.pointerType })
+            }
+
             //事件名須為kebab-case: 公開範例頁為in-DOM template, 瀏覽器會把屬性名全部小寫,
             //  camelCase之事件名於該處會靜默失效(本庫已有一例: AppZoneWTextSuggest之@update:showPanel於產出頁變成@update:show-panel)
             vo.$emit('pick-end')
@@ -188,6 +196,11 @@ export default {
             return vo.axis === 'xy'
         },
 
+        curCursorSize: function() {
+            let vo = this
+            return numOr(vo.cursorSize, 7)
+        },
+
         curLocLeft: function() {
             let vo = this
             return numOr(vo.locLeft, 0)
@@ -211,8 +224,35 @@ export default {
     },
     methods: {
 
+        //getWidth, getHeight, 感應面之寬高, 非有效數字時取預設
+        getWidth: function() {
+            let vo = this
+            return numOr(vo.width, 200)
+        },
+
+        getHeight: function() {
+            let vo = this
+            return numOr(vo.height, 20)
+        },
+
+        //isMovedFromPick, 事件之座標與最後一次pick者是否不同, 只比較追蹤之維度; 差不到1px視為相同: 移動事件之座標可帶小數而放開事件為整數, 不因此多發一次
+        //  以視窗座標比較而非換算後之位置: 版面因pick而移動者, 原地放開不得改值
+        isMovedFromPick: function(e) {
+            let vo = this
+            let p = vo.___pickAt___
+            return Math.abs(e.clientX - p.x) >= 1 || (vo.isPlanar && Math.abs(e.clientY - p.y) >= 1)
+        },
+
         pickByEvent: function(msg) {
             let vo = this
+
+            //check, 按下時已由canPress判定, 此處另處理拖曳中轉為不可編輯: 不再改值, 放開時仍照常發出pick-end
+            if (!vo.editable) {
+                return
+            }
+
+            //___pickAt___, 最後一次pick之視窗座標(非響應式)
+            vo.___pickAt___ = { x: msg.clientX, y: msg.clientY }
 
             //ele, 座標基準為內層定位容器, 不可用$el: 根層會吃到呼叫端fallthrough之style與class,
             //  一旦根層有padding或border, 以$el換算之座標便會整體偏移且無任何徵兆
@@ -222,23 +262,27 @@ export default {
             }
             let rt = ele.getBoundingClientRect()
 
+            //最大位置
+            let leftMax = vo.getWidth() - 1
+            let topMax = vo.getHeight() - 1
+
             let left = msg.clientX - rt.left
-            left = Math.min(Math.max(left, 0), (vo.width - 1))
+            left = Math.min(Math.max(left, 0), leftMax)
 
             let top = 0
             if (vo.isPlanar) {
                 top = msg.clientY - rt.top
-                top = Math.min(Math.max(top, 0), (vo.height - 1))
+                top = Math.min(Math.max(top, 0), topMax)
             }
 
             //ratio, 上限為width-1與height-1, 與夾擠一致
             let ratioLeft = 0
-            if ((vo.width - 1) > 0) {
-                ratioLeft = left / (vo.width - 1)
+            if (leftMax > 0) {
+                ratioLeft = left / leftMax
             }
             let ratioTop = 0
-            if (vo.isPlanar && (vo.height - 1) > 0) {
-                ratioTop = top / (vo.height - 1)
+            if (vo.isPlanar && topMax > 0) {
+                ratioTop = top / topMax
             }
 
             //pointerType, 由手勢通道正規化為'mouse'、'touch'或'pen'

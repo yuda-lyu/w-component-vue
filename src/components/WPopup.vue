@@ -2,7 +2,7 @@
     <!-- 以觸發層之鍵盤、click、pointerdown事件與彈窗之show、hide事件處理鍵盤開啟之焦點; 內容傳送至body, 其事件不經本層 -->
     <WTooltip
         ref="wtt"
-        v-bind="{...$props,mode:'popup'}"
+        v-bind="{...$props,cmpZIndex:useCmpZIndex,mode:'popup'}"
         v-on="$listeners"
         @show="evShowPopup"
         @hide="evHidePopup"
@@ -28,6 +28,7 @@
 <script>
 import WTooltip from './WTooltip.vue'
 import createPopupKeyboardFocus from '../js/popupKeyboardFocus.mjs'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -180,7 +181,7 @@ export default {
             getTrigger: () => vo.$refs.wtt ? vo.$refs.wtt.$refs.divTrigger : null,
             getPanel: () => vo.$refs.wtt ? vo.$refs.wtt.$refs.divContent : null,
             isShown: () => !!(vo.$refs.wtt && vo.$refs.wtt.valueTrans),
-            getWaitTime: () => vo.transitionTime + 100,
+            getWaitTime: () => numOr(vo.transitionTime, 200, { use: 'timer' }) + 100,
         })
 
     },
@@ -191,6 +192,12 @@ export default {
         vo.kbf.destroy()
     },
     computed: {
+
+        useCmpZIndex: function() {
+            //預設與WTooltip(3000)不同, 無效值須於此轉換
+            return numOr(this.cmpZIndex, 2000)
+        },
+
     },
     methods: {
 

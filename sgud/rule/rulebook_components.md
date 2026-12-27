@@ -29,7 +29,7 @@ e2e 皆以真瀏覽器載入原始碼(進入點 `test/tools/e2e-entry-*.mjs`),�
 
 | 規則 | 內容 |
 |---|---|
-| R-PD-COUNT | `rows`、`cols` 經 `toCount`:數字字串視同數字、小數捨去、小於 1 與非有限數(含 `Infinity`)者為 1,不設上限(極大值產生等量 DOM,由使用端自負);`NaN` 或非數字字串者整個佈局回退 1:1 並 `console.error`;兩者同一更新內同時改變時只判定最後之佈局 |
+| R-PD-COUNT | `rows`、`cols` 經 `toCount`:數字字串視同數字、小數捨去、小於 1、非有限數(含 `Infinity`)與非十進位寫法之字串(`'0x10'`)者為 1,不設上限(極大值產生等量 DOM,由使用端自負);`NaN` 或非數字字串者整個佈局回退 1:1 並 `console.error`;兩者同一更新內同時改變時只判定最後之佈局 |
 | R-PD-LAYOUTS | `layouts` 非空時佈局不在其內即回退 1:1(全無效時一律回退,下拉無選項);元素為 `'r:c'` 字串或 `{ rows, cols, text }`,重複之 `r:c` 只列一次(次序依首次出現);給定文字者用其文字,給定文字彼此不同者以 `'r:c'` 顯示並 `console.warn`(不依順序擇一) |
 | R-PD-SETLAYOUT | `setLayout` 與下拉選取:結果同目前佈局時不發任何事件;`update:rows`、`update:cols` 只發改變者,`change-layout` 一次;清單外之佈局、漏給或非有效正整數之參數(以 wsemi `iseint(v, { min: 1 })` 判定,數字字串可;`null`、空字串、布林、陣列、0、負數、小數、`Infinity` 皆拒):佈局不變、不發事件,`console.error` 一次(不改送 1:1;只有 `rows`/`cols` 屬性無效時才回退 1:1,屬性之 `null`、0、小數另依 R-PD-COUNT)。事件處理函式內再改佈局者,前一次停止其餘事件,其尚未告知父層之 `update:rows`/`update:cols` 由後一次帶出:最後佈局、父層之值與末則 `change-layout` 皆為最後一次所要求 |
 | R-PD-KEEP | 各格以格序為 key,切換佈局、開關 `draggable`/`scrollable`/工具列時,格序仍存在者不重建;格序消失後再出現者新建 |
@@ -106,8 +106,8 @@ git grep -n -E "isolation|z-index|transform|perspective|contain:|container-type|
 | R-CS-KEEPHUE | 由顏色反算狀態時,灰階(s 為 0)沿用目前色相,黑色(v 為 0)沿用目前色相與飽和度,滑桿與游標才不跳動 | `unit-colorSelectValue`、`e2e-colorSelectFlat`、`unit-colorSelect` |
 | R-CS-NOBACK | 外部傳入之顏色字串與「目前狀態轉出之字串」相同時不反算;不得改以「最後送出之值」比對,否則外部改走再改回時不更新 | `e2e-colorSelectFlat` |
 | R-CS-INPUT | 數值框:有效數字(含數字字串)立即夾到該通道範圍而套用,無效者不改色;文字於輸入中照使用者所打,離焦或按 `Enter` 才換成目前值。透明度之小數位數由呼叫端給:`boxed` 之數值框至多 3 位(顏色字串所能載者),滑桿與 `flat` 為 2 位。`flat` 另於無效時標紅框與 `aria-invalid` | `unit-colorSelectInput`、`e2e-colorSelectFlat`、`unit-colorSelect` |
-| R-CS-INPUTSYNC | `WColorSelectInput`(分區版面之數值區)以 `value` 為準,`value` 改變時與送出 `input` 後之 `$nextTick` 各比對一次顏色,依序取:①等於最近一次送出之顏色(父層採用,同步或稍後皆同)→ 送出時之狀態,不反算;②等於送出前之顏色(未採用,或以同一顏色之另一種寫法寫回)→ 還原送出前之狀態,不留下被拒者之色相與飽和度(否則會隨下一次改變一起送出);③其餘(父層改給另一顏色,或由外部改變)→ 由 `value` 反算,灰階與黑色依 R-CS-KEEPHUE 沿用目前狀態:送出當下即被改給另一個灰階者為剛輸入者,已依②還原後才改變者為送出前者 | `unit-colorSelectInput`〈父層對送出值之處置〉 |
-| R-CS-INPUTSENT | 上列之送出紀錄(`___stateSent___`,非響應式)只記最近一次:一經採用即清除,其後由外部改變皆依③(外部改走再改回曾送出之顏色,不還原當時之色相);「送出前之狀態」只於該次 `$nextTick` 之前有效,同一輪內連續改變者取第一次之前者;未採用而其間 `value` 又改變者,送出時之狀態仍保留,供逐字輸入而依序稍後採用者使用(故父層拒絕灰階或黑色後,由外部改為他色再改為該灰階或黑色者,取回被拒者之色相與飽和度);同一輪內連續兩次而只採用前一次者依③反算;只改到灰階或黑色之色相、飽和度而不送出者,尚未被採用之送出者於顏色不變時一併改變 | `unit-colorSelectInput`〈父層對送出值之處置〉 |
+| R-CS-INPUTSYNC | `WColorSelectInput`(分區版面之數值區)以 `value` 為準,`value` 改變時與送出 `input` 後之 `$nextTick` 各比對一次顏色,依序取:①等於送出而尚未被採用者之顏色(父層採用,同步或稍後皆同;連續送出者依序採用)→ 該次送出時之狀態,不反算;②等於送出前之顏色(未採用,或以同一顏色之另一種寫法寫回)→ 還原送出前之狀態,不留下被拒者之色相與飽和度(否則會隨下一次改變一起送出);③其餘(父層改給另一顏色,或由外部改變)→ 由 `value` 反算,灰階與黑色依 R-CS-KEEPHUE 沿用目前狀態:送出當下即被改給另一個灰階者為剛輸入者,已依②還原後才改變者為送出前者 | `unit-colorSelectInput`〈父層對送出值之處置〉 |
+| R-CS-INPUTSENT | 上列之送出紀錄(`___statesSent___`,非響應式)依送出先後保存,至多 100 筆,超過者捨棄最早者(父層恆不採用者會持續累積)。被採用者及其前者移除,其後者保留:同一輪內連續送出、父層稍後才依序採用者逐一還原各次之狀態,不因中間一次為黑色或灰階而失去色相與飽和度。由外部改為既非送出者、亦非送出前者之另一顏色時全部作廢,其後改回曾送出之顏色者依③反算,不還原當時之色相。「送出前之狀態」只於該次 `$nextTick` 之前有效,取第一筆相符者。只改到灰階或黑色之色相、飽和度而不送出者,尚未被採用之各筆於顏色不變時一併改變。所採用之值與目前顏色相同者,保留目前之狀態:連續送出兩筆同為黑色而色相不同者,父層之回填無從分辨是哪一筆,留下最後輸入者 | `unit-colorSelectInput`〈父層對送出值之處置〉 |
 | R-CS-INPUTBAD | `WColorSelectInput` 之 `value` 不是可辨識之顏色時,起始為 `#FFFFFF`、執行中沿用目前狀態,皆不拋錯 | `unit-colorSelectInput`〈無效之value〉 |
 | R-CS-INPUTW | `inputTextWidth` 預設 48(`WColorSelect`、`WColorSelectInput` 同值):8 列數值框皆能完整顯示 5 字元(`0.898`);滑桿寬為其餘,彈窗總寬不變 | `unit-colorSelectInput`、`e2e-colorSelect` |
 | R-CS-HEX | `flat` 之色碼框收 3、6、8 碼,3 與 6 碼保留目前透明度;3 碼於離焦或按 `Enter` 才套用(打 6 碼途中不先變色)。以指標選色前先結束輸入,否則指標按下早於離焦,剛選之色會被該 3 碼蓋掉 | `unit-colorSelectValue`、`e2e-colorSelectFlat` |
@@ -118,7 +118,9 @@ git grep -n -E "isolation|z-index|transform|perspective|contain:|container-type|
 
 | 規則 | 內容 | 測試 |
 |---|---|---|
-| R-CS-FLATSIZE | 尺寸只由 `src/js/colorSelectLayout.mjs` 之 `calcFlatLayout` 決定(內容寬不小於 160;圖示、色塊與其框線放不下時縮小;色域高為內容寬之 0.67),各列等寬、間距相同;兩種選色方式同高,切換時面板高度不變。須捲動時捲軸寬加在容器外側,不擠壓內容 | `unit-colorSelectLayout`、`unit-colorSelectFlat`、`e2e-colorSelectFlat` |
+| R-CS-FLATSIZE | 尺寸只由 `src/js/colorSelectLayout.mjs` 之 `calcFlatLayout` 決定(內容寬不小於 160;圖示、色塊與其框線放不下時縮小;色域高為內容寬之 0.67),各列等寬、間距相同;兩種選色方式同高,切換時面板高度不變 | `unit-colorSelectLayout`、`unit-colorSelectFlat`、`e2e-colorSelectFlat` |
+| R-CS-FLATFIT | 可視高度不足時,工具列與確認列留在彈窗內,只有其間之中段(色域或色票、滑桿、數值模式、通道)捲動,上下以邊線標示。此情形須觸發區上下兩側較大之空間至少 141px(各尺寸用預設時實測);不足者連兩列都放不下,改為整個面板捲動,可捲到確認鈕而點得到;彈窗不超出視窗。最小高度為 300 與觸發區上下兩側較大空間之小者(`getFlatMinHeight`),該空間仍不足時翻至另一側。高度足夠者之 DOM 結構雖多一層中段容器,畫面逐畫素不變。鍵盤移焦至中段未顯示之控制項時捲入可見。中段之捲軸為原生者,其寬加在內容之外,不擠壓內容。最小高度由兩版面共用之 `getPanelMinHeight` 決定 | `e2e-colorSelectFlat`〈窄畫面〉 |
+| R-CS-BOXFIT | `boxed` 於可視高度不足時:彈窗同樣不超出視窗(最小高度取法同 R-CS-FLATFIT),選擇方式之選單區以下捲動,確認鈕固定於捲動區底部而恆可點(觸發區上下兩側較大之空間至少 137px,各尺寸用預設時實測);鍵盤移焦時避開該處捲入可見。高度足夠者之 DOM 與畫面與改前逐字、逐畫素相同:固定用之樣式只於捲動時加上 | `e2e-colorSelect`〈可視高不足〉、`unit-colorSelect`(夾具) |
 | R-CS-STOPS | Tab 停點依序為:選色方式(單選群組)、取色鈕、色域、色相、透明度、數值模式(單選群組)、4 通道各一滑桿與輸入框、色碼框、確認鈕,共 16;`LUMP` 無色域、不支援取色之瀏覽器無取色鈕,各少 1。色票無鍵盤操作(色碼框與滑桿可得同一顏色) | `e2e-colorSelectFlat` |
 | R-CS-SLIDER | 色域與滑桿為 `role="slider"`,帶 `aria-label`、`aria-valuenow`、`aria-valuemin`、`aria-valuemax`,色域另帶 `aria-valuetext`。左、下減而右、上增;h、r、g、b 每步 1,s、v、a 每步 0.01;`Shift`、`PageUp`、`PageDown` 為 10 步;`Home`、`End` 為兩端。色域左右改 s、上下與 `PageUp`、`PageDown` 改 v。帶 `Alt`、`Ctrl`、`Meta` 或組字中不處理(`isPlainKey`);已處理者 `preventDefault`,未使用之鍵不攔 | `e2e-colorSelectFlat` |
 | R-CS-RADIO | 選色方式與數值模式用原生 `radio`(滿版透明置於項目上),同名群組之 `name` 每實例唯一;選色方式改變時發出 `update:type`,數值模式不發事件,每次展開回到 `RGBA` | `e2e-colorSelectFlat` |
@@ -184,7 +186,7 @@ git grep -n -E "isolation|z-index|transform|perspective|contain:|container-type|
 | R-DA-6 | 初次判定造成之版面改變不經 0.3 秒過場,第一個可見幀起內容區即為判定後之寬度,判定為收合者抽屜不在任何一幀出現;開啟中(`opening`)之抽屜本體與半透明層照常滑入、淡入,滑入完成後 `state` 才成為 `opened`。先以高 0 或隱藏掛載者,量到寬度之前不顯示(通常數十毫秒內)。初次以外之切換照常過場 |
 | R-DA-7 | `switchWidth` 以 `numOr(v, 340)` 讀取;`autoSwitchTo*` 只有 `true` 才算開啟。不發事件、不加警告 |
 | R-DA-8 | 判定當下 `autoSwitchToShow` 與 `autoSwitchToHide` 皆為 `true` 時,只恢復由組件收合之抽屜(`___hideFromAuto___`,抽屜一經開啟即清除);只開 `autoSwitchToShow` 者不分由誰關閉 |
-| R-DA-9 | 寬度一律讀當下者,不取尺寸事件所報者;兩者不同時(事件待送期間寬度又變)於下一幀繪製後再量一次,與前次寬度不同才重新判定。否則寬度改回所報之值時偵測器視為未變而不再發事件,抽屜停在錯誤狀態。再量之結果與前次相同即停止,不逐幀重複;重複排定者只有最後一次有效;實例已銷毀者不動作.未涵蓋之兩種情形見 21.4 之已知限制 |
+| R-DA-9 | 寬度一律讀當下者,不取尺寸事件所報者。兩者不同時(事件待送期間寬度又變),或事件送達當下寬或高為 0 者,於下一幀繪製後再量一次,與前次寬度不同才重新判定;否則寬度改回所報之值時偵測器視為未變而不再發事件,抽屜停在錯誤狀態。再量期間另以 `ResizeObserver` 記下偵測器於該幀所見者,再量時之寬度與其不同(繪製後又變)即再排定一次,相同即停止,不逐幀重複;不支援 `ResizeObserver` 者只再量一次。重複排定者只有最後一次有效;實例已銷毀者不動作。抽屜寬(不超出組件寬)之上限亦取自計算當下之版面,再量時之寬度與其不同即重算,否則抽屜停在依暫時寬度所得之寬。再量時之切換會發出事件,監聽者於其中銷毀本元件者,不再掛上觀察器 |
 
 作法之要點:
 
@@ -210,7 +212,7 @@ git grep -n -E "isolation|z-index|transform|perspective|contain:|container-type|
 | R-DA-6 | 〈首幀〉(逐幀取樣;高負載下滑入之兩種先後以注入重現;成為 `opened` 當下沒有進行中之過場;另可以 `W_CPU_RATE`、`W_REPEAT` 降速重複);〈afloatByFix〉之根元素高 0(不得遮蔽);〈resize事件與未開選項〉之遮蔽樣式(何者加、量得後移除) |
 | R-DA-7 | 〈無效之屬性值〉 |
 | R-DA-8 | 〈Hide與Show同開〉;〈無效之屬性值〉之 `autoSwitchToHide` 為 `'false'`;〈由隱藏恢復顯示〉之只開 Show |
-| R-DA-9 | 〈尺寸事件待送期間寬度又變〉(測試頁扣住待送之事件,使先後固定) |
+| R-DA-9 | 〈尺寸事件待送期間寬度又變〉(測試頁扣住待送之事件,使先後固定):寬度改回、寬或高暫為 0 後復原、來回改變兩次,各含窄變寬與寬變窄;再量之切換事件中銷毀 |
 
 ### 21.4 盤點
 
@@ -226,5 +228,4 @@ git grep -n -E "isolation|z-index|transform|perspective|contain:|container-type|
 
 - 不可見期間開啟,且寬度於不可見期間由窄變寬,而未開 `autoSwitchToFix` 者,恢復顯示後停在浮動。
 - `afloatByFix` 而根元素高 0 者偵測器不發事件,只於初次與每次開啟時判定;其間改變視窗寬不切換。隱藏中者同,於恢復顯示時判定。
-- 尺寸事件待送之極短期間(通常一幀內),組件之高或寬暫為 0 而於下一幀繪製前復原者,不再判定,抽屜維持前次之狀態,到下次尺寸改變或重新開啟才更新;若恰發生於首次可見,內容區與抽屜於下次尺寸改變前不顯示.其間寬度來回改變兩次者同.
 - 根元素須有自己之版面盒:使用端給 `display:contents` 者恆量不到寬度,也沒有尺寸事件,開啟 Hide、Show、Float 任一者之內容區與抽屜一直不顯示(R-DA-6 之遮蔽)。

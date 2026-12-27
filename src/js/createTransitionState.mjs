@@ -1,5 +1,10 @@
 import isfun from 'wsemi/src/isfun.mjs'
 import isEle from 'wsemi/src/isEle.mjs'
+import numOr from './numOr.mjs'
+
+
+//MS_MAX, 計時器之時間上限(ms), 超過者瀏覽器視為0而立即觸發
+let MS_MAX = 2147483647
 
 
 /**
@@ -159,7 +164,7 @@ function createTransitionState(opt = {}) {
         }
         timer = setTimeout(() => {
             poll(0)
-        }, nominalMs + marginMs)
+        }, Math.min(numOr(nominalMs, 0, { use: 'timer' }) + marginMs, MS_MAX))
 
     }
 

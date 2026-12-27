@@ -68,7 +68,7 @@
                         <slot
                             name="panel"
                             :panelWidth="panelWidth"
-                            :headerHeight="headerHeight"
+                            :headerHeight="useHeaderHeight"
                             :contentHeight="contentHeight"
                             :contentHeightMax="contentHeightMax"
                             :footerHeight="footerHeight"
@@ -86,7 +86,7 @@
                                 <slot
                                     name="header"
                                     :panelWidth="panelWidth"
-                                    :headerHeight="headerHeight"
+                                    :headerHeight="useHeaderHeight"
                                     :contentHeight="contentHeight"
                                     :contentHeightMax="contentHeightMax"
                                     :footerHeight="footerHeight"
@@ -97,7 +97,7 @@
                                         :style="`
                                             display:table;
                                             padding:0px ${headSpace}px;
-                                            height:${headerHeight}px; max-height:${headerHeight}px;
+                                            height:${useHeaderHeight}px; max-height:${useHeaderHeight}px;
                                         `"
                                         v-domresize
                                         @domresize="resizeHead"
@@ -256,7 +256,7 @@
                                 <slot
                                     name="content"
                                     :panelWidth="panelWidth"
-                                    :headerHeight="headerHeight"
+                                    :headerHeight="useHeaderHeight"
                                     :contentHeight="contentHeight"
                                     :contentHeightMax="contentHeightMax"
                                     :footerHeight="footerHeight"
@@ -274,7 +274,7 @@
                                 <slot
                                     name="footer"
                                     :panelWidth="panelWidth"
-                                    :headerHeight="headerHeight"
+                                    :headerHeight="useHeaderHeight"
                                     :contentHeight="contentHeight"
                                     :contentHeightMax="contentHeightMax"
                                     :footerHeight="footerHeight"
@@ -307,6 +307,7 @@ import domIsClientXYIn from 'wsemi/src/domIsClientXYIn.mjs'
 import convertColor from '../js/convertColor.mjs'
 import domResize from '../js/domResize.mjs'
 import domZIndex from '../js/domZIndex.mjs'
+import numOr from '../js/numOr.mjs'
 import createTransitionState from '../js/createTransitionState.mjs'
 import { createDialogKeyboardFocus } from '../js/popupKeyboardFocus.mjs'
 import { acquireEsc, releaseEsc } from '../js/buildPopper.mjs'
@@ -614,6 +615,14 @@ export default {
     },
     computed: {
 
+        useMaxWidth: function() {
+            return numOr(this.maxWidth, 1000)
+        },
+
+        useHeaderHeight: function() {
+            return numOr(this.headerHeight, 56)
+        },
+
         changeParam: function () {
             // console.log('computed changeParam')
 
@@ -656,7 +665,7 @@ export default {
 
         useDialogZIndex: function() {
             let vo = this
-            let zind = vo.dialogZIndex + vo.zind
+            let zind = numOr(vo.dialogZIndex, 2000) + vo.zind
             return zind
         },
 
@@ -699,7 +708,7 @@ export default {
                 return 1
             }
             else {
-                return vo.ratioHeightMax
+                return numOr(vo.ratioHeightMax, 0.9)
             }
         },
 
@@ -709,7 +718,7 @@ export default {
                 return `width:100svw; max-width:100svw;` //得要添加max-width, 否則transition無法偵測對應變更出現resize動畫
             }
             else {
-                return `min-width:${vo.minWidth}px; max-width:${vo.maxWidth}px;`
+                return `min-width:${vo.minWidth}px; max-width:${vo.useMaxWidth}px;`
             }
         },
 
@@ -837,11 +846,11 @@ export default {
             //fullscreenForce, 會影響useFullscreen與連帶影響useRatioHeight, 故得要放計算contentHeightMax之前
             vo.fullscreenForce = false
             if (vo.autoFullscreenWhenNarrow) {
-                vo.fullscreenForce = vo.maxWidth >= window.innerWidth
+                vo.fullscreenForce = vo.useMaxWidth >= window.innerWidth
             }
 
             //contentHeightMax, 因有使用useRatioHeight得要放在計算fullscreenForce之後
-            vo.contentHeightMax = Math.max(window.innerHeight * vo.useRatioHeight - vo.headerHeight - vo.footerHeight, 0)
+            vo.contentHeightMax = Math.max(window.innerHeight * vo.useRatioHeight - vo.useHeaderHeight - vo.footerHeight, 0)
             // console.log('window.innerHeight',window.innerHeight)
             // console.log('window.innerHeight * vo.useRatioHeight',vo.useRatioHeight, window.innerHeight * vo.useRatioHeight)
             // console.log('vo.headerHeight',vo.headerHeight)
@@ -935,7 +944,7 @@ export default {
                 panelWidth: vo.panelWidth,
                 panelHeight: vo.panelHeight,
                 // headerWidth: vo.panelWidth,
-                headerHeight: vo.headerHeight,
+                headerHeight: vo.useHeaderHeight,
                 // contentWidth: vo.contentWidth,
                 contentHeight: vo.contentHeight,
                 contentHeightMax: vo.contentHeightMax,

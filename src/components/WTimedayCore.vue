@@ -2,7 +2,7 @@
     <WPopup
         :displayType="'line'"
         :placementDistX="placementDistX"
-        :placementDistY="placementDistY"
+        :placementDistY="usePlacementDistY"
         :labelContent="labelContent"
         :editable="editable"
         :value="showPanelTrans"
@@ -109,6 +109,7 @@ import getMonthLastDay from 'wsemi/src/getMonthLastDay.mjs'
 import getDayOfWeek from 'wsemi/src/getDayOfWeek.mjs'
 import convertColor from '../js/convertColor.mjs'
 import WPopup from './WPopup.vue'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -195,6 +196,10 @@ export default {
         }
     },
     computed: {
+
+        usePlacementDistY: function() {
+            return numOr(this.placementDistY, 7)
+        },
 
         changeValueFromPopup: function () {
             //console.log('computed changeValueFromPopup')

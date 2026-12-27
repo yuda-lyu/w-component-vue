@@ -21,9 +21,9 @@
 
             <div
                 ref="divBar1"
-                :style="`position:absolute; z-index:1; top:${(r1)*panelHeight-bw/2}px; width:100%; height:${barSize}px; border-top:${barBorderSize}px solid ${useBarBorderColor}; border-bottom:${barBorderSize}px solid ${useBarBorderColor}; cursor:row-resize; user-select:none; touch-action:none;`"
+                :style="`position:absolute; z-index:1; top:${(r1)*panelHeight-bw/2}px; width:100%; height:${useBarSize}px; border-top:${useBarBorderSize}px solid ${useBarBorderColor}; border-bottom:${useBarBorderSize}px solid ${useBarBorderColor}; cursor:row-resize; user-select:none; touch-action:none;`"
             >
-                <div :style="`width:100%; height:${barSize}px; background:${useBarColor};`"></div>
+                <div :style="`width:100%; height:${useBarSize}px; background:${useBarColor};`"></div>
             </div>
 
             <div ref="center" :style="`width:100%; height:${(r2-r1)*panelHeight}px;`">
@@ -37,9 +37,9 @@
 
             <div
                 ref="divBar2"
-                :style="`position:absolute; z-index:1; top:${(r2)*panelHeight-bw/2}px; width:100%; height:${barSize}px; border-top:${barBorderSize}px solid ${useBarBorderColor}; border-bottom:${barBorderSize}px solid ${useBarBorderColor}; cursor:row-resize; user-select:none; touch-action:none;`"
+                :style="`position:absolute; z-index:1; top:${(r2)*panelHeight-bw/2}px; width:100%; height:${useBarSize}px; border-top:${useBarBorderSize}px solid ${useBarBorderColor}; border-bottom:${useBarBorderSize}px solid ${useBarBorderColor}; cursor:row-resize; user-select:none; touch-action:none;`"
             >
-                <div :style="`width:100%; height:${barSize}px; background:${useBarColor};`"></div>
+                <div :style="`width:100%; height:${useBarSize}px; background:${useBarColor};`"></div>
             </div>
 
             <div ref="bottom" :style="`width:100%; height:${(1-r2)*panelHeight}px;`">
@@ -57,7 +57,6 @@
 </template>
 
 <script>
-import isNumber from 'lodash-es/isNumber.js'
 import domDragBarAndScroll from 'wsemi/src/domDragBarAndScroll.mjs'
 import domResize from '../js/domResize.mjs'
 import convertColor from '../js/convertColor.mjs'
@@ -209,6 +208,14 @@ export default {
     },
     computed: {
 
+        useBarSize: function() {
+            return numOr(this.barSize, 2)
+        },
+
+        useBarBorderSize: function() {
+            return numOr(this.barBorderSize, 3)
+        },
+
         changeParam: function() {
             // console.log('computed changeParam')
 
@@ -232,7 +239,7 @@ export default {
         bw: function() {
             let vo = this
 
-            return vo.barSize + vo.barBorderSize * 2
+            return vo.useBarSize + vo.useBarBorderSize * 2
         },
 
         useBarColor: function() {
@@ -248,10 +255,7 @@ export default {
 
             //各分區高度限制, 個別分區未給予時沿用sectionHeightMin與sectionHeightMax
             let pick = (v, vd) => {
-                if (isNumber(v)) {
-                    return v
-                }
-                return vd
+                return numOr(v, numOr(vd, null))
             }
             return {
                 topMin: pick(vo.topHeightMin, vo.sectionHeightMin),
@@ -299,14 +303,14 @@ export default {
                 let topHeight = (r1) * vo.panelHeight
 
                 //check topHeightMin
-                if (isNumber(ls.topMin)) {
+                if (ls.topMin !== null) {
                     if (topHeight < ls.topMin) {
                         r1 = ls.topMin / vo.panelHeight
                     }
                 }
 
                 //check topHeightMax
-                if (isNumber(ls.topMax)) {
+                if (ls.topMax !== null) {
                     if (topHeight > ls.topMax) {
                         r1 = ls.topMax / vo.panelHeight
                     }
@@ -316,14 +320,14 @@ export default {
                 let centerHeight = (r2 - r1) * vo.panelHeight
 
                 //check centerHeightMin
-                if (isNumber(ls.centerMin)) {
+                if (ls.centerMin !== null) {
                     if (centerHeight < ls.centerMin) {
                         r1 = r2 - ls.centerMin / vo.panelHeight
                     }
                 }
 
                 //check centerHeightMax
-                if (isNumber(ls.centerMax)) {
+                if (ls.centerMax !== null) {
                     if (centerHeight > ls.centerMax) {
                         r1 = r2 - ls.centerMax / vo.panelHeight
                     }
@@ -356,14 +360,14 @@ export default {
                 let centerHeight = (r2 - r1) * vo.panelHeight
 
                 //check centerHeightMin
-                if (isNumber(ls.centerMin)) {
+                if (ls.centerMin !== null) {
                     if (centerHeight < ls.centerMin) {
                         r2 = r1 + ls.centerMin / vo.panelHeight
                     }
                 }
 
                 //check centerHeightMax
-                if (isNumber(ls.centerMax)) {
+                if (ls.centerMax !== null) {
                     if (centerHeight > ls.centerMax) {
                         r2 = r1 + ls.centerMax / vo.panelHeight
                     }
@@ -373,14 +377,14 @@ export default {
                 let bottomHeight = (1 - r2) * vo.panelHeight
 
                 //check bottomHeightMin
-                if (isNumber(ls.bottomMin)) {
+                if (ls.bottomMin !== null) {
                     if (bottomHeight < ls.bottomMin) {
                         r2 = 1 - ls.bottomMin / vo.panelHeight
                     }
                 }
 
                 //check bottomHeightMax
-                if (isNumber(ls.bottomMax)) {
+                if (ls.bottomMax !== null) {
                     if (bottomHeight > ls.bottomMax) {
                         r2 = 1 - ls.bottomMax / vo.panelHeight
                     }

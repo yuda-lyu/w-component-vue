@@ -2,6 +2,7 @@ import get from 'lodash-es/get.js'
 import isbol from 'wsemi/src/isbol.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
 import parseDirection from './parseDirection.mjs'
+import numOr from './numOr.mjs'
 
 
 function parseSpace(obj, opt = {}) {
@@ -36,7 +37,7 @@ function parseSpace(obj, opt = {}) {
     let top = 0
     let bottom = 0
     if (parse) {
-        let dir = parseDirection(obj)
+        let dir = parseDirection(obj, { def: 0 })
         left = dir.left
         right = dir.right
         top = dir.top
@@ -44,10 +45,10 @@ function parseSpace(obj, opt = {}) {
     }
 
     //add ext
-    left += get(ext, 'left', 0)
-    right += get(ext, 'right', 0)
-    top += get(ext, 'top', 0)
-    bottom += get(ext, 'bottom', 0)
+    left += numOr(get(ext, 'left'), 0)
+    right += numOr(get(ext, 'right'), 0)
+    top += numOr(get(ext, 'top'), 0)
+    bottom += numOr(get(ext, 'bottom'), 0)
 
     //space
     let space = null

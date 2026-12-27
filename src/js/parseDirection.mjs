@@ -1,6 +1,6 @@
-import isNumber from 'lodash-es/isNumber.js'
 import get from 'lodash-es/get.js'
 import isstr from 'wsemi/src/isstr.mjs'
+import numOr from './numOr.mjs'
 
 
 function parseDirection(obj, opt = {}) {
@@ -14,40 +14,22 @@ function parseDirection(obj, opt = {}) {
         type = 'num'
     }
 
-    //ck
-    let ck
-    if (type === 'num') {
-        ck = isNumber
-    }
-    else if (type === 'text') {
-        ck = isstr
+    //pick, 取鍵值, 無效者視同未給而用vd; 數字類之數字字串轉為數字
+    let pick = (key, vd) => {
+        let v = get(obj, key)
+        if (type === 'num') {
+            return numOr(v, vd)
+        }
+        return isstr(v) ? v : vd
     }
 
-    //四方向
-    let left = def
-    let right = def
-    let top = def
-    let bottom = def
-    if (ck(get(obj, 'h'))) {
-        left = get(obj, 'h')
-        right = left
-    }
-    if (ck(get(obj, 'v'))) {
-        top = get(obj, 'v')
-        bottom = top
-    }
-    if (ck(get(obj, 'left'))) {
-        left = get(obj, 'left')
-    }
-    if (ck(get(obj, 'right'))) {
-        right = get(obj, 'right')
-    }
-    if (ck(get(obj, 'top'))) {
-        top = get(obj, 'top')
-    }
-    if (ck(get(obj, 'bottom'))) {
-        bottom = get(obj, 'bottom')
-    }
+    //四方向, h與v為兩向共用, 個別方向優先
+    let h = pick('h', def)
+    let v = pick('v', def)
+    let left = pick('left', h)
+    let right = pick('right', h)
+    let top = pick('top', v)
+    let bottom = pick('bottom', v)
 
     //r
     let r = { left, right, top, bottom }

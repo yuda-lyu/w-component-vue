@@ -80,8 +80,8 @@
                 <WDynamicList
                     :rows="items"
                     :filterKeywords="mode==='suggest'?valueTrans:''"
-                    :viewHeightMax="maxHeight"
-                    :itemMinHeight="defItemHeight"
+                    :viewHeightMax="useMaxHeight"
+                    :itemMinHeight="useDefItemHeight"
                     :loadingText="loadingText"
                     :noResultsText="noResultsText"
                     :searchingText="searchingText"
@@ -135,6 +135,7 @@ import WPopup from './WPopup.vue'
 import WTextCore from './WTextCore.vue'
 import WDynamicList from './WDynamicList.vue'
 import WIcon from './WIcon.vue'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -326,6 +327,14 @@ export default {
         }
     },
     computed: {
+
+        useMaxHeight: function() {
+            return numOr(this.maxHeight, 200)
+        },
+
+        useDefItemHeight: function() {
+            return numOr(this.defItemHeight, 43)
+        },
 
         changeFocusedFromPopup: function () {
             //console.log('computed changeFocusedFromPopup')

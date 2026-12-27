@@ -21,9 +21,9 @@ let sizes = (rs, size) => [...rs, 1].map((v, i) => (v - (i > 0 ? rs[i - 1] : 0))
 
 describe('unit-panelDivideLayout', function() {
 
-    it('toCount: 正整數原樣且無上限, 數字字串視同數字, 小數捨去, 小於1與非有限數字為1', function() {
-        let ins = [1, 3, 4, 25, 2.7, 0.5, 0, -2, NaN, Infinity, -Infinity, null, undefined, true, '3', '2.9', '', ' ', 'abc', {}]
-        assert.deepStrictEqual(ins.map(toCount), [1, 3, 4, 25, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 2, 1, 1, 1, 1])
+    it('toCount: 正整數原樣且無上限, 數字字串視同數字, 小數捨去, 小於1與無效者(含非十進位寫法之字串)為1', function() {
+        let ins = [1, 3, 4, 25, 2.7, 0.5, 0, -2, NaN, Infinity, -Infinity, null, undefined, true, '3', '2.9', '', ' ', 'abc', {}, ' 4 ', '1e1', 1e6, '0x10', '0b11', 'Infinity', [3]]
+        assert.deepStrictEqual(ins.map(toCount), [1, 3, 4, 25, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 2, 1, 1, 1, 1, 4, 10, 1e6, 1, 1, 1, 1])
     })
 
     it('parseLayouts: 字串與物件皆可, text未給或非字串時為rows:cols, 無效元素略過', function() {

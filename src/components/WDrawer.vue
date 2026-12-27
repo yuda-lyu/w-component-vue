@@ -102,7 +102,7 @@
                             <!-- 寬度內要含border, 故須box-sizing:border-box -->
                             <div
                                 ref="divBar"
-                                :style="`position:${useAniPosition}; top:0px; ${isAtLeft?'left':'right'}:${useDrawerWidthTrans-useDrawerBarWidth/2}px; width:${useDrawerBarWidth}px; height:100%; border-left:${drawerBarBorderSize}px solid ${useDrawerBarBorderColor}; border-right:${drawerBarBorderSize}px solid ${useDrawerBarBorderColor}; box-sizing:border-box; opacity:${showAni5DragDrawerBar?1:0}; cursor:col-resize; user-select:none; touch-action:none;`"
+                                :style="`position:${useAniPosition}; top:0px; ${isAtLeft?'left':'right'}:${useDrawerWidthTrans-useDrawerBarWidth/2}px; width:${useDrawerBarWidth}px; height:100%; border-left:${useBarBorderSize}px solid ${useDrawerBarBorderColor}; border-right:${useBarBorderSize}px solid ${useDrawerBarBorderColor}; box-sizing:border-box; opacity:${showAni5DragDrawerBar?1:0}; cursor:col-resize; user-select:none; touch-action:none;`"
                                 v-show="valueTrans && dragDrawerWidth"
                             >
                                 <div :style="`width:${useDrawerBarSize}px; height:100%; background:${useDrawerBarColor};`"></div>
@@ -125,9 +125,7 @@
 import get from 'lodash-es/get.js'
 import isNumber from 'lodash-es/isNumber.js'
 import genID from 'wsemi/src/genID.mjs'
-import isnum from 'wsemi/src/isnum.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
 import domIsClientXYIn from 'wsemi/src/domIsClientXYIn.mjs'
 import domGetWindowSize from 'wsemi/src/domGetWindowSize.mjs'
 import domDragBarAndScroll from 'wsemi/src/domDragBarAndScroll.mjs'
@@ -252,6 +250,7 @@ export default {
 
             panelWidth: 0,
             panelHeight: 0,
+            tagPanelEffWidth: '', //使useDrawerWidthTrans重算之標記, 其上限取自計算當下之版面寬度, 該寬度其後改變而無尺寸事件者由recheckWidth更新
 
             das: null,
 
@@ -334,9 +333,18 @@ export default {
 
         //unwatch
         vo.unwatchDrawerTransition()
+        vo.unwatchRecheckWidth()
 
     },
     computed: {
+
+        useBarSize: function() {
+            return numOr(this.drawerBarSize, 2)
+        },
+
+        useBarBorderSize: function() {
+            return numOr(this.drawerBarBorderSize, 3)
+        },
 
         changeValue: function () {
             // console.log('computed changeValue')
@@ -364,7 +372,7 @@ export default {
 
         changeDrawerWidth: function() {
             let vo = this
-            vo.drawerWidthTrans = vo.drawerWidth
+            vo.drawerWidthTrans = numOr(vo.drawerWidth, 200)
             return ''
         },
 
@@ -385,14 +393,16 @@ export default {
         useDrawerWidthTrans: function() {
             let vo = this
 
-            //監聽drawerWidthTrans與panelWidth有變化則重算
+            //監聽drawerWidthTrans, panelWidth與tagPanelEffWidth有變化則重算
 
             //trigger
             vo.___drawerWidthTrans___ = vo.drawerWidthTrans
             vo.___panelWidth___ = vo.panelWidth
+            vo.___tagPanelEffWidth___ = vo.tagPanelEffWidth
 
-            //getPanelEffWidth
+            //getPanelEffWidth, 記錄計算當下所量得者(非響應式), 供recheckWidth比對
             let dwMax = vo.getPanelEffWidth()
+            vo.___panelEffWidth___ = dwMax
             // console.log('getPanelEffWidth dwMax', dwMax)
 
             //check
@@ -430,7 +440,7 @@ export default {
         },
 
         useDrawerZIndex: function() {
-            let i = this.drawerZIndex
+            let i = numOr(this.drawerZIndex, 1000)
             if (this.afloatTrans) {
                 i += 1
             }
@@ -496,12 +506,12 @@ export default {
 
         useDrawerBarWidth: function() {
             let vo = this
-            return vo.drawerBarSize + vo.drawerBarBorderSize * 2
+            return vo.useBarSize + vo.useBarBorderSize * 2
         },
 
         useDrawerBarSize: function() {
             let vo = this
-            return vo.dragDrawerWidth ? vo.drawerBarSize : 0
+            return vo.dragDrawerWidth ? vo.useBarSize : 0
         },
 
         useDrawerBarColor: function() {
@@ -613,18 +623,68 @@ export default {
             let tag = genID()
             vo.___tagRecheckWidth___ = tag
 
-            //下一幀繪製後(requestAnimationFrame之後之巨任務)再量, 此時偵測器已比較過該幀之寬度: 與前次寬度相同者停止, 不逐幀重複(量不到寬度、或該幀繪製後又改回者除外之情形見規則帳本之已知限制)
+            //look, 組件之寬度與是否有高度, 寬或高為0者皆視為不可見
+            let look = () => {
+                let w = get(vo, '$el.offsetWidth', 0)
+                return get(vo, '$el.offsetHeight', 0) > 0 ? w : 0
+            }
+
+            //seen, 該幀尺寸偵測器所見者: 偵測器以ResizeObserver量測, 故於同一時點以同法記錄; 不支援者不記錄
+            let seen = null
+            vo.unwatchRecheckWidth()
+            if (typeof ResizeObserver === 'function' && vo.$el) {
+                vo.___roRecheckWidth___ = new ResizeObserver(() => {
+                    seen = look()
+                })
+                vo.___roRecheckWidth___.observe(vo.$el)
+            }
+
+            //下一幀繪製後(requestAnimationFrame之後之巨任務)再量, 此時偵測器已比較過該幀之寬度
             let raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (f) => setTimeout(f, 16)
             raf(() => {
                 setTimeout(() => {
                     if (vo._isDestroyed || vo.___tagRecheckWidth___ !== tag) {
                         return
                     }
-                    if (vo.getWidthNow() !== vo.___widthPre___.w) {
-                        vo.switchByWidth()
+                    vo.unwatchRecheckWidth()
+
+                    //計算抽屜寬時所量得者與目前寬度不同, 須重算, 否則抽屜寬停在依暫時寬度所得之值
+                    let w = vo.getWidthNow()
+                    if (w !== null && w !== vo.___panelEffWidth___) {
+                        vo.tagPanelEffWidth = genID()
                     }
+
+                    //與前次寬度不同才重新判定
+                    if (w !== null && w !== get(vo, '___widthPre___.w', null)) {
+                        vo.switchByWidth()
+
+                        //check, 監聽者可能於switchByWidth所發之事件內銷毀本元件, 已銷毀者不得再掛上觀察器
+                        if (vo._isDestroyed) {
+                            return
+                        }
+
+                    }
+
+                    //與該幀偵測器所見者不同, 為繪製後又變: 若於下一幀前改回, 偵測器不再發事件, 故再排定一次; 相同即停止, 不逐幀重複
+                    if (seen !== null && look() !== seen) {
+                        vo.recheckWidth()
+                    }
+
                 }, 0)
             })
+
+        },
+
+        unwatchRecheckWidth: function() {
+            // console.log('methods unwatchRecheckWidth')
+
+            let vo = this
+
+            //___roRecheckWidth___, 再量期間之尺寸觀察(非響應式, 與___tagRecheckWidth___同)
+            if (vo.___roRecheckWidth___) {
+                vo.___roRecheckWidth___.disconnect()
+                vo.___roRecheckWidth___ = null
+            }
 
         },
 
@@ -636,6 +696,7 @@ export default {
             //w
             let w = vo.getWidthNow()
             if (w === null) {
+                vo.recheckWidth() //高或寬可能只於事件送達當下暫為0, 於下一幀繪製前復原者偵測器不再發事件, 故亦須再量
                 return
             }
 
@@ -1246,25 +1307,17 @@ export default {
             // console.log(bd, 'x', x, 'dw', dw)
 
             //dwMax
-            let dwMax = vo.getPanelEffWidth()
-            if (isnum(vo.drawerWidthMax)) {
-                dwMax = cdbl(vo.drawerWidthMax)
-            }
+            let dwMax = numOr(vo.drawerWidthMax, vo.getPanelEffWidth())
             // console.log('dwMax', dwMax)
 
             //dwMin
-            let dwMin = 0
-            if (isnum(vo.drawerWidthMin)) {
-                dwMin = cdbl(vo.drawerWidthMin)
-            }
+            let dwMin = numOr(vo.drawerWidthMin, 0)
 
             //min, max
             if (isNumber(dwMax)) {
                 dw = Math.min(dw, dwMax)
             }
-            if (isNumber(dwMin)) {
-                dw = Math.max(dw, dwMin)
-            }
+            dw = Math.max(dw, dwMin)
 
             //update
             vo.drawerWidthTrans = dw

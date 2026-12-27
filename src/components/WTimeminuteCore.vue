@@ -17,7 +17,7 @@
                 :funRenderMonth="funRenderMonth"
                 :funRenderDayOfWeek="funRenderDayOfWeek"
                 :placementDistX="placementDistX"
-                :placementDistY="placementDistY"
+                :placementDistY="usePlacementDistY"
                 :textEmpty="textEmpty"
                 :labelContent="labelContentForDay"
                 :editable="editable"
@@ -33,7 +33,7 @@
                     :textFontSize="textFontSize"
                     :textColor="textColor"
                     :placementDistX="placementDistX"
-                    :placementDistY="placementDistY"
+                    :placementDistY="usePlacementDistY"
                     :minWidth="70"
                     :expansionIcon="expansionIcon"
                     :expansionIconSize="expansionIconSize"
@@ -66,6 +66,7 @@ import isarr from 'wsemi/src/isarr.mjs'
 import istime from 'wsemi/src/istime.mjs'
 import isday from 'wsemi/src/isday.mjs'
 import cstr from 'wsemi/src/cstr.mjs'
+import numOr from '../js/numOr.mjs'
 import WTimedayCore from './WTimedayCore.vue'
 import WTextSuggestCore from './WTextSuggestCore.vue'
 
@@ -200,6 +201,10 @@ export default {
     },
     computed: {
 
+        usePlacementDistY: function() {
+            return numOr(this.placementDistY, 7)
+        },
+
         changeParam: function () {
             //console.log('computed changeParam')
 
@@ -239,14 +244,24 @@ export default {
                 return filter(vo.minutesCustom, isHourMinute)
             }
 
-            let b1 = isp0int(vo.hourMin) && isp0int(vo.hourMax) && vo.hourMin <= vo.hourMax
-            let b2 = ispint(vo.minuteInter) //0會使每小時產生60個相同時分
+            //hourMin, hourMax, minuteInter, 先轉為數字再比較與相加
+            let hourMin = numOr(vo.hourMin, 8)
+            let hourMax = numOr(vo.hourMax, 18)
+            let minuteInter = numOr(vo.minuteInter, 15)
+
+            //check
+            let b1 = isp0int(hourMin) && isp0int(hourMax) && hourMin <= hourMax
+            let b2 = ispint(minuteInter) //0會使每小時產生60個相同時分
             if (!b1 || !b2) {
                 return
             }
 
+            //hours, 各時, 先限於23再產生, 否則hourMax極大時陣列過長而拋錯; hourMin亦超過23者為空
+            let hourEnd = Math.min(hourMax, 23)
+            let hours = hourMin <= hourEnd ? range(hourMin, hourEnd + 1) : []
+
             //rs, 各時分
-            let rs = map(range(vo.hourMin, vo.hourMax + 1), function(hour) {
+            let rs = map(hours, function(hour) {
 
                 //產生時
                 let h = cstr(hour)
@@ -255,7 +270,7 @@ export default {
                 }
 
                 //產生分
-                return map(range(0, 60, vo.minuteInter), function(min) {
+                return map(range(0, 60, minuteInter), function(min) {
                     let m = cstr(min)
                     if (min < 10) {
                         m = '0' + m
@@ -265,7 +280,7 @@ export default {
             })
             rs = flattenDeep(rs)
 
-            return filter(rs, isHourMinute) //hourMax超過23時, 濾除不成立之時分(24:00等)
+            return rs
         },
 
     },

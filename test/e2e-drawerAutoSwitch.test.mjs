@@ -212,8 +212,9 @@ describe(NAME, function() {
         assert.equal(r.contentWidth, width - 400)
     }
 
-    //isFloated, 浮動: 開啟且內容區寬為組件寬, 半透明遮罩已顯示
+    //isFloated, 浮動: 開啟且內容區寬為組件寬, 半透明遮罩已顯示, 抽屜寬不超出組件寬
     let isFloated = (r, width = N) => {
+        assert.equal(r.drawerRight - r.drawerLeft <= width, true, `抽屜寬=${r.drawerRight - r.drawerLeft}, 組件寬=${width}`)
         assert.equal(r.state, 'opened', `states=${JSON.stringify(r.states)}`)
         assert.equal(r.value, true)
         assert.equal(r.drawerSeen, true)
@@ -474,7 +475,7 @@ describe(NAME, function() {
         for (let [back, when] of [['task', '於送達後隨即'], ['frame', '於下一幀繪製前']]) {
             for (let [name, props] of [['Float與Fix', FLOAT_FIX], ['Hide', HIDE]]) {
                 it(`${name}由寬變窄, 事件送達時暫為寬, ${when}改回窄: 終態依窄寬判定`, async function() {
-                    //修前: 綠(以事件所報之寬度判定). R-DA-9
+                    //修前: 顯示方式以事件所報之寬度判定而為綠; 惟frame且Float與Fix者紅(抽屜寬未隨之重算, 400超出組件之390). R-DA-9
                     let page = await open(W, { props })
                     await settled(page, { state: 'opened', win: W })
                     let q = await page.evaluate(([w0, w1, b]) => window.raceWidth(w0, w1, b), [W, N, back])
@@ -494,6 +495,71 @@ describe(NAME, function() {
             }
         }
 
+        for (let [back, when] of [['task', '於送達後隨即'], ['frame', '於下一幀繪製前']]) {
+            it(`Hide、Show、Float、Fix由窄變寬, 事件送達時暫為窄, ${when}改回寬: 終態依寬版判定而恢復開啟且佔版`, async function() {
+                //修前: task綠; frame紅(抽屜寬未隨之重算而為390, 內容寬成810). R-DA-9之反方向
+                let page = await open(N, { props: ALL })
+                await settled(page, { state: 'hidden', win: N, n: 1 })
+                let n0 = (await probe(page)).evs.length
+                let q = await page.evaluate(([w0, w1, b]) => window.raceWidth(w0, w1, b), [N, W, back])
+                assert.deepEqual(q, { width: N, sizes: [`${W}x500`] }, '前提: 事件所報為寬而送達當下為窄')
+                let r = await settled(page, { state: 'opened' })
+                assert.deepEqual(r.evs.slice(n0), ['input:true'])
+                isFixed(r)
+                checkLogs()
+            })
+        }
+
+        for (let side of ['height', 'width']) {
+
+            it(`由寬變窄, 事件送達時${side === 'height' ? '高' : '寬'}暫為0而隨即復原: 終態依窄寬判定`, async function() {
+                //R-DA-9
+                let page = await open(W, { props: FLOAT_FIX })
+                await settled(page, { state: 'opened', win: W })
+                await page.evaluate(([w1, s]) => window.raceZero(w1, s), [N, side])
+                let r = await settled(page, { n: 1 })
+                assert.deepEqual(r.evs, ['afloat:true'])
+                isFloated(r)
+                checkLogs()
+            })
+
+            it(`由窄變寬, 事件送達時${side === 'height' ? '高' : '寬'}暫為0而隨即復原: 終態依寬版判定`, async function() {
+                //R-DA-9
+                let page = await open(N, { props: ALL })
+                await settled(page, { state: 'hidden', win: N, n: 1 })
+                let n0 = (await probe(page)).evs.length
+                await page.evaluate(([w1, s]) => window.raceZero(w1, s), [W, side])
+                let r = await settled(page, { state: 'opened' })
+                assert.deepEqual(r.evs.slice(n0), ['input:true'])
+                isFixed(r)
+                checkLogs()
+            })
+
+        }
+
+        it('由寬變窄而寬度來回改變兩次(再量之當下又暫為寬, 隨即改回窄): 終態依窄寬判定', async function() {
+            //修前: 紅(停在寬版). R-DA-9
+            let page = await open(W, { props: FLOAT_FIX })
+            await settled(page, { state: 'opened', win: W })
+            assert.ok(await page.evaluate(([w0, w1]) => window.raceTwice(w0, w1), [W, N]) >= 1, '前提: 已扣住再量')
+            let r = await settled(page, { n: 1 })
+            assert.deepEqual(r.evs, ['afloat:true'])
+            isFloated(r)
+            checkLogs()
+        })
+
+        it('由窄變寬而寬度來回改變兩次(再量之當下又暫為窄, 隨即改回寬): 終態依寬版判定', async function() {
+            //修前: 紅(停在窄版). R-DA-9
+            let page = await open(N, { props: ALL })
+            await settled(page, { state: 'hidden', win: N, n: 1 })
+            let n0 = (await probe(page)).evs.length
+            assert.ok(await page.evaluate(([w0, w1]) => window.raceTwice(w0, w1), [N, W]) >= 1, '前提: 已扣住再量')
+            let r = await settled(page, { state: 'opened' })
+            assert.deepEqual(r.evs.slice(n0), ['input:true'])
+            isFixed(r)
+            checkLogs()
+        })
+
         it('待下一幀再量之前已銷毀者: 不再切換', async function() {
             //修前: 紅(以事件所報之窄寬判定, 於銷毀前已改為浮動). R-DA-9(同一情境未銷毀者會切換, 見上列各案)
             let page = await open(W, { props: FLOAT_FIX })
@@ -505,6 +571,46 @@ describe(NAME, function() {
                 return { q, width: document.querySelector('#frame').offsetWidth, afloat: d.afloatTrans }
             }, [W, N])
             assert.deepEqual(r, { q: { width: W, sizes: [`${N}x500`] }, width: N, afloat: false })
+            checkLogs()
+        })
+
+        it('再量而切換時, 監聽者於該事件內銷毀元件並又改變寬度: 不再掛上寬度觀察器', async function() {
+            //修前: 紅(銷毀後又排定一次再量, 其觀察器無人解除). R-DA-9
+            let page = await open(W, { props: FLOAT_FIX })
+            await settled(page, { state: 'opened', win: W })
+            let r = await page.evaluate(async ([w0, w1]) => {
+                let d = window.getDrawer()
+                let frame = document.querySelector('#frame')
+
+                //alive, 其後建立而尚未解除之觀察器
+                let alive = new Set()
+                let made = 0
+                let Ori = window.ResizeObserver
+                window.ResizeObserver = class extends Ori {
+                    observe(...args) {
+                        made++
+                        alive.add(this)
+                        super.observe(...args)
+                    }
+
+                    disconnect() {
+                        alive.delete(this)
+                        super.disconnect()
+                    }
+                }
+
+                let n = 0
+                d.$on('update:afloat', () => {
+                    n++
+                    window.vm.$destroy()
+                    frame.style.width = `${w0}px`
+                })
+                await window.raceWidth(w0, w1, 'task')
+                await new Promise((resolve) => setTimeout(resolve, 400))
+                window.ResizeObserver = Ori
+                return { n, made: made > 0, alive: alive.size }
+            }, [W, N])
+            assert.deepEqual(r, { n: 1, made: true, alive: 0 })
             checkLogs()
         })
 

@@ -43,9 +43,9 @@
 </template>
 
 <script>
-import isnum from 'wsemi/src/isnum.mjs'
 import convertColor from '../js/convertColor.mjs'
 import parseSpace from '../js/parseSpace.mjs'
+import { lenOr } from '../js/numOr.mjs'
 import domResize from '../js/domResize.mjs'
 
 
@@ -162,12 +162,7 @@ export default {
 
             let vo = this
 
-            if (isnum(vo.contentPadding)) {
-                return `${vo.contentPadding}px`
-            }
-            else {
-                return vo.contentPadding
-            }
+            return lenOr(vo.contentPadding, '0px')
         },
 
     },

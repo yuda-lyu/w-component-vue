@@ -12,7 +12,7 @@
         <WDynamicList
             ref="wdl"
             :viewHeightMax="viewHeightMaxTrans"
-            :itemMinHeight="defItemHeight"
+            :itemMinHeight="useDefItemHeight"
             :itemsPreload="itemsPreload"
             :loadingText="loadingText"
             :noResultsText="noResultsText"
@@ -69,7 +69,7 @@
                             <div :style="`min-height:${useItemHeightMin}px; display:flex; align-items:center; justify-content:center;`" v-if="hasChildren(props.index)">
                                 <WTreeIconToggle
                                     :dir="`${props.row.unfolding?'bottom':'right'}`"
-                                    :iconSize="iconSize"
+                                    :iconSize="useIconSize"
                                     :iconColor="iconToggleColor"
                                     :iconDisabledColor="iconToggleDisabledColor"
                                     :iconBackgroundColor="iconToggleBackgroundColor"
@@ -80,7 +80,7 @@
                             </div>
 
                             <!-- 若無顯隱圖標至少要撐開寬度 -->
-                            <div :style="`min-height:${useItemHeightMin}px; padding-right:${iconSize}px;`" v-else></div>
+                            <div :style="`min-height:${useItemHeightMin}px; padding-right:${useIconSize}px;`" v-else></div>
 
                         </div>
 
@@ -89,7 +89,7 @@
                             <div :style="`min-height:${useItemHeightMin}px; display:flex; align-items:center; justify-content:center;`">
                                 <WTreeIconCheckbox
                                     :mode="props.row.checked"
-                                    :iconSize="iconSize"
+                                    :iconSize="useIconSize"
                                     :editable="getEditable(props.row.item)"
                                     :uncheckedColor="iconUncheckedColor"
                                     :uncheckedDisabledColor="iconUncheckedDisabledColor"
@@ -127,7 +127,7 @@
 
                         <!-- tree可能有捲軸, 給予預留與右側空間8px -->
                         <div
-                            :style="`position:absolute; top:${(useItemHeightMin-(operateBtnIconSize+2*2))/2}px; right:8px;`"
+                            :style="`position:absolute; top:${(useItemHeightMin-(useOperateBtnIconSize+2*2))/2}px; right:8px;`"
                             v-if="getUseOperatable(props)"
                             @mousedown="(ev)=>{operateDisableEvent(ev,'mousedown')}"
                             @touchstart="(ev)=>{operateDisableEvent(ev,'touchstart')}"
@@ -150,7 +150,7 @@
                                         style="display:block;"
                                         :paddingStyle="{v:2,h:2}"
                                         :icon="mdiDotsVertical"
-                                        :iconSize="operateBtnIconSize"
+                                        :iconSize="useOperateBtnIconSize"
                                         :backgroundColor="operateBtnBackgroundColor"
                                         :backgroundColorHover="operateBtnBackgroundColorHover"
                                         :backgroundColorFocus="operateBtnBackgroundColorFocus"
@@ -324,6 +324,7 @@ import debounce from 'wsemi/src/debounce.mjs'
 import flattenTreeWk from '../js/flattenTreeWk.wk.umd.js'
 import globalMemory from '../js/globalMemory.mjs'
 import parseSpace from '../js/parseSpace.mjs'
+import numOr, { lenOr } from '../js/numOr.mjs'
 import convertColor from '../js/convertColor.mjs'
 import domDragDrop from '../js/domDragDrop.mjs'
 import domRipple from '../js/domRipple.mjs'
@@ -1034,13 +1035,31 @@ export default {
     },
     computed: {
 
+        useIconSize: function() {
+            return numOr(this.iconSize, 24)
+        },
+
+        useDefItemHeight: function() {
+            return numOr(this.defItemHeight, 34)
+        },
+
+        useOperateBtnIconSize: function() {
+            return numOr(this.operateBtnIconSize, 22)
+        },
+
         changeViewHeightMax: function() {
             let vo = this
 
             //save
-            if (isNumber(vo.viewHeightMax)) {
-                vo.viewHeightMaxTrans = vo.viewHeightMax
+            let viewHeightMax = numOr(vo.viewHeightMax, null)
+            if (viewHeightMax !== null) {
+                vo.viewHeightMaxTrans = viewHeightMax
                 // console.log('changeViewHeightMax viewHeightMaxTrans', vo.viewHeightMaxTrans)
+            }
+            else if (isNumber(vo.___itemsHeight___)) {
+                //由數字改為非數字者回到自動高度: 內容高度未改變者不會再收到通知, 故取最近一次所通知者;
+                //  viewHeightMaxTrans為上限, 內容不超過上限時亦不通知(所記者可能較舊而偏小), 故只增不減
+                vo.viewHeightMaxTrans = Math.max(vo.viewHeightMaxTrans, vo.___itemsHeight___)
             }
 
             return ''
@@ -1116,7 +1135,7 @@ export default {
 
             let vo = this
 
-            return Math.max(vo.iconSize, vo.defItemHeight)
+            return Math.max(vo.useIconSize, vo.useDefItemHeight)
         },
 
         useIndent: function() {
@@ -1124,7 +1143,7 @@ export default {
 
             let vo = this
 
-            return vo.indent * (vo.defIconSize + 2 * vo.separation)
+            return numOr(vo.indent, 1) * (vo.defIconSize + 2 * vo.separation)
         },
 
         usePadding: function() {
@@ -1312,17 +1331,23 @@ export default {
 
             let vo = this
 
+            //h
+            let h = get(msg, 'height')
+            if (!isNumber(h)) {
+                return
+            }
+
+            //___itemsHeight___, 最近一次所通知之內容高度, 不論是否採用皆記錄; 刻意不宣告於data使其為非響應式, 供changeViewHeightMax回到自動高度時取用
+            vo.___itemsHeight___ = h
+
             //check, 若viewHeightMax給予數字則將直接使用, 故不更新viewHeightMaxTrans
-            if (isNumber(vo.viewHeightMax)) {
+            if (numOr(vo.viewHeightMax, null) !== null) {
                 return
             }
 
             //update viewHeightMaxTrans
-            let h = get(msg, 'height')
-            if (isNumber(h)) {
-                vo.viewHeightMaxTrans = h
-                // console.log('updateViewHeightMaxTrans viewHeightMaxTrans', vo.viewHeightMaxTrans)
-            }
+            vo.viewHeightMaxTrans = h
+            // console.log('updateViewHeightMaxTrans viewHeightMaxTrans', vo.viewHeightMaxTrans)
 
         },
 
@@ -1358,11 +1383,16 @@ export default {
 
             async function core() {
 
-                //check
-                if (!isarr(data) && !isobj(data)) {
-                    let msg = 'data is not an array or object'
-                    //console.log(msg)
-                    return msg
+                //check, 不是陣列或物件者: 先前給過資料時以空陣列清除, 不留舊資料; 尚未給過資料者不處理
+                //  不以現有之rows判定: 前一次設定尚未完成時rows已移除而畫面仍為更早之資料
+                if (isarr(data) || isobj(data)) {
+                    vo.___hasSetData___ = true
+                }
+                else {
+                    if (!vo.___hasSetData___) {
+                        return 'data is not an array or object'
+                    }
+                    data = []
                 }
 
                 //mmkey, 產生mmkey要放在資料變更的地方, 否則須放在beforeMount, 且於vue-cli編譯情況下會有部份情境有問題
@@ -1424,8 +1454,8 @@ export default {
 
             }
 
-            //core
-            core()
+            //core, 回傳promise供呼叫者等待設定完成(WJsonView須於列資料就緒後計算列號寬); 被較晚之設定取代者於放棄時即完成
+            return core()
                 .catch((err) => {
                     console.log(err)
                 })
@@ -2063,7 +2093,8 @@ export default {
             async function core() {
 
                 //check
-                if (!isNumber(vo.defaultDisplayLevelTrans)) {
+                let defaultDisplayLevel = numOr(vo.defaultDisplayLevelTrans, null)
+                if (defaultDisplayLevel === null) {
                     return
                 }
 
@@ -2078,7 +2109,7 @@ export default {
                         // console.log('items', cloneDeep(items))
 
                         //l, 有指定預先展開層數
-                        let l = cint(vo.defaultDisplayLevelTrans)
+                        let l = cint(defaultDisplayLevel)
 
                         //toggleItemsCore
                         each(items, (v, k) => {
@@ -3212,16 +3243,14 @@ export default {
 
             //h
             let h = ''
-            if (isnum(vo.operatePanelHeight)) {
-                h = `height:${vo.operatePanelHeight}px;`
+            let len = lenOr(vo.operatePanelHeight, '')
+            if (len !== '') {
+                h = `height:${len};`
             }
-            else if (isestr(vo.operatePanelHeight)) {
-                h = `height:${vo.operatePanelHeight};`
-            }
-            else if (isnum(vo.operateItemHeight)) {
+            else {
 
                 //operateItemHeight
-                let operateItemHeight = cdbl(vo.operateItemHeight)
+                let operateItemHeight = numOr(vo.operateItemHeight, 42)
 
                 //getUseOperateItems
                 let rs = vo.getUseOperateItems(props)
@@ -3503,9 +3532,9 @@ export default {
                 //attIdentify
                 attIndex: 'dragindex',
                 attGroup: 'draggroup',
-                previewOpacity: vo.dgPreviewOpacity,
-                previewDisabledOpacity: vo.dgPreviewDisabledOpacity,
-                previewBorderWidth: vo.dgPreviewBorderWidth,
+                previewOpacity: numOr(vo.dgPreviewOpacity, 1),
+                previewDisabledOpacity: numOr(vo.dgPreviewDisabledOpacity, 1),
+                previewBorderWidth: numOr(vo.dgPreviewBorderWidth, 0),
                 previewBorderColor: vo.dgPreviewBorderColor,
                 previewBackground: vo.dgPreviewBackground,
                 timeDragStartDelay: 1,

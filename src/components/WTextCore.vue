@@ -22,12 +22,11 @@
 
 <script>
 import pickBy from 'lodash-es/pickBy.js'
-import isnum from 'wsemi/src/isnum.mjs'
-import isestr from 'wsemi/src/isestr.mjs'
 import isobj from 'wsemi/src/isobj.mjs'
 import replace from 'wsemi/src/replace.mjs'
 import convertColor from '../js/convertColor.mjs'
 import verifyInputValue from '../js/verifyInputValue.mjs'
+import numOr, { lenOr } from '../js/numOr.mjs'
 
 
 //ownAttrs, 內部input元素由元件自身設定之屬性
@@ -128,11 +127,12 @@ export default {
             let vo = this
 
             let h = ''
-            if (isnum(vo.height)) {
-                h = `height:${vo.height}px;`
+            let len = lenOr(vo.height, '')
+            if (numOr(vo.height, null) !== null) {
+                h = `height:${len};`
             }
-            else if (isestr(vo.height)) {
-                h = `height:${vo.height}; line-height:${vo.height};`
+            else if (len !== '') {
+                h = `height:${len}; line-height:${len};`
             }
 
             return h

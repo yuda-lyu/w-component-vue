@@ -62,7 +62,6 @@
 import get from 'lodash-es/get.js'
 import last from 'lodash-es/last.js'
 import pull from 'lodash-es/pull.js'
-import isNumber from 'lodash-es/isNumber.js'
 import genID from 'wsemi/src/genID.mjs'
 import replace from 'wsemi/src/replace.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
@@ -71,6 +70,7 @@ import convertColor from '../js/convertColor.mjs'
 import getColorVar from '../js/getColorVar.mjs'
 import domZIndex from '../js/domZIndex.mjs'
 import parseSpace from '../js/parseSpace.mjs'
+import numOr from '../js/numOr.mjs'
 import domResize from '../js/domResize.mjs'
 import BuildPopper from '../js/buildPopper.mjs'
 
@@ -387,7 +387,7 @@ export default {
 
         useCmpZIndex: function() {
             let vo = this
-            let zind = vo.cmpZIndex + vo.zind
+            let zind = numOr(vo.cmpZIndex, 3000) + vo.zind
             return zind
         },
 
@@ -424,8 +424,9 @@ export default {
 
             let vo = this
 
-            if (isNumber(vo.minWidth)) {
-                return `min-width:${vo.minWidth}px;`
+            let minWidth = numOr(vo.minWidth, null)
+            if (minWidth !== null) {
+                return `min-width:${minWidth}px;`
             }
             else if (vo.autoFitMinWidth) {
                 return `min-width:${vo.triggerWidth}px;`
@@ -438,8 +439,9 @@ export default {
 
             let vo = this
 
-            if (isNumber(vo.maxWidth)) {
-                return `max-width:${vo.maxWidth}px;`
+            let maxWidth = numOr(vo.maxWidth, null)
+            if (maxWidth !== null) {
+                return `max-width:${maxWidth}px;`
             }
             else if (vo.autoFitMaxWidth) {
                 return `max-width:${vo.triggerWidth}px;`
@@ -452,10 +454,7 @@ export default {
 
             let vo = this
 
-            if (isNumber(vo.borderRadius)) {
-                return `border-radius:${vo.borderRadius}px;`
-            }
-            return ''
+            return `border-radius:${numOr(vo.borderRadius, 4)}px;`
         },
 
         useTextFontSize: function() {

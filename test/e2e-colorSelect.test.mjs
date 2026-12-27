@@ -155,16 +155,151 @@ describe(NAME, function() {
                 await pick('mouseMoved', 0.7, 0.3, 1)
                 await pick('mouseMoved', 0.9, 0.1, 1)
                 await check()
-                if (end === 'touchCancel') {
-                    //放開後確認送出; 手指放開者瀏覽器會補發滑鼠事件, 使彈窗於放開拖曳時收合(WPopup之點外側判定, 非本案所驗), 故不驗其後
-                    await pick('mouseReleased', 0.9, 0.1, 0)
-                    await check()
-                    await clickConfirm(page)
-                    assert.deepEqual(await page.evaluate(() => window.log), [{ k: 0, name: 'input', v: 'rgba(229, 22, 212, 1)' }])
-                }
+
+                //放開後確認送出; 手指放開者瀏覽器會補發滑鼠事件, 彈窗不得因此於放開拖曳時收合
+                await pick('mouseReleased', 0.9, 0.1, 0)
+                await check()
+                await clickConfirm(page)
+                assert.deepEqual(await page.evaluate(() => window.log), [{ k: 0, name: 'input', v: 'rgba(229, 22, 212, 1)' }])
             })
 
         }
+
+    })
+
+
+    describe('可視高不足(R-CS-BOXFIT)', function() {
+
+        //原生捲軸佔寬時亦須成立
+        let br = null
+        before(async function() {
+            this.timeout(600000)
+            br = await launchBrowser({ showScrollbars: true })
+        })
+        after(async function() {
+            this.timeout(600000)
+            if (br) {
+                await br.close()
+            }
+        })
+
+        //FULL, 可視高足夠時之彈窗高(px, 實為528.3, 以四捨五入比對)
+        let FULL = 528
+
+        //layout, 彈窗、內容捲動層、確認鈕與最末輸入框之現況
+        let layout = () => page.evaluate(() => {
+            let ct = window.ctOf(0)
+            let btn = Array.from(ct.querySelectorAll('.WButtonChipBtn')).pop()
+            let at = (e) => {
+                let q = e.getBoundingClientRect()
+                return [q.top, q.bottom, q.left, q.right]
+            }
+            //hit, 元素中心點之最上層元素為其本身或其內容
+            let hit = (e) => {
+                let q = e.getBoundingClientRect()
+                let h = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2)
+                return !!h && e.contains(h)
+            }
+            //body, 可縱向捲動之內容層
+            let body = Array.from(ct.querySelectorAll('div')).find((e) => getComputedStyle(e).overflowY === 'scroll')
+            return {
+                outer: at(ct),
+                btn: at(btn),
+                btnHit: hit(btn),
+                last: hit(Array.from(ct.querySelectorAll('input')).filter((e) => e.offsetWidth > 0).pop()), //另一分頁內者無尺寸
+                ct: [ct.scrollTop, ct.scrollHeight, ct.clientHeight],
+                body: body ? [body.scrollTop, body.scrollHeight, body.clientHeight, body.scrollWidth, body.clientWidth] : null,
+            }
+        })
+
+        let openAt = async (width, height, pad) => {
+            await ctx.close()
+            let r = await openPage(br, bundle, { viewport: { width, height } })
+            ctx = r.ctx
+            page = r.page
+            logs = r.logs
+            await page.evaluate((c) => window.mountCase(c), { list: [{ value: '#F519E1' }], hostStyle: `padding-top:${pad}px;` })
+            await settle(page)
+            await page.locator('#cs0 .WTooltipTrigger').click()
+            await page.waitForFunction(() => window.panelOf(0).getAttribute('state') === 'opened', null, { timeout: 10000 })
+            await page.mouse.move(width - 3, 3)
+            await settle(page)
+        }
+
+        for (let height of [760, 600, 480, 360]) {
+            for (let [at, pad] of [['上', 20], ['中', Math.round(height / 2) - 10], ['下', height - 60]]) {
+
+                it(`可視高${height}、觸發區在${at}: 彈窗不超出視窗, 確認鈕恆可見可點, 放不下時其餘內容可捲動`, async function() {
+                    await openAt(800, height, pad)
+                    let r = await layout()
+                    assert.ok(r.outer[0] >= 0 && r.outer[1] <= height, `out of viewport ${JSON.stringify(r)}`)
+                    assert.equal(r.btnHit, true, `confirm ${JSON.stringify(r)}`)
+                    assert.ok(r.btn[0] >= r.outer[0] && r.btn[1] <= r.outer[1], `confirm out of panel ${JSON.stringify(r)}`)
+                    assert.equal(r.ct[1], r.ct[2], `container scrolls ${JSON.stringify(r)}`)
+                    let full = Math.round(r.outer[1] - r.outer[0]) === FULL
+                    assert.equal(r.body === null, full, JSON.stringify(r))
+
+                    //滾輪於內容上: 可捲至最末輸入框, 確認鈕不動; 無水平捲動
+                    if (!full) {
+                        assert.ok(r.body[1] > r.body[2] && r.body[3] === r.body[4], JSON.stringify(r))
+                        await page.mouse.move((r.outer[2] + r.outer[3]) / 2, (r.outer[0] + r.btn[0]) / 2)
+                        await page.mouse.wheel(0, 900)
+                        await settle(page)
+                        let t = await layout()
+                        assert.equal(t.body[0], t.body[1] - t.body[2], JSON.stringify(t))
+                        assert.equal(t.last, true, `last input not reachable ${JSON.stringify(t)}`)
+                        assert.deepEqual([t.outer, t.btn, t.btnHit], [r.outer, r.btn, true])
+                    }
+                    else {
+                        assert.equal(r.last, true, JSON.stringify(r))
+                    }
+
+                    await clickConfirm(page)
+                    assert.deepEqual(await page.evaluate(() => window.log), [{ k: 0, name: 'input', v: '#F519E1' }])
+                })
+
+            }
+        }
+
+        it('可視高360: 以Tab依序移焦, 停點皆不被確認鈕那一列蓋住', async function() {
+            await openAt(800, 360, 20)
+            let n = 0
+            for (let k = 0; k < 24; k++) {
+                await page.keyboard.press('Tab')
+                await settle(page)
+                let q = await page.evaluate(() => {
+                    let e = document.activeElement
+                    let ct = window.ctOf(0)
+                    if (!ct.contains(e) || e.getBoundingClientRect().height > 60) {
+                        return null //不在彈窗內, 或為高於可視區之選擇區
+                    }
+                    let btn = Array.from(ct.querySelectorAll('.WButtonChipBtn')).pop()
+                    if (btn.contains(e) || e.contains(btn)) {
+                        return null
+                    }
+                    return { name: e.tagName, top: e.getBoundingClientRect().top - ct.getBoundingClientRect().top, gap: btn.getBoundingClientRect().top - e.getBoundingClientRect().bottom }
+                })
+                if (q) {
+                    n++
+                    assert.ok(q.top >= 0 && q.gap >= 0, JSON.stringify(q))
+                }
+            }
+            assert.ok(n >= 6, `stops ${n}`)
+        })
+
+        it('開啟中視窗變高: 恢復為完整高度而不捲動, 變矮再捲動', async function() {
+            await openAt(800, 360, 20)
+            assert.ok((await layout()).body)
+            await page.setViewportSize({ width: 800, height: 760 })
+            await page.waitForFunction((h) => Math.round(window.ctOf(0).getBoundingClientRect().height) === h, FULL, { timeout: 5000 })
+            await settle(page)
+            assert.equal((await layout()).body, null)
+            await page.setViewportSize({ width: 800, height: 480 })
+            await page.waitForFunction(() => window.ctOf(0).getBoundingClientRect().bottom <= 480, null, { timeout: 5000 })
+            await settle(page)
+            let r = await layout()
+            assert.ok(r.body && r.btnHit, JSON.stringify(r))
+        })
 
     })
 

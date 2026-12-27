@@ -198,10 +198,10 @@ describe(NAME, function() {
                 return { both, afterA, afterB, adds }
             })
             //共用者(Esc、指標追蹤)各一份, 每個實例自有者(mousemove、mousedown、mouseup、scroll與捕獲之pointerdown)各一份
-            assert.deepStrictEqual(r.both, { 'keydown|b': 1, 'pointerdown|c': 3, 'pointermove|c': 1, 'pointerover|c': 1, 'wheel|c': 1, 'mousemove|b': 2, 'mousedown|b': 2, 'mouseup|b': 2, 'scroll|b': 2 })
-            assert.deepStrictEqual(r.afterA, { 'keydown|b': 1, 'pointerdown|c': 2, 'pointermove|c': 1, 'pointerover|c': 1, 'wheel|c': 1, 'mousemove|b': 1, 'mousedown|b': 1, 'mouseup|b': 1, 'scroll|b': 1 }, '尚有實例時共用之監聽仍在, 已銷毀者自有之監聽已移除')
+            assert.deepStrictEqual(r.both, { 'keydown|b': 1, 'pointerdown|c': 3, 'pointermove|c': 1, 'pointerover|c': 1, 'pointerup|c': 1, 'pointercancel|c': 1, 'wheel|c': 1, 'mousemove|b': 2, 'mousedown|b': 2, 'mouseup|b': 2, 'scroll|b': 2 })
+            assert.deepStrictEqual(r.afterA, { 'keydown|b': 1, 'pointerdown|c': 2, 'pointermove|c': 1, 'pointerover|c': 1, 'pointerup|c': 1, 'pointercancel|c': 1, 'wheel|c': 1, 'mousemove|b': 1, 'mousedown|b': 1, 'mouseup|b': 1, 'scroll|b': 1 }, '尚有實例時共用之監聽仍在, 已銷毀者自有之監聽已移除')
             assert.deepStrictEqual(r.afterB, {}, '全部銷毀後無殘留')
-            for (let t of ['pointerdown', 'pointermove', 'pointerover', 'wheel']) {
+            for (let t of ['pointerdown', 'pointermove', 'pointerover', 'pointerup', 'pointercancel', 'wheel']) {
                 assert.ok(r.adds.some((a) => a[0] === t && a[1] === true && a[2] === true), `${t}追蹤監聽為捕獲且passive`)
             }
         })

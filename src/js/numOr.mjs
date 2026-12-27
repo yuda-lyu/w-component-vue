@@ -1,4 +1,6 @@
 import isenum from 'wsemi/src/isenum.mjs'
+import isnum from 'wsemi/src/isnum.mjs'
+import isestr from 'wsemi/src/isestr.mjs'
 import cdbl from 'wsemi/src/cdbl.mjs'
 
 
@@ -12,7 +14,7 @@ import cdbl from 'wsemi/src/cdbl.mjs'
  *
  * @param {*} v 輸入任意值
  * @param {*} def 輸入無效時之回傳值
- * @param {Object} [opt] 輸入範圍設定物件，鍵值同isenum(min、max、gt、lt)，超出範圍視為無效，預設不限範圍
+ * @param {Object} [opt] 輸入範圍設定物件，鍵值同isenum(min、max、gt、lt、use)，超出範圍視為無效，預設不限範圍；毫秒給{ use: 'timer' }，以計時器上限檢查
  * @returns {*} 回傳數字，或無效時之def
  * @example
  *
@@ -37,4 +39,35 @@ function numOr(v, def, opt) {
 }
 
 
+/**
+ * 取CSS長度字串，供可給數字(單位px)或CSS字串之prop使用
+ *
+ * 有效數字(判定同numOr)回傳加上px之字串；其他非空白字串原樣回傳(例如'50%'、'2rem'，不檢查是否為合法CSS)；
+ * 其餘(null、''、純空白、NaN、Infinity，以及'0x10'、'Infinity'等不是十進位寫法之數字字串)為無效
+ *
+ * @param {*} v 輸入任意值
+ * @param {String} def 輸入無效時之回傳值
+ * @returns {String} 回傳CSS長度字串，或無效時之def
+ * @example
+ *
+ * console.log(lenOr(' 20 ', ''))
+ * // => '20px'
+ *
+ * console.log(lenOr('50%', ''))
+ * // => '50%'
+ *
+ * console.log(lenOr(Infinity, '4px'))
+ * // => '4px'
+ *
+ */
+function lenOr(v, def) {
+    let n = numOr(v, null)
+    if (n !== null) {
+        return `${n}px`
+    }
+    return isestr(v) && v.trim() !== '' && !isnum(v) ? v : def
+}
+
+
+export { lenOr }
 export default numOr

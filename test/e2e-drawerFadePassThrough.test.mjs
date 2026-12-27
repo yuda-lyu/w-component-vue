@@ -1,12 +1,15 @@
 import assert from 'assert'
 import path from 'path'
 import { bundleEntry, removeBundle, launchBrowser, openPage } from './tools/e2e-setup.mjs'
+import * as hold from './tools/holdTransition.mjs'
 
 
 //e2e-drawerFadePassThrough: WDrawer關閉過場中(state為hiding, 約300ms)半透明層與偵測層不攔截滑鼠與觸控, 下方內容區即可操作之真瀏覽器測試(Gitea #362; 規則帳本十四)
 //  成因: 隱藏時半透明層(showAni1Basic)與偵測層(showAni2Detect)延至過場結束(300ms)才移除, 其間兩層仍蓋在內容區之上並接收指標事件; 淡出中再點一次偵測層又重新計時並重發input(false)(浮動時)
 //  修正: hiding時兩層pointer-events:none(浮動與非浮動皆然), 抽屜本體另設pointer-events:auto(滑出中仍可點); 其餘狀態不設; 已要求關閉者ckToggle即返回; 開啟時清除按下之記錄
-//  測試頁沿用test/tools/e2e-entry-drawerOverlap.mjs, 以真src打包; 以根節點state屬性為同步點(等到hiding才操作), 並記錄事件發生當下之state
+//  測試頁沿用test/tools/e2e-entry-drawerOverlap.mjs, 以真src打包; 以根節點state屬性為同步點, 並記錄事件發生當下之state
+//  過場中之操作: 於state變為hiding(或opening)之同一時點停住過場與計時(test/tools/holdTransition.mjs), 以真滑鼠與觸控操作後放行, 機器忙碌時亦不會錯過300ms之過場
+//  驗證不受負載影響: 環境變數W_BUSY_MS=400使頁面主執行緒每50ms阻塞400ms
 //  分辨力驗證用: 環境變數W_SRC_DIR可改由他處之src資料夾打包(修前副本、變異副本), 預設工作區之src, 不改動工作區
 
 
@@ -62,6 +65,7 @@ describe(NAME, function() {
     let mount = async (cfg = {}, waitFor = 'opened', opt = {}) => {
         let { page, logs } = await openPage(browser, bundle, { viewport: { width: 1000, height: 700 }, ...opt })
         curLogs = logs
+        await hold.install(page)
         await page.evaluate(() => window.startRec())
         await page.evaluate((c) => window.mountCase(c), { initValue: true, afloat: true, rich: true, ...cfg })
         await waitState(page, waitFor)
@@ -112,11 +116,17 @@ describe(NAME, function() {
     let getEvs = async (page, type) => await page.evaluate((t) => window.evs.filter((e) => e.type === t), type)
     let inputsOf = async (page) => await page.evaluate(() => window.inputs.slice())
 
-    //closeByMask, 點遮罩關閉並等到hiding
-    let closeByMask = async (page, pt = MASK) => {
-        await page.mouse.click(pt[0], pt[1])
-        await waitState(page, 'hiding')
+    //holdDuring, 執行fun(引發開關之操作)並停在state剛變為s之過場途中, 清空事件記錄; progress為過場停住處(0~1)
+    let holdDuring = async (page, s, fun, progress) => {
+        await hold.arm(page, '#host [state]', s, progress)
+        await fun()
+        await hold.waitHeld(page, WAIT_MS)
         await clearEvs(page)
+    }
+
+    //closeByMask, 點遮罩關閉並停在hiding途中
+    let closeByMask = async (page, pt = MASK, progress) => {
+        await holdDuring(page, 'hiding', () => page.mouse.click(pt[0], pt[1]), progress)
     }
 
     //scriptClick, 由程式對偵測層派發n次click(同一工作內連續派發, 不經pointerdown; 座標在遮罩上)
@@ -132,8 +142,9 @@ describe(NAME, function() {
     //layerPointerEvents, 半透明層與偵測層之計算後pointer-events
     let layerPointerEvents = async (page) => await page.evaluate(() => Array.from(document.querySelector('#host [state] > div').children).slice(1).map((el) => getComputedStyle(el).pointerEvents))
 
-    //assertClosedOnce, 落定後: state序列至hidden、只發一次input(false)
+    //assertClosedOnce, 放行過場, 落定後: state序列至hidden、只發一次input(false)
     let assertClosedOnce = async (page, inputs = [false]) => {
+        await hold.release(page)
         await waitState(page, 'hidden')
         await page.waitForTimeout(SETTLE_MS)
         let r = await page.evaluate(() => ({ seq: window.getRec(), inputs: window.inputs.slice(), value: window.vm.drawer }))
@@ -186,9 +197,7 @@ describe(NAME, function() {
 
         it('觸控: 輕點遮罩關閉後, 於關閉過場中輕點內容區: 內容區收到pointerdown與click', async function() {
             let page = await mount({}, 'opened', { hasTouch: true })
-            await page.touchscreen.tap(MASK[0], MASK[1])
-            await waitState(page, 'hiding')
-            await clearEvs(page)
+            await holdDuring(page, 'hiding', () => page.touchscreen.tap(MASK[0], MASK[1]))
             await page.touchscreen.tap(MASK[0], MASK[1])
             await assertDownInContent(page)
             await assertClosedOnce(page)
@@ -197,9 +206,7 @@ describe(NAME, function() {
 
         it('父層把v-model改為false關閉時, 於關閉過場中點內容區: 內容區收到click(不限點遮罩關閉)', async function() {
             let page = await mount()
-            await setValue(page, false)
-            await waitState(page, 'hiding')
-            await clearEvs(page)
+            await holdDuring(page, 'hiding', () => setValue(page, false))
             await page.mouse.click(MASK[0], MASK[1])
             await assertDownInContent(page)
             await assertClosedOnce(page, [])
@@ -248,6 +255,7 @@ describe(NAME, function() {
         it('關閉後再開啟, 點遮罩照常關閉並再發一次input(false)', async function() {
             let page = await mount()
             await closeByMask(page)
+            await hold.release(page)
             await waitState(page, 'hidden')
             await setValue(page, true)
             await waitState(page, 'opened')
@@ -263,6 +271,7 @@ describe(NAME, function() {
 
         //reopenThenScriptClick, 父層關閉再開啟後, 由程式派發click(不經pointerdown, 記錄不會被新的按下覆寫)
         let reopenThenScriptClick = async (page) => {
+            await hold.release(page)
             await waitState(page, 'hidden')
             await setValue(page, true)
             await waitState(page, 'opened')
@@ -288,9 +297,7 @@ describe(NAME, function() {
 
         it('關閉過場中於滑出中之抽屜內按右鍵, 其後再開啟: 程式派發之click照常關閉', async function() {
             let page = await mount()
-            await setValue(page, false)
-            await waitState(page, 'hiding')
-            await clearEvs(page)
+            await holdDuring(page, 'hiding', () => setValue(page, false))
             await pressRight(page, IN_DRAWER)
             let downs = await getEvs(page, 'pointerdown')
             assert.ok(downs.length === 1 && downs[0].inDrawer && downs[0].state === 'hiding', `pointerdown=${JSON.stringify(downs)}`)
@@ -358,8 +365,9 @@ describe(NAME, function() {
 
         it('關閉過場中抽屜本體向左滑出', async function() {
             let page = await mount()
-            await closeByMask(page)
-            await page.waitForFunction(() => document.getElementById('drawerProbe').getBoundingClientRect().left < -20, null, { timeout: WAIT_MS, polling: 'raf' })
+            await closeByMask(page, MASK, 0.5)
+            let left = await page.evaluate(() => document.getElementById('drawerProbe').getBoundingClientRect().left)
+            assert.ok(left < -20 && left > -200, `left=${left}`)
             await assertClosedOnce(page)
             checkLogs()
         })
@@ -395,9 +403,7 @@ describe(NAME, function() {
 
         it('開啟過場中(opening)點遮罩下之內容區: 內容區收不到click(修前亦須為綠)', async function() {
             let page = await mount({ initValue: false }, 'hidden')
-            await setValue(page, true)
-            await waitState(page, 'opening')
-            await clearEvs(page)
+            await holdDuring(page, 'opening', () => setValue(page, true))
             await page.mouse.click(MASK[0], MASK[1])
             let clicks = await getEvs(page, 'click')
             assert.ok(clicks.length === 1 && clicks[0].state === 'opening' && !clicks[0].inContent, `click=${JSON.stringify(clicks)}`)
@@ -447,15 +453,15 @@ describe(NAME, function() {
     //非浮動時抽屜旁即內容區(佔版), 關閉時內容區隨抽屜收合而展開至原抽屜寬之範圍, 兩層(半透明層於非浮動時全透明)仍在其上至過場結束
     describe('非浮動(佔版)之關閉過場中(hiding)亦不攔截: 展開中之內容區收得到指標事件', function() {
 
-        //closeToExpanding, 父層關閉抽屜, 等內容區之邊緣越過pt(該點已由內容區佔據而仍在兩層範圍內)
+        //closeToExpanding, 父層關閉抽屜, 停在過場90%處, 此時內容區之邊緣已越過pt(該點已由內容區佔據而仍在兩層範圍內)
         let closeToExpanding = async (page, mode, pt) => {
             await waitContentEdge(page, mode, 200) //關閉前抽屜佔版寬200
-            await setValue(page, false)
-            await page.waitForFunction(([m, x]) => {
-                let r = document.getElementById('contentProbe').getBoundingClientRect()
-                return m === 'from-right' ? r.right > x + 20 : r.left < x - 20
-            }, [mode, pt[0]], { timeout: WAIT_MS, polling: 'raf' })
-            await clearEvs(page)
+            await holdDuring(page, 'hiding', () => setValue(page, false), 0.9)
+            let r = await page.evaluate(() => {
+                let q = document.getElementById('contentProbe').getBoundingClientRect()
+                return { left: q.left, right: q.right }
+            })
+            assert.ok(mode === 'from-right' ? r.right > pt[0] + 20 : r.left < pt[0] - 20, `前提: 內容區已展開至該點 ${JSON.stringify(r)}`)
         }
 
         for (let [mode, pt] of [['from-left', EXPAND], ['from-right', EXPAND_FROM_RIGHT]]) {
@@ -498,9 +504,7 @@ describe(NAME, function() {
         it('非浮動: 關閉過場中點滑出中之抽屜本體: 事件落在抽屜內(修前亦須為綠)', async function() {
             let page = await mount({ afloat: false })
             await waitContentEdge(page, 'from-left', 200)
-            await setValue(page, false)
-            await waitState(page, 'hiding')
-            await clearEvs(page)
+            await holdDuring(page, 'hiding', () => setValue(page, false))
             await page.mouse.click(IN_DRAWER[0], IN_DRAWER[1])
             let clicks = await getEvs(page, 'click')
             assert.ok(clicks.length === 1 && clicks[0].state === 'hiding' && clicks[0].inDrawer && !clicks[0].inContent, `click=${JSON.stringify(clicks)}`)

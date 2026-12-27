@@ -64,13 +64,18 @@ import each from 'lodash-es/each.js'
 import oc from 'wsemi/src/color.mjs'
 import getImgAlpha from '../js/getImgAlpha.mjs'
 import convertColor from '../js/convertColor.mjs'
+import numOr from '../js/numOr.mjs'
+
+
+//COLOR_NUM_MAX, 切分顏色數量之上限, 每色繪製一個方格, 過大者會使頁面停止回應
+let COLOR_NUM_MAX = 10000
 
 
 /**
  * @vue-prop {String} [value='#FFFFFF'] 輸入顏色字串，預設'#FFFFFF'
  * @vue-prop {String} [colorLeft='#FFFFFF'] 輸入左側指定色顏色字串，預設'#FFFFFF'
  * @vue-prop {String} [colorRight='#000000'] 輸入右側指定色顏色字串，預設'#000000'
- * @vue-prop {Number} [colorNum=10] 輸入切分顏色整數，預設10
+ * @vue-prop {Number} [colorNum=10] 輸入切分顏色整數，不是有效數字或大於10000時視同未給，預設10
  * @vue-prop {Number} [width=200] 輸入寬度數字，單位px，預設200
  * @vue-prop {Number} [height=20] 輸入高度數字，單位px，預設20
  */
@@ -141,9 +146,10 @@ export default {
             // console.log('fun(0)', fun(0))
             // console.log('fun(0.1)', fun(0.1))
 
+            let colorNum = numOr(vo.colorNum, 10, { max: COLOR_NUM_MAX })
             let rs = []
-            for (let i = 0; i < vo.colorNum; i++) {
-                let r = i / Math.max((vo.colorNum - 1), 1)
+            for (let i = 0; i < colorNum; i++) {
+                let r = i / Math.max((colorNum - 1), 1)
                 // console.log('r', r)
                 let color = fun(r)
                 // color = oc.toRgbString(color)

@@ -189,6 +189,60 @@ window.raceWidth = async function(w0, w1, back, fn = () => {}) {
 }
 
 
+//raceZero, 重現「尺寸事件送達當下組件之高或寬暫為0, 於下一幀繪製前復原」: 容器改為w1且偵測器已量得而事件待送時, 使side(height或width)為0並送達該事件, 隨即復原
+//  回傳送達期間之resize事件數
+window.raceZero = async function(w1, side) {
+    let frame = document.querySelector('#frame')
+    let host = document.querySelector('#host')
+    let nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    let ori = window.setTimeout
+    let held = []
+    window.setTimeout = (f, ms, ...args) => ms === 1 ? held.push(f) : ori.call(window, f, ms, ...args)
+    try {
+        frame.style.width = `${w1}px`
+        while (held.length === 0) {
+            await nextFrame()
+        }
+        await new Promise((resolve) => ori.call(window, resolve, 0)) //該幀繪製之後
+    }
+    finally {
+        window.setTimeout = ori
+    }
+    let n0 = window.sizes.length
+    let s0 = host.style[side]
+    host.style[side] = '0px'
+    held.forEach((f) => f())
+    host.style[side] = s0
+    return window.sizes.length - n0
+}
+
+
+//raceTwice, 重現「事件待送期間寬度來回改變兩次」: 同raceWidth之back為'task', 其後於元件再量之當下又暫為w0, 並於下一幀繪製前改回w1
+//  元件於繪製後以setTimeout(f, 0)再量, 故暫代setTimeout扣住, 使先後固定而不靠時間差; 回傳扣住之再量次數
+window.raceTwice = async function(w0, w1) {
+    let frame = document.querySelector('#frame')
+    let nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    let ori = window.setTimeout
+    let held = []
+    try {
+        await window.raceWidth(w0, w1, 'task', () => {
+            window.setTimeout = (f, ms, ...args) => ms === 0 ? held.push(f) : ori.call(window, f, ms, ...args)
+        })
+        while (held.length === 0) {
+            await nextFrame()
+        }
+        await new Promise((resolve) => ori.call(window, resolve, 0)) //該幀繪製之後
+    }
+    finally {
+        window.setTimeout = ori
+    }
+    frame.style.width = `${w0}px`
+    held.forEach((f) => f())
+    frame.style.width = `${w1}px`
+    return held.length
+}
+
+
 //getDrawer, 待測之WDrawer實例(只供讀取狀態與注入「訊號未到」之情形, 不用於操作)
 window.getDrawer = function() {
     return document.querySelector('#tgt').__vue__

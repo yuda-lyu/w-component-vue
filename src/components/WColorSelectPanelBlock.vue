@@ -6,14 +6,14 @@
 
         <div style="display:flex;">
             <WColorPickHexagonGray
-                :size="size"
-                :space="spaceGray"
+                :size="useSize"
+                :space="useSpaceGray"
                 :value="colorPure"
                 @input="(v)=>{colorPure=v;updateColor(colorPure,colorAlpha,'hexagonGray')}"
             ></WColorPickHexagonGray>
         </div>
 
-        <div :style="`height:${spaceAlpha}px;`"></div>
+        <div :style="`height:${useSpaceAlpha}px;`"></div>
 
         <div style="display:flex;">
             <WColorPickAlpha
@@ -34,6 +34,7 @@ import oc from 'wsemi/src/color.mjs'
 import convertColor from '../js/convertColor.mjs'
 import WColorPickHexagonGray from './WColorPickHexagonGray.vue'
 import WColorPickAlpha from './WColorPickAlpha.vue'
+import numOr from '../js/numOr.mjs'
 
 
 /**
@@ -77,6 +78,18 @@ export default {
     },
     computed: {
 
+        useSize: function() {
+            return numOr(this.size, 200)
+        },
+
+        useSpaceGray: function() {
+            return numOr(this.spaceGray, 5)
+        },
+
+        useSpaceAlpha: function() {
+            return numOr(this.spaceAlpha, 8)
+        },
+
         changeValue: function() {
             let vo = this
 
@@ -106,17 +119,17 @@ export default {
 
         hexagonGrayWidth: function() {
             let vo = this
-            return vo.size
+            return vo.useSize
         },
 
         hexagonGrayHeight: function() {
             let vo = this
-            return vo.hexagonGrayWidth + vo.spaceGray
+            return vo.hexagonGrayWidth + vo.useSpaceGray
         },
 
         alphaWidth: function() {
             let vo = this
-            return vo.size
+            return vo.useSize
         },
 
         alphaHeight: function() {
@@ -126,12 +139,12 @@ export default {
 
         width: function() {
             let vo = this
-            return vo.size
+            return vo.useSize
         },
 
         height: function() {
             let vo = this
-            return vo.hexagonGrayHeight + vo.spaceAlpha + vo.alphaHeight
+            return vo.hexagonGrayHeight + vo.useSpaceAlpha + vo.alphaHeight
         },
 
     },

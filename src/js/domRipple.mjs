@@ -1,11 +1,10 @@
 import get from 'lodash-es/get.js'
 import isestr from 'wsemi/src/isestr.mjs'
-import isnum from 'wsemi/src/isnum.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
-import cdbl from 'wsemi/src/cdbl.mjs'
 import genID from 'wsemi/src/genID.mjs'
 import _domRipple from 'wsemi/src/domRipple.mjs'
 import convertColor from './convertColor.mjs'
+import numOr from './numOr.mjs'
 
 
 function domRipple(opt = {}) {
@@ -68,11 +67,7 @@ function domRipple(opt = {}) {
         color = convertColor(color)
 
         //timeDuration
-        let timeDuration = get(binding, 'value.timeDuration')
-        if (!isnum(timeDuration)) {
-            timeDuration = 1000
-        }
-        timeDuration = cdbl(timeDuration)
+        let timeDuration = numOr(get(binding, 'value.timeDuration'), 1000, { use: 'timer' })
 
         function evClick(e) {
             // console.log('binding.value', binding.value)

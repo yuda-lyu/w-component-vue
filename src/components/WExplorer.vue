@@ -30,14 +30,14 @@
                         ref="wt"
                         :style="`width:${props.width}px; min-width:${props.width}px;`"
                         :viewHeightMax="panelHeight"
-                        :defItemHeight="treeDefItemHeight"
+                        :defItemHeight="useTreeDefItemHeight"
                         :defaultDisplayLevel="treeDefaultDisplayLevel"
                         :data.sync="treeItemsFolder"
                         :activable="false"
                         :itemActive.sync="treeItemActive"
                         :paddingStyle="treePaddingStyle"
-                        :indent="treeIndent"
-                        :iconSize="treeToggleIconSize"
+                        :indent="useTreeIndent"
+                        :iconSize="useTreeToggleIconSize"
                         :iconToggleColor="treeToggleIconColor"
                         :iconToggleDisabledColor="treeToggleIconDisabledColor"
                         :iconToggleBackgroundColor="treeToggleIconBackgroundColor"
@@ -126,7 +126,7 @@
                         <template v-slot:item="props">
 
                             <!-- 由slot外側提供預設字型設定, 須使用line-height使多行文字時依然能置頂對齊, 字型顏色設定由更外側WListVertical組件提供 -->
-                            <div :style="`${useTreeItemTextFontSize} min-height:${treeDefItemHeight}px; line-height:${treeDefItemHeight}px;`">
+                            <div :style="`${useTreeItemTextFontSize} min-height:${useTreeDefItemHeight}px; line-height:${useTreeDefItemHeight}px;`">
 
                                 <slot
                                     name="folder-item"
@@ -144,7 +144,7 @@
                                     <div :style="`display:flex;`">
 
                                         <div
-                                            :style="`height:${treeDefItemHeight}px; padding-right:4px; display:flex; align-items:center; cursor:pointer;`"
+                                            :style="`height:${useTreeDefItemHeight}px; padding-right:4px; display:flex; align-items:center; cursor:pointer;`"
                                             @click="ckTreeFolder(props)"
                                         >
                                             <WIcon
@@ -173,7 +173,7 @@
 
                     <!-- drawer可能有捲軸, 給予預留與右側空間8px -->
                     <div
-                        :style="`position:absolute; top:${(useTreeItemHeightMin-(btnDisplayTreeIconSize+2*2))/2}px; right:${8+(operatable?(btnDisplayTreeIconSize+2*2):0)}px;`"
+                        :style="`position:absolute; top:${(useTreeItemHeightMin-(useBtnDisplayTreeIconSize+2*2))/2}px; right:${8+(operatable?(useBtnDisplayTreeIconSize+2*2):0)}px;`"
                         v-if="showTreeTrans"
                     >
 
@@ -183,7 +183,7 @@
                             style="display:block;"
                             :paddingStyle="{h:2,v:2}"
                             :icon="showTreeTrans?btnDisplayTreeIconHide:btnDisplayTreeIconShow"
-                            :iconSize="btnDisplayTreeIconSize"
+                            :iconSize="useBtnDisplayTreeIconSize"
                             :iconColor="btnDisplayTreeIconColor"
                             :iconColorHover="btnDisplayTreeIconColorHover"
                             :iconColorFocus="btnDisplayTreeIconColorFocus"
@@ -212,7 +212,7 @@
                         <div :style="`padding-left:5px; display:flex; align-items:flex-start;`">
 
                             <div
-                                :style="`min-height:${btnDisplayTreeIconSize+8}px; padding-right:2px; display:flex; align-items:center;`"
+                                :style="`min-height:${useBtnDisplayTreeIconSize+8}px; padding-right:2px; display:flex; align-items:center;`"
                                 v-if="!showTreeTrans"
                             >
 
@@ -222,7 +222,7 @@
                                     style="display:block;"
                                     :paddingStyle="{h:2,v:2}"
                                     :icon="showTreeTrans?btnDisplayTreeIconHide:btnDisplayTreeIconShow"
-                                    :iconSize="btnDisplayTreeIconSize"
+                                    :iconSize="useBtnDisplayTreeIconSize"
                                     :iconColor="btnDisplayTreeIconColor"
                                     :iconColorHover="btnDisplayTreeIconColorHover"
                                     :iconColorFocus="btnDisplayTreeIconColorFocus"
@@ -236,7 +236,7 @@
                             </div>
 
                             <div
-                                :style="`min-height:${btnDisplayTreeIconSize+8}px; padding-left:4px; color:${effPathBtnTextColor}; ${usePathBtnTextFontSize} display:flex; align-items:center;`"
+                                :style="`min-height:${useBtnDisplayTreeIconSize+8}px; padding-left:4px; color:${effPathBtnTextColor}; ${usePathBtnTextFontSize} display:flex; align-items:center;`"
                                 v-if="pathInfors.length===0"
                             >
                                 {{noSelectedText}}
@@ -244,13 +244,13 @@
 
                             <div :style="`display:flex; flex-wrap:wrap;`">
                                 <div
-                                    :style="`min-height:${btnDisplayTreeIconSize+8}px;`"
+                                    :style="`min-height:${useBtnDisplayTreeIconSize+8}px;`"
                                     :key="'kpi-'+kpi"
                                     v-for="(pi,kpi) in pathInfors"
                                 >
 
                                     <!-- 因path區域預設有底線故-1px -->
-                                    <div :style="`min-height:${btnDisplayTreeIconSize+8}px; display:flex; align-items:center;`">
+                                    <div :style="`min-height:${useBtnDisplayTreeIconSize+8}px; display:flex; align-items:center;`">
 
                                         <WIcon
                                             :icon="pathSepIcon"
@@ -442,6 +442,7 @@ import arrSort from 'wsemi/src/arrSort.mjs'
 import filepathToTree from 'wsemi/src/filepathToTree.mjs'
 // import filepathToTreeWk from '../js/filepathToTreeWk.wk.umd.js'
 import parseSpace from '../js/parseSpace.mjs'
+import numOr from '../js/numOr.mjs'
 import convertColor from '../js/convertColor.mjs'
 import domResize from '../js/domResize.mjs'
 import WIcon from './WIcon.vue'
@@ -1205,6 +1206,22 @@ export default {
     },
     computed: {
 
+        useTreeDefItemHeight: function() {
+            return numOr(this.treeDefItemHeight, 30)
+        },
+
+        useTreeToggleIconSize: function() {
+            return numOr(this.treeToggleIconSize, 24)
+        },
+
+        useBtnDisplayTreeIconSize: function() {
+            return numOr(this.btnDisplayTreeIconSize, 20)
+        },
+
+        useTreeIndent: function() {
+            return numOr(this.treeIndent, 0.7)
+        },
+
         changeShowTree: function() {
             // console.log('changeShowTree')
 
@@ -1222,7 +1239,7 @@ export default {
             let vo = this
 
             //save
-            vo.treeWidthTrans = vo.treeWidth
+            vo.treeWidthTrans = numOr(vo.treeWidth, 250)
 
             return ''
         },
@@ -1243,7 +1260,7 @@ export default {
 
             let vo = this
 
-            return Math.max(vo.treeToggleIconSize, vo.treeDefItemHeight)
+            return Math.max(vo.useTreeToggleIconSize, vo.useTreeDefItemHeight)
         },
 
         effTreeBackgroundColor: function() {
@@ -1333,7 +1350,7 @@ export default {
             // console.log('btnDisplayTreeInDrawerHeightMin', o)
             let t = o.top
             let b = o.bottom
-            let h = vo.treeDefItemHeight
+            let h = vo.useTreeDefItemHeight
             return h + t + b
         },
 

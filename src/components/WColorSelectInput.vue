@@ -38,14 +38,14 @@
                 <WPanelLabelItem
                     :label="'R'"
                     :labelFontSize="inputLabelFontSize"
-                    :labelWidth="inputLabelWidth"
+                    :labelWidth="useInputLabelWidth"
                     :labelColor="inputLabelColor"
                 >
                     <template v-slot:item>
                         <div style="display:flex; align-items:center;">
 
                             <WText
-                                :style="`width:${inputTextWidth}px;`"
+                                :style="`width:${useInputTextWidth}px;`"
                                 :type="'custom'"
                                 :funVerify="keepText"
                                 :shadow="false"
@@ -77,7 +77,7 @@
                                 :progHeight="barProgHeight"
                                 :progColor="barProgColor"
                                 :progBackgroundColor="barProgBackgroundColor"
-                                :sliderSize="barSliderSize"
+                                :sliderSize="useBarSliderSize"
                                 :sliderBackgroundColor="barSliderBackgroundColor"
                                 :sliderBackgroundColorHover="barSliderBackgroundColorHover"
                                 :valueMin="0"
@@ -97,14 +97,14 @@
                 <WPanelLabelItem
                     :label="'G'"
                     :labelFontSize="inputLabelFontSize"
-                    :labelWidth="inputLabelWidth"
+                    :labelWidth="useInputLabelWidth"
                     :labelColor="inputLabelColor"
                 >
                     <template v-slot:item>
                         <div style="display:flex; align-items:center;">
 
                             <WText
-                                :style="`width:${inputTextWidth}px;`"
+                                :style="`width:${useInputTextWidth}px;`"
                                 :type="'custom'"
                                 :funVerify="keepText"
                                 :shadow="false"
@@ -136,7 +136,7 @@
                                 :progHeight="barProgHeight"
                                 :progColor="barProgColor"
                                 :progBackgroundColor="barProgBackgroundColor"
-                                :sliderSize="barSliderSize"
+                                :sliderSize="useBarSliderSize"
                                 :sliderBackgroundColor="barSliderBackgroundColor"
                                 :sliderBackgroundColorHover="barSliderBackgroundColorHover"
                                 :valueMin="0"
@@ -156,14 +156,14 @@
                 <WPanelLabelItem
                     :label="'B'"
                     :labelFontSize="inputLabelFontSize"
-                    :labelWidth="inputLabelWidth"
+                    :labelWidth="useInputLabelWidth"
                     :labelColor="inputLabelColor"
                 >
                     <template v-slot:item>
                         <div style="display:flex; align-items:center;">
 
                             <WText
-                                :style="`width:${inputTextWidth}px;`"
+                                :style="`width:${useInputTextWidth}px;`"
                                 :type="'custom'"
                                 :funVerify="keepText"
                                 :shadow="false"
@@ -195,7 +195,7 @@
                                 :progHeight="barProgHeight"
                                 :progColor="barProgColor"
                                 :progBackgroundColor="barProgBackgroundColor"
-                                :sliderSize="barSliderSize"
+                                :sliderSize="useBarSliderSize"
                                 :sliderBackgroundColor="barSliderBackgroundColor"
                                 :sliderBackgroundColorHover="barSliderBackgroundColorHover"
                                 :valueMin="0"
@@ -215,14 +215,14 @@
                 <WPanelLabelItem
                     :label="'A'"
                     :labelFontSize="inputLabelFontSize"
-                    :labelWidth="inputLabelWidth"
+                    :labelWidth="useInputLabelWidth"
                     :labelColor="inputLabelColor"
                 >
                     <template v-slot:item>
                         <div style="display:flex; align-items:center;">
 
                             <WText
-                                :style="`width:${inputTextWidth}px;`"
+                                :style="`width:${useInputTextWidth}px;`"
                                 :type="'custom'"
                                 :funVerify="keepText"
                                 :shadow="false"
@@ -254,7 +254,7 @@
                                 :progHeight="barProgHeight"
                                 :progColor="barProgColor"
                                 :progBackgroundColor="barProgBackgroundColor"
-                                :sliderSize="barSliderSize"
+                                :sliderSize="useBarSliderSize"
                                 :sliderBackgroundColor="barSliderBackgroundColor"
                                 :sliderBackgroundColorHover="barSliderBackgroundColorHover"
                                 :valueMin="0"
@@ -279,14 +279,14 @@
                 <WPanelLabelItem
                     :label="'H'"
                     :labelFontSize="inputLabelFontSize"
-                    :labelWidth="inputLabelWidth"
+                    :labelWidth="useInputLabelWidth"
                     :labelColor="inputLabelColor"
                 >
                     <template v-slot:item>
                         <div style="display:flex; align-items:center;">
 
                             <WText
-                                :style="`width:${inputTextWidth}px;`"
+                                :style="`width:${useInputTextWidth}px;`"
                                 :type="'custom'"
                                 :funVerify="keepText"
                                 :shadow="false"
@@ -318,7 +318,7 @@
                                 :progHeight="barProgHeight"
                                 :progColor="barProgColor"
                                 :progBackgroundColor="barProgBackgroundColor"
-                                :sliderSize="barSliderSize"
+                                :sliderSize="useBarSliderSize"
                                 :sliderBackgroundColor="barSliderBackgroundColor"
                                 :sliderBackgroundColorHover="barSliderBackgroundColorHover"
                                 :valueMin="0"
@@ -338,14 +338,14 @@
                 <WPanelLabelItem
                     :label="'S'"
                     :labelFontSize="inputLabelFontSize"
-                    :labelWidth="inputLabelWidth"
+                    :labelWidth="useInputLabelWidth"
                     :labelColor="inputLabelColor"
                 >
                     <template v-slot:item>
                         <div style="display:flex; align-items:center;">
 
                             <WText
-                                :style="`width:${inputTextWidth}px;`"
+                                :style="`width:${useInputTextWidth}px;`"
                                 :type="'custom'"
                                 :funVerify="keepText"
                                 :shadow="false"
@@ -377,7 +377,7 @@
                                 :progHeight="barProgHeight"
                                 :progColor="barProgColor"
                                 :progBackgroundColor="barProgBackgroundColor"
-                                :sliderSize="barSliderSize"
+                                :sliderSize="useBarSliderSize"
                                 :sliderBackgroundColor="barSliderBackgroundColor"
                                 :sliderBackgroundColorHover="barSliderBackgroundColorHover"
                                 :valueMin="0"
@@ -397,14 +397,14 @@
                 <WPanelLabelItem
                     :label="'V'"
                     :labelFontSize="inputLabelFontSize"
-                    :labelWidth="inputLabelWidth"
+                    :labelWidth="useInputLabelWidth"
                     :labelColor="inputLabelColor"
                 >
                     <template v-slot:item>
                         <div style="display:flex; align-items:center;">
 
                             <WText
-                                :style="`width:${inputTextWidth}px;`"
+                                :style="`width:${useInputTextWidth}px;`"
                                 :type="'custom'"
                                 :funVerify="keepText"
                                 :shadow="false"
@@ -436,7 +436,7 @@
                                 :progHeight="barProgHeight"
                                 :progColor="barProgColor"
                                 :progBackgroundColor="barProgBackgroundColor"
-                                :sliderSize="barSliderSize"
+                                :sliderSize="useBarSliderSize"
                                 :sliderBackgroundColor="barSliderBackgroundColor"
                                 :sliderBackgroundColorHover="barSliderBackgroundColorHover"
                                 :valueMin="0"
@@ -456,14 +456,14 @@
                 <WPanelLabelItem
                     :label="'A'"
                     :labelFontSize="inputLabelFontSize"
-                    :labelWidth="inputLabelWidth"
+                    :labelWidth="useInputLabelWidth"
                     :labelColor="inputLabelColor"
                 >
                     <template v-slot:item>
                         <div style="display:flex; align-items:center;">
 
                             <WText
-                                :style="`width:${inputTextWidth}px;`"
+                                :style="`width:${useInputTextWidth}px;`"
                                 :type="'custom'"
                                 :funVerify="keepText"
                                 :shadow="false"
@@ -495,7 +495,7 @@
                                 :progHeight="barProgHeight"
                                 :progColor="barProgColor"
                                 :progBackgroundColor="barProgBackgroundColor"
-                                :sliderSize="barSliderSize"
+                                :sliderSize="useBarSliderSize"
                                 :sliderBackgroundColor="barSliderBackgroundColor"
                                 :sliderBackgroundColorHover="barSliderBackgroundColorHover"
                                 :valueMin="0"
@@ -518,6 +518,7 @@
 </template>
 
 <script>
+import get from 'lodash-es/get.js'
 import cdbl from 'wsemi/src/cdbl.mjs'
 import dig from 'wsemi/src/dig.mjs'
 import oc from 'wsemi/src/color.mjs'
@@ -527,6 +528,11 @@ import WGroupChipRadio from './WGroupChipRadio.vue'
 import WPanelLabelItem from './WPanelLabelItem.vue'
 import WText from './WText.vue'
 import WSlider from './WSlider.vue'
+import numOr from '../js/numOr.mjs'
+
+
+//SENTS_MAX, 送出紀錄之筆數上限, 超過者捨棄最早者
+let SENTS_MAX = 100
 
 
 //keepText, 輸入中之文字一律保留使用者所打者, 無效時不改色, 離焦後還原為目前值
@@ -754,6 +760,18 @@ export default {
     },
     computed: {
 
+        useInputTextWidth: function() {
+            return numOr(this.inputTextWidth, 48)
+        },
+
+        useInputLabelWidth: function() {
+            return numOr(this.inputLabelWidth, 12)
+        },
+
+        useBarSliderSize: function() {
+            return numOr(this.barSliderSize, 10)
+        },
+
         changeValue: function() {
             let vo = this
 
@@ -776,7 +794,7 @@ export default {
 
         sliderWidth: function() {
             let vo = this
-            let w = vo.size - vo.inputTextWidth - vo.inputLabelWidth - 13
+            let w = numOr(vo.size, 200) - vo.useInputTextWidth - vo.useInputLabelWidth - 13
             w = Math.max(w, 0)
             return w
         },
@@ -808,12 +826,18 @@ export default {
                 return
             }
 
-            //___stateSent___, 最近一次送出者: state為送出時之狀態, 被採用即清除; state0為送出前之狀態, 只於該次$nextTick之前有值; 刻意不宣告於data使其為非響應式
-            let { state, state0 } = vo.___stateSent___ || {}
+            //___statesSent___, 已送出而尚未被採用者, 依送出先後: state為送出時之狀態; state0為送出前之狀態, 只於該次$nextTick之前有值; 刻意不宣告於data使其為非響應式
+            let sents = vo.___statesSent___ || []
             let c = toValue(parseValue(vo.valueTrans))
             let isSame = (st) => !!st && toValue(st) === c
-            if (isSame(state)) {
-                vo.___stateSent___ = null
+            let ind = sents.findIndex((v) => isSame(v.state))
+            let sent = sents[ind] //被採用者, 無則為undefined
+            let sentNo = sents.find((v) => isSame(v.state0)) //未被採用者, 為同一輪內第一個由該顏色改出者
+            if (sent) {
+                vo.___statesSent___ = sents.slice(ind + 1) //其前者已被取代, 其後者仍可能稍後才被採用
+            }
+            else if (!sentNo && !isSame(vo.state)) {
+                vo.___statesSent___ = [] //由外部改變, 先前送出者皆作廢, 其後改為與之同色者不還原當時之色相與飽和度
             }
 
             //check, 與目前狀態為同一顏色時不變, 避免反算改寫其他通道之值
@@ -823,32 +847,32 @@ export default {
 
             //父層採用者(同步或稍後)用送出時之狀態, 未採用者(含以同一顏色之另一種寫法寫回)還原送出前之狀態, 皆不反算
             //其餘為父層改給另一顏色或由外部改變, 由value反算, 灰階之色相、黑色之色相與飽和度沿用目前狀態
-            vo.state = [state, state0].find(isSame) || parseValue(vo.valueTrans, vo.state)
+            vo.state = get(sent, 'state') || get(sentNo, 'state0') || parseValue(vo.valueTrans, vo.state)
 
         },
 
         //changeChannel, 改變通道值之唯一寫法; 超界者夾到範圍, 無效者不改, 顏色字串不變時不發input; digitsAlpha為透明度之小數位數
         changeChannel: function(value, key, digitsAlpha) {
             let vo = this
-            let sent = vo.___stateSent___
+            let sents = vo.___statesSent___ || []
             let state0 = vo.state
             vo.state = setChannel(state0, key, value, digitsAlpha)
             let c = toValue(vo.state)
 
             //check, 只改到灰階或黑色之色相、飽和度而未送出者: 先前送出而尚未被採用者若同為顏色不變, 一併改變, 使其稍後被採用時不失去剛輸入之值
             if (c === toValue(state0)) {
-                if (sent) {
-                    let state = setChannel(sent.state, key, value, digitsAlpha)
-                    if (toValue(state) === toValue(sent.state)) {
-                        sent.state = state
+                sents.forEach((v) => {
+                    let state = setChannel(v.state, key, value, digitsAlpha)
+                    if (toValue(state) === toValue(v.state)) {
+                        v.state = state
                     }
-                }
+                })
                 return
             }
 
-            //sent, 前一次送出尚未比對(同一輪內連續改變)者, 送出前之狀態仍為其之前者
-            sent = { state: vo.state, state0: (sent && sent.state0) || state0 }
-            vo.___stateSent___ = sent
+            //sent, 加入送出紀錄; 父層恆不採用者會持續累積, 故只留最近者
+            let sent = { state: vo.state, state0 }
+            vo.___statesSent___ = [...sents, sent].slice(-SENTS_MAX)
 
             vo.$emit('input', c)
 

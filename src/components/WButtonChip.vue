@@ -158,6 +158,7 @@ import oc from 'wsemi/src/color.mjs'
 import domCancelEvent from 'wsemi/src/domCancelEvent.mjs'
 import convertColor from '../js/convertColor.mjs'
 import parseSpace from '../js/parseSpace.mjs'
+import numOr from '../js/numOr.mjs'
 import domRipple from '../js/domRipple.mjs'
 import evKeydownActivate, { evKeyupEnter } from '../js/evKeydownActivate.mjs'
 import WIcon from './WIcon.vue'
@@ -841,20 +842,12 @@ export default {
 
         isProging: function() {
             let vo = this
-            return isnum(vo.useProg)
+            return vo.useProg !== null
         },
 
         useProg: function() {
             let vo = this
-            let p = vo.progTrans
-            if (isnum(p)) {
-                p = cdbl(p)
-                if (p < 0 || p > 100) {
-                    return null
-                }
-                return p
-            }
-            return null
+            return numOr(vo.progTrans, null, { min: 0, max: 100 })
         },
 
         effLoadingColor: function() {
@@ -907,16 +900,13 @@ export default {
             let msg = {
                 setProg: (prog) => {
 
-                    //check
-                    if (!(prog === null || isnum(prog))) {
+                    //check, null為取消進度, 其他須為有效數字
+                    let p = numOr(prog, null)
+                    if (prog !== null && p === null) {
                         console.log('prog is not number')
                         return
                     }
-
-                    //cdbl, 不轉null
-                    if (isnum(prog)) {
-                        prog = cdbl(prog)
-                    }
+                    prog = p
 
                     //update, 得先更新否則會等$nextTick才更新, 會有可能連續觸發無法上鎖
                     vo.progTrans = prog

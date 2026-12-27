@@ -362,4 +362,119 @@ describe('e2e-alert', function() {
         assertNoError()
     })
 
+    describe('鍵盤操作', function() {
+
+        //規格: domAlert之JSDoc第5、5a點: 關閉按鈕為原生button(aria-label為'Close'), 可由Tab到達, 聚焦中按Enter或空白鍵即關閉; 取得焦點時顯示、離開時淡出; 顯示時不搶走焦點, 不提供Esc關閉, 聚焦不暫停倒數
+
+        let active = () => page.evaluate(() => {
+            let e = document.activeElement
+            return { tag: e.tagName, id: e.id, label: e.getAttribute('aria-label') }
+        })
+
+        //addInput, 頁面內容放一個輸入框並聚焦(使用者正在輸入), 訊息元素附加於body末端, 故自輸入框按Tab即到第一則之關閉按鈕
+        let addInput = async () => {
+            await page.evaluate(() => {
+                let e = document.createElement('input')
+                e.id = 'inp'
+                document.body.insertBefore(e, document.body.firstChild)
+            })
+            await page.locator('#inp').click()
+        }
+
+        for (let [name, key] of [['Enter', 'Enter'], ['空白鍵', 'Space']]) {
+
+            it(`A13 Tab到達關閉按鈕即顯示, 按${name}移除訊息並resolve`, async function() {
+                await open()
+                await addInput()
+                await call('訊息', { time: 60000 })
+                await poll(() => corner('top-right'), [16, 16])
+                assert.deepStrictEqual(await active(), { tag: 'INPUT', id: 'inp', label: null }, '顯示時不搶走焦點')
+                assert.strictEqual((await closeInfo()).opacity, 0)
+                await page.keyboard.press('Tab')
+                assert.deepStrictEqual((({ tag, label }) => ({ tag, label }))(await active()), { tag: 'BUTTON', label: 'Close' })
+                await poll(async () => (await closeInfo()).opacity, 1)
+                assert.deepStrictEqual(await resolved(), [])
+                await page.keyboard.press(key)
+                assert.strictEqual(await count(), 0)
+                await poll(resolved, [1])
+                assertNoError()
+            })
+
+        }
+
+        it('A14 焦點離開關閉按鈕後淡出且訊息仍在; 滑鼠仍在訊息內者不淡出', async function() {
+            await open()
+            await addInput()
+            await call('訊息', { time: 60000 })
+            await poll(() => corner('top-right'), [16, 16])
+            await page.keyboard.press('Tab')
+            await poll(async () => (await closeInfo()).opacity, 1)
+            await page.keyboard.press('Shift+Tab')
+            assert.strictEqual((await active()).id, 'inp')
+            await poll(async () => (await closeInfo()).opacity, 0)
+            assert.strictEqual(await count(), 1)
+            await page.keyboard.press('Tab')
+            await page.locator(ALERT).hover()
+            await poll(async () => (await closeInfo()).opacity, 1)
+            await page.keyboard.press('Shift+Tab')
+            await page.waitForTimeout(600) //否定斷言之觀察窗, 長於淡出時間
+            assert.strictEqual((await closeInfo()).opacity, 1)
+            assert.deepStrictEqual(await resolved(), [])
+            assertNoError()
+        })
+
+        it('A15 多則訊息: Tab依序到各則之關閉按鈕, 只關閉聚焦之該則', async function() {
+            await open()
+            await addInput()
+            await call('第一則', { time: 60000 })
+            await call('第二則', { time: 60000 })
+            await poll(() => corner('top-right', 0), [16, 16])
+            await page.keyboard.press('Tab')
+            await page.keyboard.press('Tab')
+            await page.keyboard.press('Enter')
+            assert.strictEqual(await count(), 1)
+            assert.strictEqual((await page.locator(ALERT).innerText()).trim(), '第一則')
+            await poll(resolved, [2])
+            assertNoError()
+        })
+
+        it('A16 Esc不關閉; 於頁面輸入框按Enter與空白鍵不影響訊息', async function() {
+            await open()
+            await addInput()
+            await call('訊息', { time: 60000 })
+            await page.keyboard.press('Enter')
+            await page.keyboard.press('Space')
+            await page.keyboard.press('Escape')
+            await page.keyboard.press('Tab')
+            await page.keyboard.press('Escape')
+            await page.waitForTimeout(300) //否定斷言之觀察窗, 關閉為同步移除
+            assert.strictEqual(await count(), 1)
+            assert.strictEqual(await page.locator('#inp').inputValue(), ' ')
+            assert.deepStrictEqual(await resolved(), [])
+            //對照: 同一則按Enter確會關閉
+            await page.keyboard.press('Enter')
+            assert.strictEqual(await count(), 0)
+            await poll(resolved, [1])
+            assertNoError()
+        })
+
+        it('A17 聚焦於關閉按鈕不暫停倒數, 到期照常移除並只resolve一次', async function() {
+            await open({ clock: true })
+            await addInput()
+            await call('訊息', { time: 2000 })
+            await page.keyboard.press('Tab')
+            assert.strictEqual((await active()).label, 'Close')
+            await page.clock.runFor(1900)
+            assert.strictEqual(await count(), 1)
+            await page.clock.runFor(200)
+            assert.strictEqual(await count(), 0)
+            await poll(resolved, [1])
+            await page.keyboard.press('Enter')
+            await page.clock.runFor(1000)
+            assert.deepStrictEqual(await resolved(), [1])
+            assertNoError()
+        })
+
+    })
+
 })
