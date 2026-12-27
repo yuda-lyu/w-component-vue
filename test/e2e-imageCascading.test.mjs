@@ -1,25 +1,23 @@
+import http from 'http'
 import path from 'path'
 import assert from 'assert/strict'
 import { bundleEntry, removeBundle, launchBrowser, openPage } from './tools/e2e-setup.mjs'
 
 
 //e2e-imageCascading: WImageCascading之載入與排列(規則帳本二十二: R-IMC-*)
-//  圖片網址為127.0.0.1, 由測試攔截並回應, 不連網; 各圖尺寸相異, 由網址決定
+//  圖片由本檔自起之本機伺服器(127.0.0.1)供應, 不連網; 各圖尺寸相異, 由網址決定
+//  不以route攔截: 有攔截時瀏覽器停用快取, 自Chromium 161起同一張圖之第二個img會再請求一次, 量到的不是使用者之情形(真伺服器下新舊版皆只請求一次)
 //  分辨力驗證用: 環境變數W_SRC_DIR可改由他處之src資料夾打包(改動前副本、變異副本)
 
 
 let NAME = 'e2e-imageCascading'
 let SRC = process.env.W_SRC_DIR ? path.resolve(process.env.W_SRC_DIR) : null
-let HOST = 'http://127.0.0.1/img/'
+let HOST = '' //伺服器起動後才得知埠, 於before設定, 下列圖片網址同
 
 
 //u, 圖片網址: 名稱與原始高度(原始寬度一律400)
 let u = (name, h) => `${HOST}${name}-${h}.svg`
-let A = u('a', 200)
-let B = u('b', 120)
-let C = u('c', 160)
-let D = u('d', 240)
-let BAD = u('bad', 0)
+let A, B, C, D, BAD
 let nameOf = (src) => src.split('/').pop()
 
 
@@ -28,8 +26,32 @@ describe(NAME, function() {
 
     let bundle = null
     let browser = null
+    let reqs = [] //依序記錄之請求(圖片名稱)
+    let holds = new Map() //扣住之圖片名稱 → 放行函數
+
+    let server = http.createServer(async (req, res) => {
+        let name = nameOf(req.url)
+        reqs.push(name)
+        if (holds.has(name)) {
+            await holds.get(name).pm
+        }
+        let h = Number(name.match(/-(\d+)\.svg$/)?.[1] ?? 0)
+        if (h === 0) {
+            res.writeHead(404).end()
+            return
+        }
+        res.writeHead(200, { 'content-type': 'image/svg+xml' }).end(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="${h}"><rect width="400" height="${h}" fill="#7a9"/></svg>`)
+    })
+
     before(async function() {
         this.timeout(600000)
+        await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+        HOST = `http://127.0.0.1:${server.address().port}/img/`
+        A = u('a', 200)
+        B = u('b', 120)
+        C = u('c', 160)
+        D = u('d', 240)
+        BAD = u('bad', 0)
         bundle = await bundleEntry(NAME, 'test/tools/e2e-entry-imageCascading.mjs', { srcDir: SRC })
         browser = await launchBrowser()
     })
@@ -38,14 +60,14 @@ describe(NAME, function() {
         if (browser) {
             await browser.close()
         }
+        server.closeAllConnections()
+        await new Promise((resolve) => server.close(resolve))
         removeBundle(NAME)
     })
 
     let ctx = null
     let page = null
     let logs = null
-    let reqs = [] //依序記錄之請求(圖片名稱)
-    let holds = null //扣住之圖片名稱 → 放行函數
     beforeEach(async function() {
         let r = await openPage(browser, bundle)
         ctx = r.ctx
@@ -53,21 +75,12 @@ describe(NAME, function() {
         logs = r.logs
         reqs = []
         holds = new Map()
-        await page.route(`${HOST}**`, async (route) => {
-            let name = nameOf(route.request().url())
-            reqs.push(name)
-            if (holds.has(name)) {
-                await holds.get(name).pm
+        //取消openPage之攔截(有攔截即停用快取, 見檔首), 對外請求改為記錄網址, 由noErrors斷言為0
+        await ctx.unrouteAll()
+        ctx.on('request', (req) => {
+            if (/^https?:/.test(req.url()) && !req.url().startsWith(HOST)) {
+                logs.external.push(req.url())
             }
-            let h = Number(name.match(/-(\d+)\.svg$/)[1])
-            if (h === 0) {
-                await route.fulfill({ status: 404, body: '' }).catch(() => {})
-                return
-            }
-            await route.fulfill({
-                contentType: 'image/svg+xml',
-                body: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="${h}"><rect width="400" height="${h}" fill="#7a9"/></svg>`,
-            }).catch(() => {})
         })
     })
     afterEach(async function() {
