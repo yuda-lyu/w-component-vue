@@ -528,8 +528,11 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
         clearTouchTimers()
         restoreSelect()
 
-        // //hidePopper, 不論click或hover一律隱藏
-        // hidePopper('beforeDestroy')
+        //顯示中被移除者, 直接銷毀定位物件並移出顯示清單(R-OUT-4): 非isolated者須由父層改value才會收起, 元件已移除即不會再收到;
+        //  定位物件不銷毀者留下window之監聽, 未移出顯示清單者使其外層之彈窗一直不是最上層而無法以點外側或Esc關閉
+        if (_vo.popperShow) {
+            hidePopper('destroy')
+        }
 
         //triggerEvent for hide
         triggerEvent(false)

@@ -11,6 +11,8 @@
 - **R-OUT-1(記錄按下之處)** 監聽 `click` 以關閉之遮罩層(或其祖先),於**捕獲階段**以 `pointerdown` 記錄按下之處是否於浮層內:`WDrawer.ckDown`(`downInDrawer`,按於抽屜內為 true)、`WDialog.pointerdownOverlay`(`pointerdownOutside`,按於彈窗外為 true)。不用冒泡階段、不用 `mousedown`:內容之子元件 `stopPropagation`,或對 `pointerdown` 呼叫 `preventDefault`(瀏覽器因而不發出相容 `mousedown`)時,記錄不更新而沿用上一次。
 - **R-OUT-2(WDrawer 之記錄只用一次)** `ckToggle` 於「非浮動」「拖曳寬度中」兩個早退之後讀取並清除;按下起於抽屜內者該次 `click` 不關閉。每次 `pointerdown` 重設,開啟(`opening`)時亦清除。起於遮罩者照舊(點遮罩關閉;自遮罩拖入抽屜放開,以放開之座標判為抽屜內而不關閉)。方向(`from-left`／`from-right`)不影響判定。
 - **R-OUT-3(彈窗之記錄依指標分別保存)** `buildPopper` 之「按下於觸發區或內容區內」以 `pointerId` 分別記錄(`presses`),放開時只取同一指標之記錄,只用一次;另一指標自內容區內按下而仍按著(拖曳中)時,任何指標之點擊皆不視為點外側;觸控之 `mousedown` 於放開後才補發、拖曳者不補發,故觸控之按下處另於 `pointerdown` 當下記錄(`touchesInner`),手指先拖、滑鼠或筆後點者亦同。同一次按下只要求關閉一次:`modeHide` 為 `mousedown` 者於按下時已送出(`hideSent`),父層延後回填者放開時不重送。滑鼠事件不帶 `pointerId`,以共用監聽(`pointerdown`、`pointerup`、`pointercancel`、`pointermove`)所記之最近指標得知。取消、於視窗外放開者之記錄不再有用,於下一次按下時清除。`modeHide` 為 `click`、`mousedown` 皆同(2026-12-26、2026-12-27;晚於 2.5.121)。
+- **R-OUT-4(顯示中被移除者當場清理)** `buildPopper` 之 `destroy` 於顯示中(`popperShow`)時,直接以 `hidePopper` 銷毀定位物件並移出顯示清單(`WTooltip.vue` 之 `kpRespList`),不等父層改 `value`:元件已移除,之後之改變不會送達。定位物件不銷毀者每次留下 `window` 之 `resize` 1 個與 `scroll` 2 個監聽;未移出顯示清單者,其外層之彈窗一直不是最上層,點外側與 `Esc` 皆無作用(2026-12-28;晚於 2.5.124)。
+- **R-OUT-5(任何收起方式皆回報)** 內容插槽之 `funHide`(`WTooltip.hideBySlot`)先於內部收起,再與點外側、`Esc` 相同回報 `input(false)` 一次;已收起者不重複回報。只於內部收起者,以 `v-model` 綁定之值停在 `true`,下一次點擊觸發區不會開啟(2026-12-28;晚於 2.5.124)。
 
 ### 13.1 站點盤點(2026-12-19,`src/components`、`src/js`)
 
@@ -36,6 +38,7 @@
 | R-OUT-1、R-OUT-2(WDrawer) | `test/e2e-drawerPressInside.test.mjs`(測試頁沿用 `test/tools/e2e-entry-drawerOverlap.mjs`) | 按下起於抽屜內(文字、拖曳寬度開啟、輸入區、攔截事件傳遞之子元素、超出抽屜範圍之子元素、座標落於抽屜內、其後點遮罩、其後程式 click)、`from-right`、放開於 `WDrawer` 之外、觸控、按下起於遮罩與拖曳寬度之守門 |
 | R-OUT-1(WDialog) | `test/e2e-dialogPressInside.test.mjs`(測試頁 `test/tools/e2e-entry-dialogPressInside.mjs`) | 兩種攔截之子元素 × 強制／非強制模式;拖曳選字與自遮罩拖入之守門 |
 | R-OUT-3 | `test/e2e-multiPointer.test.mjs`(測試頁 `test/tools/e2e-entry-multiPointer.mjs`)、`unit-buildPopperTrigger`(監聽之共用與移除)、`e2e-colorSelect`〈拖曳途中另有手指觸碰〉 | 滑鼠加觸控、筆加觸控 × `modeHide` 之 `click`、`mousedown`;由內拖出、由外拖入、取消、視窗外放開、無指標事件之合成滑鼠事件;純觸控之點內、點外與點觸發區;手指先拖而滑鼠或筆後點外側、手指取消後點外側、父層延後回填時只關閉一次 |
+| R-OUT-4、R-OUT-5 | `test/e2e-popupRemoveOpen.test.mjs`(測試頁 `test/tools/e2e-entry-popupRemoveOpen.mjs`) | 顯示中被移除 × `v-model`、`isolated`、`value` 固定為 `true`、`WTooltip`,各連續 3 次而監聽數回到原值;要求開啟後隨即被移除;內層被移除後外層以點外側、`Esc` 關閉;`funHide` × 三種綁定 |
 
 ## 十四、關閉過場中之事件穿透
 

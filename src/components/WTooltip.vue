@@ -49,7 +49,7 @@
                 >
                     <slot
                         name="content"
-                        :funHide="()=>{updateValue(false,'slot')}"
+                        :funHide="hideBySlot"
                     ></slot>
                 </div>
             </div>
@@ -126,6 +126,8 @@ function funRemoveTrigger(mode, mmkey) {
  * @vue-prop {Number} [touchLongPressTime=700] 輸入觸控長按判定時間數字，單位為ms，預設700，僅touchLongPress為true時有效
  * @vue-prop {Number} [touchHideTime=1500] 輸入觸控長按顯示之提示窗於放開後之隱藏時間數字，單位為ms，預設1500，僅touchLongPress為true時有效
  * @vue-prop {String} [outlineColorFocus='#1e88e5'] 輸入觸發層以鍵盤取得焦點時之輪廓顏色字串，未給或給空字串時為預設，預設'#1e88e5'
+ * @vue-slot {Object} trigger 觸發區之渲染slot
+ * @vue-slot {Object} content 提示窗或彈窗內容之渲染slot，slot props為{ funHide }，funHide()為收起提示窗或彈窗，同點擊外側與Esc一併發出input(false)，故以v-model綁定者之值亦為false；已收起時不動作
  */
 export default {
     directives: {
@@ -614,6 +616,22 @@ export default {
             if (isfun(f)) {
                 vo.bp.updateValue(value, from)
             }
+        },
+
+        hideBySlot: function() {
+            let vo = this
+
+            //check, 已收起者不重複回報
+            if (!vo.valueTrans) {
+                return
+            }
+
+            //先於內部收起, 使value固定為true者亦會收起
+            vo.updateValue(false, 'slot')
+
+            //回報input為false, 使以v-model綁定者之值同步(R-OUT-5): 否則其值停在true, 下一次點擊觸發區不會開啟
+            vo.bp.triggerEvent(false, 'slot')
+
         },
 
     },

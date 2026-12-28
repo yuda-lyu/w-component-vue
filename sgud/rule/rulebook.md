@@ -12,7 +12,7 @@
 | `rulebook_data.md` | 日曆核心之日期處理、輸入框值檢測、prop 新舊值比對、表格類共用函數 | 六、七、八、十 | R-TD-*、R-IV-*、R-PU-*、R-TF-* |
 | `rulebook_trigger.md` | `WTooltip`／`WPopup` 觸發層(tabindex 選項、鍵盤、Esc、觸控) | 十一 | R-TRG-* |
 | `rulebook_keyboard.md` | 鍵盤可及性(停駐點、啟動鍵、焦點輪廓、彈窗與對話框焦點) | 十二 | R-KB-* |
-| `rulebook_outside.md` | 浮動 `WDrawer`、`WDialog` 與彈窗(`buildPopper`)之點外側判定(以按下之處為準,多指標分別記錄)、`WDrawer` 關閉過場中之事件穿透、站點盤點、已知限制 | 十三、十四 | R-OUT-*、R-FADE-* |
+| `rulebook_outside.md` | 浮動 `WDrawer`、`WDialog` 與彈窗(`buildPopper`)之點外側判定(以按下之處為準,多指標分別記錄)與顯示中被移除時之清理、`WDrawer` 關閉過場中之事件穿透、站點盤點、已知限制 | 十三、十四 | R-OUT-*、R-FADE-* |
 | `rulebook_scroll.md` | `WPanelScrolly`／`WPanelScrollyCore` 之捲動軸向(`direction`)、水平捲軸、滾輪、`scrollToElement`、`clipPadding`、`barAt`;`WGroupChipCheck`／`WGroupChipRadio` 之不換列橫向捲動(`scrollable`、`scrollAlign`) | 十五、十六 | R-SCR-*、R-GCS-* |
 | `rulebook_components.md` | `WAlert`、`WBadge`、`WPanelScale` 與三個時間組件之行為 ↔ e2e 測試檔對應;`WPanelDivideMulti` 之列欄、分隔條、格子保留、堆疊與工具列;`WLevelGrade` 之箭頭;`WColorSelect` 之兩種版面、配色、換算、停點與按鍵,無效數值視同未給、`WListHorizontal` 之底線;`WDrawer` 依寬度自動切換 | 十七、十八、十九、二十、二十一 | R-TM-*、R-SEL-EMPTY、R-PD-*、R-LG-*、R-CS-*、R-NUM-*、R-LH-*、R-DA-* |
 | `rulebook_props.md` | `WImageCascading` 之載入與排列、清單元件於過濾後之索引;全套件以屬性為來源之數值之讀取方式、站點表與 516 個數值屬性之分類表;`WTree.setData` 與 `WJsonView` 之列號寬;拾取面 `WPickSurface` 之定值;尺寸事件之處理(取事件所報者或當下者)與站點表 | 二十二、二十三、二十四、二十五 | R-IMC-*、R-LST-*、R-NUM-ALL、R-NUM-TIMER、R-NUM-LEN、R-NUM-ONCE、R-TREE-SETDATA、R-JSON-LINENO、R-PICK-*、R-SLD-RELEASE、R-SIZE-* |

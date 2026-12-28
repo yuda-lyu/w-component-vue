@@ -61,6 +61,8 @@ import numOr from '../js/numOr.mjs'
  * @vue-prop {Boolean} [editable=true] 輸入是否為編輯模式布林值，預設true。為false時不開啟彈窗，觸發層亦不帶tabindex(不佔Tab停駐點，同原生disabled之控制項；不論triggerTabindex為何)，由true轉false時已開啟之彈窗隨即收回(發出input(false)與hide事件)，由false轉true時恢復tabindex、不自動開啟
  * @vue-prop {Number} [triggerTabindex=0] 輸入觸發層(包住trigger插槽之div)之tabindex整數，預設0(可用Tab鍵聚焦，聚焦時按Enter或空白鍵開啟彈窗；按Esc關閉最上層彈窗，焦點在彈窗內時交回觸發層)。給null則觸發層不帶tabindex，用於trigger插槽內已有可聚焦元素(如按鈕、輸入框)時避免同一控制項出現兩個Tab停駐點。非整數時視同0。editable為false時一律不帶tabindex
  * @vue-prop {String} [outlineColorFocus='#1e88e5'] 輸入觸發層以鍵盤取得焦點時之輪廓顏色字串，鍵盤開啟而內容無可聚焦元素時之內容容器輪廓亦同色，未給或給空字串時為預設，預設'#1e88e5'
+ * @vue-slot {Object} trigger 觸發區之渲染slot
+ * @vue-slot {Object} content 彈窗內容之渲染slot，slot props為{ funHide }，funHide()為收起彈窗，同點擊外側與Esc一併發出input(false)，故以v-model綁定者之值亦為false；已收起時不動作
  */
 export default {
     components: {
