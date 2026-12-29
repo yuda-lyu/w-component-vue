@@ -189,7 +189,8 @@
             "https://cdn.jsdelivr.net/npm/w-demores/res/img/view/013.jpg",
             "https://cdn.jsdelivr.net/npm/w-demores/res/img/view/014.jpg",
             "https://cdn.jsdelivr.net/npm/w-demores/res/img/view/015.jpg"
-          ]
+          ],
+          imageBroken: "data:image/png;base64,AAAA" //內容不是圖片, 故一定無法載入
         }
       };
     },
@@ -200,6 +201,9 @@
     methods: {
       ckImg: function(msg) {
         console.log("ckImg", msg);
+      },
+      onError: function(err, msg) {
+        console.log("onError", err.message, msg);
       }
     }
   });
