@@ -4,6 +4,7 @@
 
 ## 歷次驗證紀錄
 
+- 前次驗證:2026-12-28 彈窗於顯示中被移除之清理與 `funHide` 之回報(R-OUT-4、R-OUT-5;晚於 2.5.124),連同相依升版(wsemi 1.9.129、w-package-tools 1.1.45、w-playwright 1.0.19、w-screenctl 1.0.111;兩支背景程式檔重建):全套 `npm test` 2,428 案通過、0 失敗(12-28 12:40 起,36 分).
 - 前次驗證:2026-12-28 cv1672(內容相同之項目一併勾選與取消、移除 `WPanelScrolly.viewHeightMax`、`WColorPickHsv` 改由監看與方法送出、`WColorSelect` 色塊換算、兩處測試缺口;外審後另加:色彩元件之顏色參數不可辨識時以預設顯示而不送出、`keyPickForObjItem` 所指之值可為陣列、色名;乙類 191 個數值屬性量測後列為已知限制;晚於 2.5.123;規則帳本二十、二十二、二十三):全套 `npm test` 2,418 通過、0 失敗,標準圖 0 張改變;機械變異 36/36 殺死(`colorSelectValue.mjs`、`WColorSelect.vue` 之改動)。共用之等待程式 `test/tools/settlePage.mjs` 增加「`WDynamicList` 已量得各列之高」之條件,使負載高時不再取到量測前之畫面.
 - 更前一次:2026-12-27 相依升版(wsemi 1.9.128、w-package-tools 1.1.43、w-playwright 1.0.18、w-screenctl 1.0.110;兩支背景程式檔重建,111 → 78 KB、95 → 62 KB;`e2e-imageCascading` 改由本機伺服器供圖):整套 2,344 通過、0 失敗(Chromium 161),標準圖無差異.
 - 前一次驗證:2026-12-27 cv1648b(分區版面之矮視窗、清單字串項目之過濾與 `kitem`、`WSlider` 放開定值、拖曳途中轉為不可編輯、彈窗之多指與不重送關閉、甲類數值屬性 276 個全數套用;晚於 2.5.121;規則帳本十三、二十、二十二～二十五)——全套 `npm test`(`quiet-run --lock`)**2344 passing／0 failing**,其後 `src`、`test`、`package.json` 未動(386 檔雜湊相同);有效值之輸出與改前逐一比對,不同者只有 `WJsonView` 之列號寬;標準圖只有 `color-select-flat-light-5-narrow` 依授權重產,其餘 0 張改變;機械變異未做.

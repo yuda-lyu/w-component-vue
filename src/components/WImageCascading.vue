@@ -95,6 +95,10 @@ import WIconLoading from './WIconLoading.vue'
 let showViewer = false
 
 
+//MSG_ERROR, 圖片無法載入之訊息, 不含網址
+let MSG_ERROR = 'can not load image'
+
+
 function getFileName(str) {
     return str.split('\\').pop().split('/').pop()
 }
@@ -110,6 +114,7 @@ function getFileName(str) {
  * @vue-prop {Object} [arrangeWhenFinish=false] 輸入是否於圖片載入完畢時依照原本圖片順序排序布林值，預設false
  * @vue-prop {Number} [numParallel=5] 輸入同時載入圖片數量數字，預設5
  * @vue-prop {Object} [opt={}] 輸入viewerjs設定物件，預設使用optOne或optMuti，若img僅一個則使用optOne，反之使用optMuti
+ * @vue-event {Error} error 圖片無法載入時發射，每張各一次，第一參數為Error物件，其message不含網址，第二參數為{ url }，url為該圖片網址；其餘圖片照常排列；載入中更換images或銷毀元件者，其後不再發射；父元件未接收此事件(未以@error監聽)時，改於該次載入全部結束後以console.error輸出一行錯誤訊息，多張無法載入者合併為一行並寫明張數
  */
 export default {
     directives: {
@@ -382,6 +387,7 @@ export default {
 
             //settle, 了結一張, 成功與失敗皆計入
             let n = 0
+            let nErr = 0 //無法載入之張數
             let settle = () => {
                 n++
                 if (n < size(images)) {
@@ -390,6 +396,11 @@ export default {
 
                 //first
                 vo.first = true
+
+                //console.error, 父元件未監聽error時才輸出, 多張合併為一行
+                if (nErr > 0 && !vo.$listeners.error) {
+                    console.error(`WImageCascading: ${MSG_ERROR}${nErr > 1 ? ` (${nErr} images)` : ''}`)
+                }
 
                 //釋放圖片元素
                 load.measures = []
@@ -456,17 +467,19 @@ export default {
                         settle()
 
                     })
-                    .catch((err) => {
+                    .catch(() => {
 
                         //check, 已作廢
                         if (vo.___load___ !== load) {
                             return
                         }
 
-                        console.log(err)
-
-                        //settle
+                        //settle, 須於emit之前: 父元件可能於處理函數內更換images或銷毀本元件, 其後本次載入即作廢
+                        nErr++
                         settle()
+
+                        //emit, 所收之錯誤含網址(其查詢參數可能帶有權杖), 不帶出亦不輸出
+                        vo.$emit('error', new Error(MSG_ERROR), { url: src })
 
                     })
             })

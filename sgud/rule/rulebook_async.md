@@ -109,5 +109,53 @@
 - **`WDrawer` 之 `settleState` 與雙呼叫路徑**:`autoSwitchToHide`、`autoSwitchToShow`、`ckToggle` 先呼叫 `toggleValue` 再發 `input`,父層回寫 `value` 後 `changeValue` 又呼叫一次(同值);兩次重疊時較早者被放棄、較晚者到底,終態與修前相同,僅少一次重複之階段計時。`settleState` 與 `tagStateNow` 之判定未動(狀態缺口 5 仍在)。2026-12-24 起,掛載後之初次寬度判定(`switchByWidth`,`rulebook_components.md` 二十一)亦為 `toggleValue` 之呼叫端:掛載時即開啟而因過窄收合者,等待 `$el` 中之開啟被收合取代而放棄,`state` 不經 `opening`;`toggleValue` 開啟時若先行判定而收合,同樣以代號比對放棄本次開啟。暫停過場期間之收合直接視為過場已結束,`settleState` 不等 `transitionend`。
 - `WTree.setData`、`WJsonView.setData`:資料非陣列或物件時,該次呼叫仍於進入時取代前一次之代號(較早者放棄、本次回錯誤訊息);要改為不取代,須先判型別再取代號,未做。
 - `WDrawer` 之 computed `changeValue` 內含副作用(呼叫 `toggleValue`、寫 `valueTrans`),本輪不重構,僅提案。
-- 非同類站點(2026-12-14 逐筆判讀,理由):`WDynamicList` `setRows`(已有鎖加 `rowsTemp` 之最後一次為準)、`processItems`(`fun` 同步改共用 items,以呼叫序為準)、`refreshCore`(等延遲先進先出,await 後讀即時狀態);`WTree` `filterItems`(`filterRunning` 加 `filterPending` 重跑最新狀態,已為最後一次為準)、`toggleItemByFun`、`operateItem`(各次呼叫皆為須生效之命令);`WExplorer` 之 `cb` 回 Promise 後觸發點擊(命令);`WColorPickHue.plotBackground`(await 後讀即時 props 重繪,可重入且冪等);`WImageLazy`(讀即時 `url` 並 `clearTimeout`);`WTextSuggestCore.triggerAll`、`WDialog` 振動與 `buildPopper` 之裝飾性計時、`WExplorer` 之延遲 emit(計時固定、先進先出,不決定終態);`createTransitionState`(自帶代號)。
+- 非同類站點(2026-12-14 逐筆判讀,理由):`WDynamicList` `setRows`(已有鎖加 `rowsTemp` 之最後一次為準)、`processItems`(`fun` 同步改共用 items,以呼叫序為準)、`refreshCore`(等延遲先進先出,await 後讀即時狀態);`WTree` `filterItems`(`filterRunning` 加 `filterPending` 重跑最新狀態,已為最後一次為準)、`toggleItemByFun`、`operateItem`(各次呼叫皆為須生效之命令);`WExplorer` 之 `cb` 回 Promise 後觸發點擊(命令);`WColorPickHue.plotBackground`(await 後讀即時 props 重繪,可重入且冪等);`WImageLazy`(讀即時 `url`,改變 `url` 時取消等待中之重試,見第二十七節);`WTextSuggestCore.triggerAll`、`WDialog` 振動與 `buildPopper` 之裝飾性計時、`WExplorer` 之延遲 emit(計時固定、先進先出,不決定終態);`createTransitionState`(自帶代號)。
 - 疑似同類但未重現(只列出,未動;原列之 `WTree` `updateSelections` 已於 2026-12-29 加代號,見 9.1):`WTree` `checkItems` 於 `await wdl.processItems` 之後寫 `selectionsTrans`(快照於 `fun` 內依呼叫序建立;`processItems` 內 `refreshCore` 之等延遲為先進先出,實務上較早者先完成,未造出較早者後到之探針);`WColorSelect.openEyeDropper` 於 Promise 回呼寫 `valueNew`(取色視窗為瀏覽器所有,未驗證能否同時開兩個,無法於測試環境造出重疊)。日後要補探針,先以 9.1 之盤點指令確認站點仍在。
+
+## 二十七、圖片無法載入:停止載入中圖示,以 `error` 事件交給父元件
+
+> 狀態:**生效**(2026-12-29 im1912,Gitea #433;晚於 2.5.126)。原行為:`WImageLazy` 重試用盡後仍顯示載入中圖示,父元件無從得知;`WImageCascading` 只以 `console.log` 輸出含網址之事件物件。寫法沿用第五節之 R-EXP-EMIT、R-EXP-CONSOLE。
+
+### 27.1 站點全集
+
+盤點:`git grep -nE "<img|createElement\('img'\)|new Image\(|url\(|cssUrl\(|domShowImages\(" -- src/components src/js`(命中 18 行:下表 7 個元件 11 行,`src/js/cssUrl.mjs` 之說明與實作 7 行;`src/App*.vue` 為示範頁,不計)。
+
+| 站點 | 失敗時使用者所見 | 父元件能否得知 |
+|---|---|---|
+| `WImageLazy` 之 `<img>` | 重試期間為載入中圖示;用盡後為 slot `error` 之內容,未給者留白 | 能(R-IME-LAZY) |
+| `WImageCascading` `getImgSize`(量測尺寸之下載) | 該張不列入,其餘照常排列 | 能(R-IME-CASCADING) |
+| `WImageCascading` 卡片內之 `<img>` | 已量得尺寸而顯示時再次請求失敗者(伺服器禁止快取且其後失敗),為瀏覽器之破圖圖示 | 不能(已知限制) |
+| `WImageViewer` 之 `<img>` | 瀏覽器之破圖圖示 | 不能(已知限制) |
+| `WImageCascading`、`WImageViewer` 點開之檢視器(`domShowImages`) | 檢視器開啟而一直顯示載入中圖示 | 不能(由 `wsemi` 之 `domShowImages` 顯示,已知限制) |
+| `WSegmentsVertical` 之區塊背景圖 | 該區塊無背景圖 | 不能(CSS 背景圖無載入事件,已知限制) |
+| `WColorPickAlpha`、`WColorPickStripe`、`WColorSelectFlatCore` 之棋盤底圖 | 不會發生:內建之 data URI,不請求網路 | 不適用 |
+
+### 27.2 規則
+
+- **R-IME-LAZY**:`WImageLazy` 首次失敗後每隔 2 秒重試,至多 `numRetryMax` 次;仍失敗者移除 `<img>` 與載入中圖示,`$emit('error', err, { url, numRetry })` 恰一次。`err` 為 `Error`,訊息為 `can not load image after <次數> retries`;`numRetry` 為已重試之次數。重試期間之失敗不送、不輸出、不顯示 slot。用盡後顯示 slot `error`(slot props 為 `url`),未給者留白。
+- **R-IME-CONSOLE**:父元件未監聽 `error` 時另以 `console.error` 輸出恰一行 `<元件名>: <err.message>`,已監聽者不輸出。訊息與主控台輸出皆不含網址:其查詢參數可能帶有權杖。
+- **R-IME-RELOAD**:改變 `url` 即清除失敗狀態、重試次數歸 0 而重新載入,並取消等待中之重試。未取消者,新網址之失敗晚於舊網址所排之重試時,新網址少一次重試。計時器不宣告於 `data`:`url` 之處理在計算屬性 `changeUrl` 內,於其中讀取響應式之計時器,排定重試即觸發該計算屬性而使次數重設,永遠不會用盡。
+- **R-IME-KEEP**:可載入之圖片(含重試後才載入者)之畫面與事件不變;`url` 為空字串者顯示載入中圖示,不請求、不送事件。
+- **R-IME-GONE**:元件於顯示前之延時內、等待重試期間或下載期間被移除者,清除計時器,其後不請求、不送事件、不輸出。父元件於 `error` 之處理函數內移除元件或改變 `url` 者,無錯誤。
+- **R-IME-CASCADING**:`WImageCascading` 每張失敗之圖片 `$emit('error', err, { url })` 恰一次(訊息為 `can not load image`),逐張各計,網址相同者亦然;依各張失敗之先後送出,同時下載多張(`numParallel` 大於 1)者不保證與 `images` 同序。其餘照常排列。未監聽者於該次載入全部了結後輸出一行,多張時寫明張數(`… (3 images)`)。作廢之載入(更換 `images`、移除元件,見第二十二節 R-IMC-*)其後不送事件、不輸出。計入張數與了結先於 `$emit`:處理函數可能同步更換 `images` 或銷毀元件而使本次載入作廢。
+
+### 27.3 規則 → 測試
+
+皆在 `unit-imageError`(圖片由測試內之本機服務回應,等待以假時鐘推進;測試頁 `test/tools/unit-entry-imageError.mjs`)。
+
+| 規則 | 測試 |
+|---|---|
+| R-IME-LAZY、R-IME-CONSOLE | 「一直無法載入(R-IME-LAZY)」:`numRetryMax` 為 0、1、3 而有監聽,0、1 而未監聽;回應成功而內容不是圖片;給 slot |
+| R-IME-RELOAD | 「改變url(R-IME-RELOAD)」:失敗後換成可載入者、另一個失敗者、空字串;等待重試期間換成失敗者(以請求次數計)、可載入者、空字串 |
+| R-IME-KEEP | 「可載入者之行為不變(R-IME-KEEP)」 |
+| R-IME-GONE | 「移除與於處理函數內操作(R-IME-GONE)」:以 `v-if` 移除與 `$destroy()` 各一 |
+| R-IME-CASCADING、R-IME-CONSOLE | 「載入失敗之通知(R-IME-CASCADING)」「作廢之載入與於處理函數內操作(R-IME-CASCADING)」 |
+
+- 有效性證明(2026-12-29 im1912 實測;`W_SRC_DIR` 可指向改前或變異副本之 `src`):52 案對改前之 `src` 為 9 綠(可載入者與移除後不再動作者,行為本就不變)43 紅;各項規則逐一改回共 18 處皆轉紅;機械變異 76/76 殺死。
+
+### 27.4 已知限制(文件化)
+
+- 27.1 所列「不能」之各站點維持現況(回饋 #96)。
+- `WImageLazy` 用盡後只有改變 `url` 才重新載入;要以同一網址再試者,由父元件改變 `:key` 重建元件。
+- 是否已監聽以 `$listeners.error` 判斷,與第五節相同:以 `@error.once` 監聽者照常收到事件,但另有一行 `console.error`。
+- `WImageCascading` 未監聽 `error` 時,載入途中即更換 `images` 或移除元件者,其前已失敗之圖片亦不輸出。

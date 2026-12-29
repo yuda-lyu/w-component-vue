@@ -63,6 +63,32 @@
             </div>
 
 
+            <div class="bk">
+                <demolink
+                    :kbname="'w-image-lazy'"
+                    :casename="'numRetryMax & slot error'"
+                ></demolink>
+
+                <div style="box-sizing:border-box; width:322px; border:1px solid #ddd;">
+
+                    <w-image-lazy
+                        :width="320"
+                        :height="180"
+                        :url="WImageLazy.imageBroken"
+                        :numRetryMax="1"
+                        @error="onError"
+                    >
+                        <template v-slot:error>
+                            <div style="display:flex; align-items:center; justify-content:center; height:100%; font-size:0.8rem; color:#888; background:#f5f5f5;">No image</div>
+                        </template>
+                    </w-image-lazy>
+
+                </div>
+
+
+            </div>
+
+
         </div>
 
 
@@ -101,12 +127,16 @@ export default {
                     'https://cdn.jsdelivr.net/npm/w-demores/res/img/view/014.jpg',
                     'https://cdn.jsdelivr.net/npm/w-demores/res/img/view/015.jpg',
                 ],
+                imageBroken: 'data:image/png;base64,AAAA', //內容不是圖片, 故一定無法載入
             },
         }
     },
     methods: {
         ckImg: function(msg) {
             console.log('ckImg', msg)
+        },
+        onError: function(err, msg) {
+            console.log('onError', err.message, msg)
         },
     },
 }

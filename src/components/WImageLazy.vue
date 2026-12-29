@@ -5,7 +5,7 @@
         :changeSize="changeSize"
     >
 
-        <WIconLoading v-if="!showed || !loaded"></WIconLoading>
+        <WIconLoading v-if="!failed && (!showed || !loaded)"></WIconLoading>
 
         <img
             :style="`width:${useWidth}px; height:${useHeight}px; opacity:${loaded?1:0};`"
@@ -13,8 +13,15 @@
             @load="onLoad"
             @error="onError"
             @click="ckImg"
-            v-if="useUrl && showed"
+            v-if="useUrl && showed && !failed"
         >
+
+        <!-- 重試用盡後之內容, 未給時留白 -->
+        <slot
+            name="error"
+            :url="url"
+            v-if="failed"
+        ></slot>
 
     </div>
 </template>
@@ -32,6 +39,9 @@ import WIconLoading from './WIconLoading.vue'
  * @vue-prop {String} [url=''] 輸入圖片網址字串，預設''
  * @vue-prop {Number} [delay=300] 輸入延時載入正整數，單位為ms，預設300
  * @vue-prop {Number} [numRetryMax=10] 輸入失敗重試正整數，預設10
+ * @vue-event {Object} click 點擊圖片時發射，帶出{ url, ele }，url為圖片網址，ele為圖片元素
+ * @vue-event {Error} error 重試numRetryMax次後仍無法載入時發射一次，第一參數為Error物件，其message不含網址，第二參數為{ url, numRetry }，numRetry為已重試次數；重試期間之失敗不發射；此時移除圖片與載入中圖示，改變url後重新載入；父元件未接收此事件(未以@error監聽)時，另以console.error輸出一行錯誤訊息
+ * @vue-slot {Object} error 重試numRetryMax次後仍無法載入時所顯示之內容，slot props為{ url }，未給時留白，重試期間不顯示
  */
 export default {
     components: {
@@ -70,14 +80,13 @@ export default {
 
             showed: false,
             loaded: false,
+            failed: false, //重試用盡仍無法載入
 
             useWidth: 0,
             useHeight: 0,
             useUrl: '',
 
             numRetry: 0,
-
-            t: null,
 
         }
     },
@@ -101,7 +110,7 @@ export default {
                     vo.ev.dispose()
 
                     //showed
-                    setTimeout(() => {
+                    vo.___tShow___ = setTimeout(() => {
                         vo.showed = true
                     }, numOr(vo.delay, 300, { use: 'timer' }))
 
@@ -115,7 +124,9 @@ export default {
     beforeDestroy: function() {
         let vo = this
 
-        clearTimeout(vo.t)
+        //clearTimeout, 顯示前之延時與等待中之重試
+        clearTimeout(vo.___tShow___)
+        clearTimeout(vo.___tRetry___)
 
         try {
 
@@ -131,8 +142,12 @@ export default {
         changeUrl: function() {
             let vo = this
 
+            //clearTimeout, 取消前一網址等待中之重試; 計時器不宣告於data使其為非響應式, 否則排定重試即觸發本計算屬性而重設次數
+            clearTimeout(vo.___tRetry___)
+
             //reset
             vo.loaded = false
+            vo.failed = false
             vo.numRetry = 0
 
             //url
@@ -204,16 +219,28 @@ export default {
 
             //check
             if (vo.numRetry >= numOr(vo.numRetryMax, 10)) {
-                console.log(`url[${vo.url}] can not load`)
+
+                //failed, 移除圖片與載入中圖示
+                vo.failed = true
+
+                //err, 訊息不含網址(其查詢參數可能帶有權杖)
+                let err = new Error(`can not load image after ${vo.numRetry} retries`)
+
+                //console.error, 父元件未監聽error時才輸出一行
+                if (!vo.$listeners.error) {
+                    console.error(`WImageLazy: ${err.message}`)
+                }
+
+                //emit
+                vo.$emit('error', err, { url: vo.url, numRetry: vo.numRetry })
+
                 return
             }
 
-            //reset
+            //reset, 移除圖片並於延時後重試; 此時必無等待中之重試(改變url時已取消)
             vo.useUrl = ''
-            clearTimeout(vo.t)
-            vo.t = setTimeout(() => {
+            vo.___tRetry___ = setTimeout(() => {
                 vo.numRetry++
-                console.log(`url[${vo.url}] reload n=${vo.numRetry}...`)
                 vo.useUrl = vo.url
             }, 2000)
 

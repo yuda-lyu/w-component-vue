@@ -91,7 +91,8 @@
 | `src/js/numOr.mjs`(`numOr`、`lenOr`) | `unit-numOr`、`unit-invalidNumber`、`unit-invalidProps`、`unit-parseSpace`、`unit-colorSelect` |
 | 以屬性為來源之數值之讀取(第二十三節站點表所列之元件與 `binarySearch`、`domRipple`、`createTransitionState`) | `unit-invalidProps`(新增站點須於 `PARAMS` 加列)、`unit-invalidNumber`、`unit-createTransitionState` |
 | `src/js/parseDirection.mjs`、`src/js/parseSpace.mjs` | `unit-parseSpace`、`unit-invalidProps`(`WExplorer` 之高度) |
-| `WImageCascading.vue`(載入與排列) | `e2e-imageCascading`(第二十二節) |
+| `WImageCascading.vue`(載入與排列) | `e2e-imageCascading`(第二十二節)、`unit-imageError`(第二十七節) |
+| `WImageLazy.vue` | `unit-imageError`(第二十七節)、`unit-invalidProps` |
 | `WListCheck.vue`、`WListRadio.vue`、`src/js/createEqualIndex.mjs` | `e2e-listCheckQuery`(第二十二節)、`unit-createEqualIndex`、`unit-itemInputs`(第二十六節) |
 | `WPickSurface.vue` | `e2e-multiPointer`(第二十四節)、`unit-invalidNumber`、`e2e-colorSelect`、`e2e-colorSelectFlat` |
 | `WGroupChipScrollCore.vue`、`WTextSelect.vue`、`WTextSuggest.vue`、`WImageCascading.vue` 之尺寸事件處理 | `e2e-resizeRace`(第二十五節)、`unit-groupChipScroll`、`e2e-groupChipScroll`、`e2e-imageCascading` |
@@ -101,7 +102,7 @@
 | `WColorSelectPanel.vue`、`WColorSelectPanelHsva.vue`、`WColorSelectPanelBlock.vue`、`WColorSelectInput.vue`、`WColorPick*.vue`(選色器內部元件;`WColorPickAlpha.vue` 之無效值另列上一列) | `unit-colorSelect`、`unit-colorSelectInput`(`WColorSelectInput` 單獨使用)、`e2e-colorSelect`、`e2e-colorPickHsvEmit`(`WColorPickHsv.vue`、`WColorSelectPanelHsva.vue` 之送出時點與次數) |
 | `src/AppZoneWColorSelect.vue`、`src/AppZoneWTooltip.vue`、`src/AppZoneWPopup.vue` | `e2e-colorExamples`、`unit-exampleNames` |
 | `src/AppZoneWPanelDivideMulti.vue` | `unit-exampleNames` |
-| `src/AppZoneWDrawer.vue` | `unit-exampleNames` |
+| `src/AppZoneWDrawer.vue`、`src/AppZoneWImageLazy.vue` | `unit-exampleNames` |
 | `src/js/isPropUnchanged.mjs`(尚無元件呼叫,無須跑 e2e) | `unit-isPropUnchanged` |
 | `src/js/cvCellText.mjs`、`pickRowsByKeys.mjs`、`autoComparator.mjs`、`filterRowsByAll.mjs`、`getRowValue.mjs`(尚無元件呼叫,無須跑 e2e) | 各自同名之 `unit-cvCellText`、`unit-pickRowsByKeys`、`unit-autoComparator`、`unit-filterRowsByAll` |
 
