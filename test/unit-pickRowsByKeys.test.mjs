@@ -10,6 +10,7 @@ import pickRowsByKeys from '../src/js/pickRowsByKeys.mjs'
 //  P3 各列以lodash get(row, key, '')取值  -> key可為路徑('a.b'); 取不到(undefined)為'', null維持null, 0、false、''保留
 //  P4 取得之值以自有鍵寫入新列物件         -> 含鍵名'__proto__'(以JSON.parse造出之自有鍵), 結果物件之原型為Object.prototype
 //  P5 結果之各列為新物件                   -> 只含keys之鍵、鍵序同keys、重複key只留一個、不改動輸入之rows與其各列
+//  P6 key(路徑則為其任一層)為物件之內建成員名 -> 只認列之自有欄位, 無此欄位為''
 //下列各案以註解「格:」標明所對應之格
 
 
@@ -123,6 +124,44 @@ describe(`pickRowsByKeys`, function() {
                 { 'a.b': '', 'a.b.c': '', 'arr.1': '' },
                 { 'a.b': '', 'a.b.c': '', 'arr.1': '' },
             ])
+        })
+
+        it(`key為物件之內建成員名而列無此欄位者為空字串, 不取到繼承而來之函數; 路徑之任一層亦同`, function() { //格:P6
+            let names = Object.getOwnPropertyNames(Object.prototype)
+            assert.ok(names.includes('constructor') && names.includes('__proto__') && names.includes('toString'), '前提: 內建成員名')
+            let r = pickRowsByKeys([{ a: { b: 1 } }, null], [...names, 'constructor.name', 'a.toString', 'a.constructor.name', 'a.b'])
+            for (let i = 0; i < 2; i++) {
+                for (let k of [...names, 'constructor.name', 'a.toString', 'a.constructor.name']) {
+                    assert.strictEqual(Object.getOwnPropertyDescriptor(r[i], k).value, '', `第${i}列 ${k}`)
+                }
+            }
+            assert.strictEqual(r[0]['a.b'], 1)
+        })
+
+        it(`列自有之內建成員名欄位照常取值, 其下之巢狀路徑亦同`, function() { //格:P6
+            let row = JSON.parse('{"constructor": {"name": "c"}, "a": {"toString": "t"}}')
+            let r = pickRowsByKeys([row], ['constructor.name', 'a.toString'])
+            assert.deepStrictEqual(r, [{ 'constructor.name': 'c', 'a.toString': 't' }])
+        })
+
+        it(`列為類別實例時, 類別所定義之getter照常取值`, function() { //格:P3
+            class Item {
+                constructor(n) {
+                    this.n = n
+                }
+
+                get label() {
+                    return `No.${this.n}`
+                }
+            }
+            assert.deepStrictEqual(pickRowsByKeys([new Item(3), { sub: new Item(4) }], ['n', 'label', 'sub.label']), [
+                { 'n': 3, 'label': 'No.3', 'sub.label': '' },
+                { 'n': '', 'label': '', 'sub.label': 'No.4' },
+            ])
+        })
+
+        it(`key為數字者, 結果鍵名為其文字`, function() { //格:P3
+            assert.deepStrictEqual(pickRowsByKeys([{ 1: 'x' }, ['p', 'q']], [1]), [{ 1: 'x' }, { 1: 'q' }])
         })
 
         it(`列內有字面含點之自有鍵時, 取該鍵之值(lodash get之規則), 而非巢狀路徑`, function() { //格:P3

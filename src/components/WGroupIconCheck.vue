@@ -71,6 +71,7 @@ import cloneDeep from 'lodash-es/cloneDeep.js'
 import arrHas from 'wsemi/src/arrHas.mjs'
 import join from 'lodash-es/join.js'
 import split from 'lodash-es/split.js'
+import isarr from 'wsemi/src/isarr.mjs'
 import isnum from 'wsemi/src/isnum.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 import cdbl from 'wsemi/src/cdbl.mjs'
@@ -437,8 +438,8 @@ export default {
             //emit
             if (vo.multiCheck) {
 
-                //pull or push
-                let valueTrans = cloneDeep(vo.value)
+                //pull or push, 現值不是陣列(如未給值之null)視為空陣列
+                let valueTrans = isarr(vo.value) ? cloneDeep(vo.value) : []
                 if (item.active) {
                     let r = []
                     each(valueTrans, (v) => {

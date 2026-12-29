@@ -111,7 +111,7 @@
                     :uncheckedIconColorHover="props.isActive?itemCheckIconUncheckedIconColorActive:itemCheckIconUncheckedIconColorHover"
                     :uncheckedIconColorDisabled="itemCheckIconUncheckedIconColorDisabled"
                     :editable="getEditable(props.item.data)"
-                    :value="getCheck(props.item.data)"
+                    :value="getCheck(props.item)"
                 ></WCheckbox>
 
                 <div :style="`padding-right:${spaceBetweenCheckboxAndContent}px;`"></div>
@@ -149,23 +149,22 @@ import get from 'lodash-es/get.js'
 import size from 'lodash-es/size.js'
 import each from 'lodash-es/each.js'
 import map from 'lodash-es/map.js'
-import find from 'lodash-es/find.js'
 import every from 'lodash-es/every.js'
 import join from 'lodash-es/join.js'
 import isEqual from 'lodash-es/isEqual.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
+import iser from 'wsemi/src/iser.mjs'
+import isarr from 'wsemi/src/isarr.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 import isobj from 'wsemi/src/isobj.mjs'
-import iseobj from 'wsemi/src/iseobj.mjs'
 import isearr from 'wsemi/src/isearr.mjs'
-import arrHas from 'wsemi/src/arrHas.mjs'
 import sep from 'wsemi/src/sep.mjs'
 import o2j from 'wsemi/src/o2j.mjs'
 import cstr from 'wsemi/src/cstr.mjs'
-import strleft from 'wsemi/src/strleft.mjs'
 import domResize from '../js/domResize.mjs'
 import convertColor from '../js/convertColor.mjs'
 import parseSpace from '../js/parseSpace.mjs'
+import createEqualIndex from '../js/createEqualIndex.mjs'
 import WCheckbox from './WCheckbox.vue'
 import WText from './WText.vue'
 import WListVertical from './WListVertical.vue'
@@ -564,7 +563,7 @@ export default {
             panelHeight: 0,
 
             itemsTrans: [],
-            kpCheck: {},
+            checks: [],
 
             queryTrans: '',
             queryFocusedTrans: false,
@@ -610,6 +609,15 @@ export default {
             })
         },
 
+        itemsIndex: function() {
+            //console.log('computed itemsIndex')
+            //items之內容索引, 內容完全相同之項目以其第一筆代表, 使顯示、取消與input皆只認該筆
+
+            let vo = this
+
+            return createEqualIndex(isarr(vo.items) ? vo.items : [])
+        },
+
         useQueryPanelPaddingStyle: function() {
             //console.log('computed useQueryPanelPaddingStyle')
 
@@ -642,62 +650,39 @@ export default {
 
         },
 
-        getItem: function(v) {
-            // console.log('getItem', v)
+        createGetItem: function() {
+            // console.log('createGetItem')
+            //產生取項目值之函數; isObjValue須先取出: Vue於計算屬性與模板內每次讀取另一計算屬性, 皆重新登記其全部相依, 逐項讀取之耗時會隨項目數平方成長
+
             let vo = this
-            let r = null
+
             if (vo.isObjValue && isestr(vo.keyPickForObjItem)) {
-                r = get(v, vo.keyPickForObjItem)
+                let key = vo.keyPickForObjItem
+                return (v) => get(v, key)
             }
-            else {
-                r = v
-            }
-            return r
+
+            return (v) => v
         },
 
-        getKeyFromItemAndInd: function(v, k) {
-            // console.log('getKeyFromItemAndInd', v, k)
-            let vo = this
-            let vt = vo.getItem(v)
-            if (iseobj(vt)) {
-                vt = JSON.stringify(vt)
-                vt = strleft(vt, 20)
-            }
-            let r = `${k}|${vt}`
-            return r
-        },
-
-        getKeyFromItem: function(v) {
-            // console.log('getKeyFromItem', v)
-            let vo = this
-            let vk = null
-            each(vo.items, (_v, k) => {
-                if (isEqual(_v, v)) {
-                    vk = vo.getKeyFromItemAndInd(_v, k) //以該筆自己之內容取鍵, 內容相同之物件其鍵序可不同
-                    return false //跳出
-                }
-            })
-            return vk
-        },
-
-        judgeItem: function (v, value) {
-            // console.log('judgeItem', v, value)
+        createJudge: function (value) {
+            // console.log('createJudge', value)
+            //產生判斷項目是否為已勾選之函數, 多選時先建立value之內容索引, 使大清單不須與各勾選值兩兩比對
 
             let vo = this
 
-            //vt
-            let vt = vo.getItem(v)
+            //getItem
+            let getItem = vo.createGetItem()
 
-            //check
-            let check = null
-            if (vo.multiCheck) {
-                check = arrHas(value, [vt]) //vt本身可為陣列(keyPickForObjItem所指之欄位值), 須整個比對而非逐元素
-            }
-            else {
-                check = isEqual(value, vt)
+            //單選
+            if (!vo.multiCheck) {
+                return (v) => isEqual(value, getItem(v))
             }
 
-            return check
+            //多選, 不是陣列之有效值視為其唯一元素
+            let vs = iser(value) ? [] : (isarr(value) ? value : [value])
+            let valueIndex = createEqualIndex(vs)
+
+            return (v) => valueIndex.find(getItem(v)) >= 0
         },
 
         queryFunFilter: function(v, k) {
@@ -757,50 +742,41 @@ export default {
 
             let vo = this
 
-            //kpCheck
+            //逐項讀取之計算屬性先取出, 理由見createGetItem
+            let isObjValue = vo.isObjValue
+            let firsts = vo.itemsIndex.firsts
+
+            //checks, 各項目是否勾選, 內容完全相同之項目只記於其第一筆, 見getCheck、clickItem
+            let judge = vo.createJudge(value)
             let kLast = null
-            let kpCheck = {}
-            let kpFirst = {} //已勾選之各內容之第一筆, 依顯示文字分組, 只與同組者比對內容, 使大清單不須兩兩比對
+            let checks = map(vo.items, () => false)
             each(vo.items, (v, k) => {
-                let vk = vo.getKeyFromItemAndInd(v, k) //k為真實ind
-                kpCheck[vk] = false
-                if (vo.judgeItem(v, value)) {
-                    //內容完全相同之項目以其第一筆之鍵代表, 使顯示、取消與input皆只認該鍵, 見getCheck、clickItem
-                    let kt = `|${cstr(vo.isObjValue ? get(v, vo.keyText) : v)}`
-                    kpFirst[kt] = kpFirst[kt] || []
-                    let first = find(kpFirst[kt], (t) => isEqual(t.v, v))
-                    if (!first) {
-                        first = { v, vk }
-                        kpFirst[kt].push(first)
-                    }
-                    kLast = first.vk
-                    kpCheck[kLast] = true
+                if (judge(v)) {
+                    kLast = firsts[k]
+                    checks[kLast] = true
                 }
             })
-            // console.log('kpCheck', kpCheck)
+            // console.log('checks', checks)
             // console.log('kLast', kLast)
 
             //單選時僅允許最後核選為有效值
             if (!vo.multiCheck && kLast !== null) {
-                each(kpCheck, (v, k) => {
-                    kpCheck[k] = false
-                })
-                kpCheck[kLast] = true
-                // console.log('kpCheck(single)', kpCheck)
+                checks = map(checks, (v, k) => k === kLast)
+                // console.log('checks(single)', checks)
             }
 
             //itemsTrans
             let itemsTrans = map(vo.items, (v, k) => {
                 let text = v
-                if (vo.isObjValue) {
+                if (isObjValue) {
                     text = get(v, vo.keyText, '')
                 }
                 let icon = ''
-                if (vo.isObjValue) {
+                if (isObjValue) {
                     icon = get(v, vo.keyIcon, '')
                 }
                 let editable = true
-                if (vo.isObjValue) {
+                if (isObjValue) {
                     editable = get(v, 'editable', true)
                 }
                 let item = {
@@ -809,14 +785,15 @@ export default {
                     editable,
                     data: v,
                     kitemOri: k, //於items內之索引, 過濾後之清單序號與之不同, 內容重複者亦無法以內容反查
+                    kitemFirst: firsts[k], //內容相同之第一筆於items內之索引, 供getCheck取用
                 }
                 return item
             })
             // console.log('itemsTrans', itemsTrans)
 
-            //save
+            //save, checks須凍結: Vue於模板內每次讀取響應式陣列皆走訪其全部元素
             vo.itemsTrans = itemsTrans
-            vo.kpCheck = kpCheck
+            vo.checks = Object.freeze(checks)
 
         },
 
@@ -830,50 +807,34 @@ export default {
                 return
             }
 
-            //cloneDeep
-            let kpCheck = cloneDeep(vo.kpCheck)
-            // console.log('kpCheck(cloneDeep)', kpCheck)
-
-            //vk, 勾選以項目內容為準, 內容完全相同之項目視為同一項, 皆以其第一筆之鍵代表
-            let vk = vo.getKeyFromItem(item)
-            // console.log('vk', vk)
+            //ind, 勾選以項目內容為準, 內容完全相同之項目視為同一項, 皆以其第一筆代表
+            let ind = vo.itemsIndex.find(item)
+            // console.log('ind', ind)
 
             //modify
+            let checks = [...vo.checks]
             if (vo.multiCheck) {
                 //多選
-                kpCheck[vk] = !kpCheck[vk]
+                checks[ind] = !checks[ind]
             }
             else {
-                //單選
-                if (!kpCheck[vk]) {
-                    each(kpCheck, (v, k) => {
-                        kpCheck[k] = false
-                    })
-                    kpCheck[vk] = true
-                }
-                // else { //不提供單選時點擊已勾選能取消機制
-                //     kpCheck[vk] = !kpCheck[vk]
-                // }
+                //單選, 不提供點擊已勾選能取消機制
+                checks = map(checks, (v, k) => k === ind)
             }
-            // console.log('kpCheck', kpCheck)
+            // console.log('checks', checks)
 
             //value
+            let getItem = vo.createGetItem()
             let value = []
             each(vo.items, (v, k) => {
 
-                //vk
-                let vk = vo.getKeyFromItemAndInd(v, k)
-
                 //check
-                let check = kpCheck[vk]
-
-                //check
-                if (!check) {
+                if (!checks[k]) {
                     return true //跳出換下一個
                 }
 
                 //vt
-                let vt = vo.getItem(v)
+                let vt = getItem(v)
 
                 //push
                 value.push(vt)
@@ -887,12 +848,12 @@ export default {
             // console.log('value', value)
 
             //save
-            vo.kpCheck = kpCheck
-            // console.log('kpCheck', kpCheck)
+            vo.checks = Object.freeze(checks)
+            // console.log('checks', checks)
 
             //emit
             vo.$emit('click', {
-                check: kpCheck[vk],
+                check: checks[ind],
                 item: cloneDeep(item),
                 kitem, //於items內之索引
             })
@@ -930,16 +891,14 @@ export default {
 
         },
 
-        getCheck: function(item) {
-            // console.log('methods getCheck', item)
+        getCheck: function(itemTrans) {
+            // console.log('methods getCheck', itemTrans)
+            //itemTrans為modifyItems所包裝者
 
             let vo = this
 
-            //vk
-            let vk = vo.getKeyFromItem(item)
-
             //b
-            let b = vo.kpCheck[vk]
+            let b = vo.checks[itemTrans.kitemFirst]
 
             return b
         },

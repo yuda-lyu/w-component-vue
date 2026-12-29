@@ -182,9 +182,14 @@ export default {
 
             //wait ta, 組件初始化時會先觸發computed才會有實體元素出現, 故得用waitFun等待
             waitFun(() => {
-                return vo.$refs.ta !== undefined
+                return vo._isDestroyed || vo.$refs.ta !== undefined //元件已移除者不再等待
             }, { timeInterval: 20 })
                 .then(() => {
+
+                    //check, 元件已移除
+                    if (vo._isDestroyed) {
+                        return
+                    }
 
                     try {
 

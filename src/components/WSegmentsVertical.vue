@@ -219,6 +219,7 @@ import WPopup from './WPopup.vue'
 import parseSpace from '../js/parseSpace.mjs'
 import parseDirection from '../js/parseDirection.mjs'
 import convertColor from '../js/convertColor.mjs'
+import cssUrl from '../js/cssUrl.mjs'
 import numOr from '../js/numOr.mjs'
 
 
@@ -966,7 +967,7 @@ export default {
             else if (vo.segmentBackgroundType === 'image') {
                 let segmentBackgroundImageSize = vo.segmentBackgroundImageSize
                 segmentBackgroundImageSize = replace(segmentBackgroundImageSize, ';', '')
-                bg = `background-image:url('${vo.getSegmentBackgroundImage(k)}'); background-size:${segmentBackgroundImageSize}; background-repeat:repeat;`
+                bg = `background-image:${cssUrl(vo.getSegmentBackgroundImage(k))}; background-size:${segmentBackgroundImageSize}; background-repeat:repeat;`
             }
             else {
                 throw new Error(`segmentBackgroundType[${vo.segmentBackgroundType}] need to set 'color' or 'image'`)

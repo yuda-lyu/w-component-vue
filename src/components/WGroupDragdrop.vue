@@ -15,7 +15,7 @@
                 <div
                     class="WGroupDragdrop-Trans"
                     :style="`display:${itemStyleInline?'inline-block':'block'}; user-select:none;`"
-                    :key="getForKey(item)"
+                    :key="forKeys[kitem]"
                     :dragindex="kitem"
                     v-domdragdrop="draggable?getDgOpt():null"
                     @domdragdrop="dragdrop"
@@ -44,6 +44,7 @@ import isobj from 'wsemi/src/isobj.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
 import domDragDrop from '../js/domDragDrop.mjs'
 import createTransitionState from '../js/createTransitionState.mjs'
+import uniqueKeys from '../js/uniqueKeys.mjs'
 
 
 /**
@@ -166,12 +167,21 @@ export default {
 
             let vo = this
 
-            //項目之key序列字串, 增刪或換序才會改變(與template之key一致)
+            //項目之key序列字串, 增刪或換序才會改變
+            return JSON.stringify(vo.forKeys)
+        },
+
+        forKeys: function() {
+            //console.log('computed forKeys')
+
+            let vo = this
+
+            //各項目之key, 為keyBinder之結果或其內容, 重複者另加第幾次出現
             let keys = (Array.isArray(vo.itemsTrans) ? vo.itemsTrans : []).map((item) => {
                 return vo.getForKey(item)
             })
 
-            return JSON.stringify(keys)
+            return uniqueKeys(keys)
         },
 
         isObjValue: function() {

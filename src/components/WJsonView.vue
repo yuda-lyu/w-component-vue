@@ -100,6 +100,7 @@ import convertColor from '../js/convertColor.mjs'
 import convertToTreeWk from '../js/convertToTreeWk.wk.umd.js'
 // import WPanelScrollyCore from './WPanelScrollyCore.vue'
 // import WDynamicList from './WDynamicList.vue'
+import createLatestTask from '../js/createLatestTask.mjs'
 import WTree from './WTree.vue'
 import numOr from '../js/numOr.mjs'
 
@@ -256,17 +257,19 @@ export default {
 
         }
     },
-    // beforeDestroy: function() {
-    //     //console.log('beforeDestroy')
+    beforeDestroy: function() {
+        //console.log('beforeDestroy')
 
-    //     let vo = this
+        let vo = this
 
-    //     //remove
-    //     if (vo.mmkey !== null) {
-    //         gm.remove(vo.mmkey)
-    //     }
+        //使進行中之設定資料與等待作廢; ___destroyed___刻意不宣告於data使其為非響應式
+        vo.___destroyed___ = true
+        vo.___tagSetDataNow___ = null
+        if (vo.___convertTask___) {
+            vo.___convertTask___.drop()
+        }
 
-    // },
+    },
     watch: {
 
         data: {
@@ -377,9 +380,21 @@ export default {
 
             //此次設定之代號, 於await之前取得並記於實例(刻意不宣告於data使其為非響應式), 供await之後比對; data經Worker轉換之耗時隨資料量而異, 較早之設定可能較晚完成, 較早之設定後到不得覆寫較晚一次之結果
             let tagSet = genID()
-            vo.___tagSetDataNow___ = tagSet
+
+            //___convertTask___, 轉換資料同時最多一個執行中與一個等待中, 使連續變更時不逐次轉換(刻意不宣告於data使其為非響應式)
+            if (!vo.___convertTask___) {
+                vo.___convertTask___ = createLatestTask()
+            }
 
             async function core() {
+
+                //check, 元件已移除者不處理
+                if (vo.___destroyed___) {
+                    return
+                }
+
+                //___tagSetDataNow___
+                vo.___tagSetDataNow___ = tagSet
 
                 //lock
                 vo.lockFromSetData = true
@@ -394,12 +409,30 @@ export default {
                 //convertColors, 解析資料比computed還快, 故需先執行轉換顏色
                 vo.convertColors()
 
-                //cloneDeep
-                data = cloneDeep(data)
-                // console.log('data', cloneDeep(data))
+                //tree
+                let tree = []
+                if (bClear) {
 
-                //parseData, convertToTree轉出預設有root
-                let tree = bClear ? [] : await vo.parseData(data)
+                    //清除不須轉換, 並捨棄等待轉換之較早資料
+                    vo.___convertTask___.drop()
+
+                }
+                else {
+
+                    //cloneDeep
+                    let dataNow = cloneDeep(data)
+                    // console.log('data', cloneDeep(data))
+
+                    //parseData, convertToTree轉出預設有root
+                    let r = await vo.___convertTask___.run(() => vo.parseData(dataNow))
+
+                    //check, 等待轉換期間已被較晚之設定取代
+                    if (!r.done) {
+                        return
+                    }
+                    tree = r.result
+
+                }
 
                 //check, 已被較晚之設定取代則放棄(以最後一次為準), 不再寫入tree
                 if (vo.___tagSetDataNow___ !== tagSet) {
@@ -413,7 +446,7 @@ export default {
 
                 //wait wt, 組件初始化時會先觸發computed才會有實體元素出現, 故得用waitFun等待
                 await waitFun(() => {
-                    return vo.$refs.wt !== undefined
+                    return vo.$refs.wt !== undefined || vo.___tagSetDataNow___ !== tagSet //已被取代或元件已移除者不再等待
                 }, { timeInterval: 20 })
 
                 //check, 已被較晚之設定取代則放棄(以最後一次為準), 不設定tree
@@ -461,7 +494,7 @@ export default {
 
                 //wait wt, 組件初始化時會先觸發computed才會有實體元素出現, 故得用waitFun等待
                 await waitFun(() => {
-                    return vo.$refs.wt !== undefined
+                    return vo.$refs.wt !== undefined || vo.___destroyed___ === true //元件已移除者不再等待
                 }, { timeInterval: 20 })
 
                 //check

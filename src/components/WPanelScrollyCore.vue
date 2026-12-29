@@ -838,11 +838,11 @@ export default {
 
                 //wait divShell與捲軸, 組件初始化時會先觸發computed才會有實體元素出現, 故得用waitFun等待
                 await waitFun(() => {
-                    return !isActive() || (vo.$refs.divShell !== undefined && vo.$refs[a.ref] !== undefined)
+                    return vo._isDestroyed || !isActive() || (vo.$refs.divShell !== undefined && vo.$refs[a.ref] !== undefined) //元件已移除者不再等待
                 }, { timeInterval: 20 })
 
-                //check, 已被較晚之更新取代或已套用則放棄(以最後一次為準), 不改捲動值亦不改待套用之值
-                if (vo[a.tag] !== tag) {
+                //check, 元件已移除, 或已被較晚之更新取代或已套用則放棄(以最後一次為準), 不改捲動值亦不改待套用之值
+                if (vo._isDestroyed || vo[a.tag] !== tag) {
                     return
                 }
 

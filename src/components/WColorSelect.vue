@@ -1,5 +1,6 @@
 <template>
     <WPopup
+        ref="popup"
         :minWidth="null"
         :maxWidth="null"
         :autoFitMinWidth="false"
@@ -1183,6 +1184,11 @@ export default {
 
             //emit
             vo.$emit('input', vo.valueNew)
+
+            //returnFocus, 不論是否改變顏色與開啟方式, 焦點交回觸發區(與Esc相同); 父層已將焦點移往他處者不搶
+            if (vo.$refs.popup) {
+                vo.$refs.popup.returnFocus()
+            }
 
             //hide
             vo.show = false

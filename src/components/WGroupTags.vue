@@ -18,7 +18,7 @@
                 <div
                     class="WGroupTags-Trans"
                     style="display:inline-block;"
-                    :key="`${isObjValue?o2j(item):item}`"
+                    :key="forKeys[kitem]"
                     :dragindex="kitem"
                     v-domdragdrop="isDraggable?getDgOpt():null"
                     @domdragdrop="dragdrop"
@@ -26,7 +26,7 @@
                 >
                     <WButtonChip
                         :style="`${useMarginStyle}`"
-                        :text="isObjValue?get(item,`${keyText}`):item"
+                        :text="getItemText(item,keyText)"
                         :tooltip="isObjValue?get(item,`${keyTooltip}`):null"
                         :icon="isObjValue?get(item,`${keyIcon}`):icon"
                         :iconColor="getColor(item,'iconColor')"
@@ -213,6 +213,8 @@ import WTextSuggest from './WTextSuggest.vue'
 import parseSpace from '../js/parseSpace.mjs'
 import domDragDrop from '../js/domDragDrop.mjs'
 import createTransitionState from '../js/createTransitionState.mjs'
+import getItemText from '../js/getItemText.mjs'
+import uniqueKeys from '../js/uniqueKeys.mjs'
 
 
 /**
@@ -640,7 +642,7 @@ export default {
     data: function() {
         return {
             get,
-            o2j,
+            getItemText,
 
             mdiPlusCircle,
 
@@ -733,12 +735,21 @@ export default {
 
             let vo = this
 
-            //標籤之key序列字串, 增刪或換序才會改變(與template之key一致)
+            //標籤之key序列字串, 增刪或換序才會改變
+            return JSON.stringify(vo.forKeys)
+        },
+
+        forKeys: function() {
+            //console.log('computed forKeys')
+
+            let vo = this
+
+            //各標籤之key, 為其內容, 內容重複者另加第幾次出現
             let keys = (Array.isArray(vo.itemsTrans) ? vo.itemsTrans : []).map((item) => {
                 return `${vo.isObjValue ? o2j(item) : item}`
             })
 
-            return JSON.stringify(keys)
+            return uniqueKeys(keys)
         },
 
         isObjValue: function() {

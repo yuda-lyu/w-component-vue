@@ -7,10 +7,10 @@ import cvCellText from '../src/js/cvCellText.mjs'
 //行為表(判定依序):
 //  T1 null、undefined                                   -> ''
 //  T2 字串(wsemi isstr)                                  -> 經wsemi cstr, 原字串(含''與空白, 不trim)
-//  T3 數字(wsemi isnum, 含Infinity, 不含BigInt)與NaN      -> 經wsemi cstr, 即String(數字); Infinity為'Infinity'、NaN為'NaN'(JSON.stringify皆會得'null')
+//  T3 數字(wsemi isnum, 含Infinity)、BigInt與NaN         -> 即String(數字); Infinity為'Infinity'、NaN為'NaN'(JSON.stringify皆會得'null'), 123n為'123'
 //  T4 其他                                               -> JSON.stringify之結果(物件與陣列內之NaN依其規則得null)
 //  T5 其他, 但JSON.stringify結果非字串(函數、Symbol得undefined) -> ''
-//  T6 其他, 但JSON.stringify拋錯(循環參照、BigInt、toJSON或getter拋錯、已撤銷之Proxy) -> ''
+//  T6 其他, 但JSON.stringify拋錯(循環參照、內含BigInt、toJSON或getter拋錯、已撤銷之Proxy) -> ''
 //  T7 恆回字串、不拋錯、不改動輸入
 //下列各案以註解「格:」標明所對應之格
 
@@ -106,6 +106,13 @@ describe(`cvCellText`, function() {
             assert.strictEqual(JSON.stringify(NaN), 'null', '前提: JSON.stringify(NaN)為null, 兩條路徑結果不同')
         })
 
+        it(`BigInt回傳其十進位數字, 不失去位數`, function() { //格:T3
+            assert.strictEqual(cvCellText(123n), '123')
+            assert.strictEqual(cvCellText(0n), '0')
+            assert.strictEqual(cvCellText(-5n), '-5')
+            assert.strictEqual(cvCellText(12345678901234567890n), '12345678901234567890')
+        })
+
     })
 
     describe(`T4 其餘以JSON.stringify轉字串`, function() {
@@ -188,10 +195,8 @@ describe(`cvCellText`, function() {
             assert.strictEqual(cvCellText({ x: { y: mkCircularObj() } }), '')
         })
 
-        it(`BigInt(非isnum)使JSON.stringify拋錯, 回傳空字串; 內含BigInt之物件亦同`, function() { //格:T6
-            assert.throws(() => JSON.stringify(1n), TypeError, '前提: JSON.stringify(BigInt)拋錯')
-            assert.strictEqual(cvCellText(1n), '')
-            assert.strictEqual(cvCellText(0n), '')
+        it(`內含BigInt之物件與陣列使JSON.stringify拋錯, 回傳空字串`, function() { //格:T6
+            assert.throws(() => JSON.stringify([1n]), TypeError, '前提: JSON.stringify(內含BigInt)拋錯')
             assert.strictEqual(cvCellText({ a: 1n }), '')
             assert.strictEqual(cvCellText([1n]), '')
         })

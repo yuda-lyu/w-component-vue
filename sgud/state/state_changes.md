@@ -4,6 +4,8 @@
 
 ## 歷次驗證紀錄
 
+- 前次驗證:2026-12-28 cv1672(內容相同之項目一併勾選與取消、移除 `WPanelScrolly.viewHeightMax`、`WColorPickHsv` 改由監看與方法送出、`WColorSelect` 色塊換算、兩處測試缺口;外審後另加:色彩元件之顏色參數不可辨識時以預設顯示而不送出、`keyPickForObjItem` 所指之值可為陣列、色名;乙類 191 個數值屬性量測後列為已知限制;晚於 2.5.123;規則帳本二十、二十二、二十三):全套 `npm test` 2,418 通過、0 失敗,標準圖 0 張改變;機械變異 36/36 殺死(`colorSelectValue.mjs`、`WColorSelect.vue` 之改動)。共用之等待程式 `test/tools/settlePage.mjs` 增加「`WDynamicList` 已量得各列之高」之條件,使負載高時不再取到量測前之畫面.
+- 更前一次:2026-12-27 相依升版(wsemi 1.9.128、w-package-tools 1.1.43、w-playwright 1.0.18、w-screenctl 1.0.110;兩支背景程式檔重建,111 → 78 KB、95 → 62 KB;`e2e-imageCascading` 改由本機伺服器供圖):整套 2,344 通過、0 失敗(Chromium 161),標準圖無差異.
 - 前一次驗證:2026-12-27 cv1648b(分區版面之矮視窗、清單字串項目之過濾與 `kitem`、`WSlider` 放開定值、拖曳途中轉為不可編輯、彈窗之多指與不重送關閉、甲類數值屬性 276 個全數套用;晚於 2.5.121;規則帳本十三、二十、二十二～二十五)——全套 `npm test`(`quiet-run --lock`)**2344 passing／0 failing**,其後 `src`、`test`、`package.json` 未動(386 檔雜湊相同);有效值之輸出與改前逐一比對,不同者只有 `WJsonView` 之列號寬;標準圖只有 `color-select-flat-light-5-narrow` 依授權重產,其餘 0 張改變;機械變異未做.
 - 主控驗收(2026-12-27 09:42):全部 src 差異逐段讀過;外部審查所附 14 支重現程式中採納者皆已得應有結果;重產之標準圖 1 張審過合格.
 - 前一次驗證:2026-12-27 cv1648(直式選色器之矮視窗、`WImageCascading` 換圖、清單過濾後之點選、屬性之無效數值全面盤點、`WDrawer` 與四個元件之尺寸事件、`WPickSurface` 放開定值、彈窗之多指按下記錄;晚於 2.5.121;規則帳本二十二～二十五)——全套 `npm test`(`quiet-run --lock`)2114 passing／3 failing,3 案皆在 `unit-colorSelectFlat`,為測試之量測對象未隨版面結構調整,改正後該檔單獨 24 passing／0 failing;其後 `src` 未動,只改 5 支測試檔(`unit-colorSelectFlat`、`unit-colorSelectInput`、`unit-parseSpace`、`e2e-multiPointer`、`e2e-drawerAutoSwitch`)並各自重跑全綠,**全套尚未以定稿之測試再跑一次**;變異檢查只完成 `src/js` 之純函數(機械 24 項、逐點改回 5 項),元件部分未跑;標準圖 0 張改變.

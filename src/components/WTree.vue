@@ -289,7 +289,6 @@ import each from 'lodash-es/each.js'
 import get from 'lodash-es/get.js'
 import set from 'lodash-es/set.js'
 import map from 'lodash-es/map.js'
-import join from 'lodash-es/join.js'
 import min from 'lodash-es/min.js'
 import take from 'lodash-es/take.js'
 import takeRight from 'lodash-es/takeRight.js'
@@ -298,7 +297,6 @@ import size from 'lodash-es/size.js'
 import isEqual from 'lodash-es/isEqual.js'
 import isNumber from 'lodash-es/isNumber.js'
 import reverse from 'lodash-es/reverse.js'
-import remove from 'lodash-es/remove.js'
 import pullAt from 'lodash-es/pullAt.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
 import isInteger from 'lodash-es/isInteger.js'
@@ -307,7 +305,6 @@ import genID from 'wsemi/src/genID.mjs'
 import genPm from 'wsemi/src/genPm.mjs'
 import sep from 'wsemi/src/sep.mjs'
 import isarr from 'wsemi/src/isarr.mjs'
-import isp0int from 'wsemi/src/isp0int.mjs'
 import isobj from 'wsemi/src/isobj.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
@@ -318,11 +315,14 @@ import ispm from 'wsemi/src/ispm.mjs'
 import cint from 'wsemi/src/cint.mjs'
 import cdbl from 'wsemi/src/cdbl.mjs'
 import cstr from 'wsemi/src/cstr.mjs'
-import haskey from 'wsemi/src/haskey.mjs'
+import delay from 'wsemi/src/delay.mjs'
 import waitFun from 'wsemi/src/waitFun.mjs'
 import debounce from 'wsemi/src/debounce.mjs'
 import flattenTreeWk from '../js/flattenTreeWk.wk.umd.js'
 import globalMemory from '../js/globalMemory.mjs'
+import createLatestTask from '../js/createLatestTask.mjs'
+import createTreeChecker from '../js/createTreeChecker.mjs'
+import getTreeParents from '../js/getTreeParents.mjs'
 import parseSpace from '../js/parseSpace.mjs'
 import numOr, { lenOr } from '../js/numOr.mjs'
 import convertColor from '../js/convertColor.mjs'
@@ -345,15 +345,15 @@ let gm = globalMemory()
 
 
 /**
- * @vue-prop {Array|Object} [data=[]] 輸入資料陣列，預設[]，各元素配合slot顯示即可，slot內提供row與irow，對應原始rows內各元素與指標，另外各元素slot時不要用margin避免計算高度有誤差
+ * @vue-prop {Array|Object} [data=[]] 輸入資料陣列，預設[]，各元素配合slot顯示即可，slot內提供row與irow，對應原始rows內各元素與指標，另外各元素slot時不要用margin避免計算高度有誤差。連續變更時只顯示最後一次者；資料無法轉換(如內含函數)時保留前一次之內容，不是陣列或物件者清空
  * @vue-prop {Number} [viewHeightMax=400] 輸入顯示區最大高度，單位為px，若給予非數字則自動依照當前顯隱最高內容調整，預設400
  * @vue-prop {Number} [defaultDisplayLevel=null] 輸入初始展開層數數字，若輸入1就是預設展開至第1層，第2層(含)以下則都隱藏，若輸入null就是全展開，預設null
  * @vue-prop {Boolean} [activable=false] 輸入是否使用主動模式布林值，預設false
  * @vue-prop {Function} [funActive=null] 輸入主動模式時處理點擊項目函數，回傳true時代表點擊項目給予主動模式，回傳false代表點擊項目不給予主動模式，可應用於資料夾與有效項目之區隔，預設null
  * @vue-prop {Object} [itemActive={}] 輸入主動模式時外部給予主動模式項目物件，物件內至少要給予keyPrimary鍵值方能進行識別，預設{}
  * @vue-prop {Boolean} [selectable=false] 輸入是否具有勾選模式布林值，預設false
- * @vue-prop {Array} [selections=[]] 輸入勾選項目陣列，當selectable=true時才可使用，預設[]
- * @vue-prop {String} [keyPrimary='id'] 輸入可選項目為物件時，主鍵之欄位字串，預設'id'
+ * @vue-prop {Array} [selections=[]] 輸入勾選項目陣列，當selectable=true時才可使用，各項目以主鍵對應data之節點，主鍵之型別須與data相同。data或selections變更後依selections還原各節點之勾選，並於內容有差異時以update:selections事件送出整理後之結果(補齊子節點與父節點、剔除不存在於data者)；data為空、尚未轉換完成、轉換失敗，或主鍵重複時不送出，預設[]
+ * @vue-prop {String} [keyPrimary='id'] 輸入可選項目為物件時，主鍵之欄位字串，主鍵之值須不重複，數字與其文字(如1與'1')視為不同，預設'id'
  * @vue-prop {String} [keyText='text'] 輸入可選項目為物件時，顯示文字之欄位字串，預設'text'
  * @vue-prop {String} [keyChildren='children'] 輸入可選項目為物件時，所屬子項目之欄位字串，預設'children'
  * @vue-prop {String} [keyLocked='locked'] 輸入可選項目為物件時，禁止勾選之欄位字串，物件給予此欄位需為布林值，預設'locked'
@@ -996,6 +996,14 @@ export default {
 
         let vo = this
 
+        //使進行中之設定資料與還原勾選作廢, 其後不再寫入gm亦不再等待; ___destroyed___刻意不宣告於data使其為非響應式
+        vo.___destroyed___ = true
+        vo.___tagSetDataNow___ = null
+        vo.___tagSelectionsNow___ = null
+        if (vo.___convertTask___) {
+            vo.___convertTask___.drop()
+        }
+
         //remove
         if (vo.mmkey !== null) {
             gm.remove(vo.mmkey)
@@ -1379,36 +1387,57 @@ export default {
 
             //此次設定之代號, 於await之前取得並記於實例(刻意不宣告於data使其為非響應式), 供await之後比對; data經Worker轉換之耗時隨資料量而異, 較早之設定可能較晚完成, 較早之設定後到不得覆寫較晚一次之結果
             let tagSet = genID()
-            vo.___tagSetDataNow___ = tagSet
+
+            //___convertTask___, 轉換資料同時最多一個執行中與一個等待中, 使連續變更時不逐次轉換(刻意不宣告於data使其為非響應式)
+            if (!vo.___convertTask___) {
+                vo.___convertTask___ = createLatestTask()
+            }
 
             async function core() {
 
+                //check, 元件已移除者不處理
+                if (vo.___destroyed___) {
+                    return
+                }
+
+                //___tagSetDataNow___
+                vo.___tagSetDataNow___ = tagSet
+
                 //check, 不是陣列或物件者: 先前給過資料時以空陣列清除, 不留舊資料; 尚未給過資料者不處理
-                //  不以現有之rows判定: 前一次設定尚未完成時rows已移除而畫面仍為更早之資料
-                if (isarr(data) || isobj(data)) {
-                    vo.___hasSetData___ = true
+                //  不以現有之rows判定: 前一次設定尚未完成時rows與畫面仍為更早之資料
+                let bClear = !isarr(data) && !isobj(data)
+                if (bClear && !vo.___hasSetData___) {
+                    return 'data is not an array or object'
+                }
+                vo.___hasSetData___ = true
+
+                //___rowsState___, 顯示中之列可否供還原勾選比對(刻意不宣告於data使其為非響應式): 'waiting'代表設定中, 'latest'代表為最新之data, 'previous'代表最新之data轉換失敗而仍為前次之列; 設定中者不還原, 並使進行中之還原作廢
+                vo.___rowsState___ = 'waiting'
+                vo.___tagSelectionsNow___ = null
+
+                let rows = []
+                if (bClear) {
+
+                    //清除不須轉換, 並捨棄等待轉換之較早資料
+                    vo.___convertTask___.drop()
+
                 }
                 else {
-                    if (!vo.___hasSetData___) {
-                        return 'data is not an array or object'
+
+                    //cloneDeep
+                    let dataNow = cloneDeep(data)
+                    // console.log('setData data', cloneDeep(data))
+
+                    //getRowsFromData
+                    let r = await vo.___convertTask___.run(() => vo.getRowsFromData(dataNow))
+
+                    //check, 等待轉換期間已被較晚之設定取代
+                    if (!r.done) {
+                        return
                     }
-                    data = []
-                }
-
-                //mmkey, 產生mmkey要放在資料變更的地方, 否則須放在beforeMount, 且於vue-cli編譯情況下會有部份情境有問題
-                if (vo.mmkey !== null) {
-
-                    //remove
-                    gm.remove(vo.mmkey)
+                    rows = r.result
 
                 }
-
-                //cloneDeep
-                data = cloneDeep(data)
-                // console.log('setData data', cloneDeep(data))
-
-                //getRowsFromData
-                let rows = await vo.getRowsFromData(data)
 
                 //check, 已被較晚之設定取代則放棄(以最後一次為準), 不寫入rows
                 if (vo.___tagSetDataNow___ !== tagSet) {
@@ -1416,13 +1445,13 @@ export default {
                 }
                 // console.log('setData getRowsFromData rows', cloneDeep(rows))
 
-                //save
+                //save, 轉換成功後才取代前次之rows, 轉換失敗者保留前次之rows, 與畫面一致
                 //vo.rows = rows
                 gm.set(vo.mmkey, rows)
 
-                //wait wdl, 組件初始化時會先觸發computed才會有實體元素出現, 故得用waitFun等待
+                //wait wdl, 組件初始化時會先觸發computed才會有實體元素出現, 故得用waitFun等待; 已被取代或元件已移除者不再等待
                 await waitFun(() => {
-                    return vo.$refs.wdl !== undefined
+                    return vo.$refs.wdl !== undefined || vo.___tagSetDataNow___ !== tagSet
                 }, { attemptNum: 10000, timeInterval: 20 })
 
                 //check, 已被較晚之設定取代則放棄(以最後一次為準), 不設定rows
@@ -1430,15 +1459,40 @@ export default {
                     return
                 }
 
+                //isShown, rows是否已換上; wdl處理節點期間(如點選勾選後之更新)收到之rows只暫存, 待處理結束才換上
+                let isShown = () => {
+                    let items = vo.$refs.wdl ? vo.$refs.wdl.getRows() : null
+                    return isarr(items) && get(items, '0.row', null) === get(rows, 0, null)
+                }
+
+                //___restorePending___, 新的列其勾選狀態皆為未勾選, 故須重新還原勾選; 於換上前即記錄, 使換上後才被取代者亦由較晚之設定還原
+                vo.___restorePending___ = true
+
+                //restoreItems, 換上之前先還原勾選, 使新的列一顯示即為還原後之狀態; 否則顯示後隨即點選者會以全部未勾選之狀態計算, 送出後父層既有之勾選即遺失. 此處不送出, 換上後仍重新還原並判定是否送出
+                if (vo.selectable) {
+                    try {
+                        vo.selectionsTrans = vo.restoreItems(map(rows, (row) => ({ row }))) || vo.selectionsTrans
+                    }
+                    catch (err) {
+                        //主鍵重複者維持未勾選, 由換上後之還原報錯
+                    }
+                }
+
                 //setRows
                 if (vo.$refs.wdl) { //於async中組件切換時還是有可能消失
                     await vo.$refs.wdl.setRows(rows)
+                    await waitFun(() => {
+                        return isShown() || vo.___tagSetDataNow___ !== tagSet
+                    }, { attemptNum: 10000, timeInterval: 20 })
                 }
 
                 //check, 設定rows期間已被較晚之設定取代則放棄(後續處理由較晚之設定進行)
                 if (vo.___tagSetDataNow___ !== tagSet) {
                     return
                 }
+
+                //___rowsState___
+                vo.___rowsState___ = 'latest'
 
                 //defaultToggleItems
                 vo.defaultToggleItems()
@@ -1458,6 +1512,15 @@ export default {
             return core()
                 .catch((err) => {
                     console.log(err)
+
+                    //轉換失敗者仍顯示前次之列, 期間略過之還原勾選以前次之列補做
+                    if (vo.___tagSetDataNow___ === tagSet && vo.___rowsState___ === 'waiting') {
+                        vo.___rowsState___ = 'previous'
+                        if (vo.___restorePending___) {
+                            vo.updateSelections()
+                        }
+                    }
+
                 })
 
         },
@@ -1651,103 +1714,154 @@ export default {
 
         },
 
+        restoreItems: function(items) {
+            // console.log('methods restoreItems', items)
+            //依selections改寫各列之勾選狀態, 並回傳整理後之內容(補齊子節點與父節點, 剔除不存在者); 無列者回傳null; 主鍵重複者拋錯且不改寫
+
+            let vo = this
+
+            //check, 無列者無從比對, 父層可能先給空陣列再非同步給資料
+            if (size(items) === 0) {
+                return null
+            }
+
+            //kpInd, 建立各item的速查表, 由keyPrimary直接取得項目位於items陣列內的指標; 使用Map使主鍵1與'1'視為不同, 且主鍵可為任意字串; 全部檢查完才改寫各列, 主鍵重複者維持原狀
+            let kpInd = new Map()
+            each(items, (v, ind) => {
+
+                //pk
+                let pk = get(v.row.item, vo.keyPrimary)
+
+                //build kpInd
+                if (vo.isKey(pk)) {
+                    if (kpInd.has(pk)) {
+                        throw new Error(`Duplicate primary key[${vo.keyPrimary}] in items`)
+                    }
+                    kpInd.set(pk, ind)
+                }
+
+            })
+
+            //預設
+            each(items, (v) => {
+                v.row.checked = 'unchecked'
+            })
+
+            //checker
+            let checker = createTreeChecker(items, { keyPrimary: vo.keyPrimary, keyChildren: vo.keyChildren })
+
+            //each, 遍歷selections進行虛擬操作取得selectionsTrans
+            each(vo.selections, (v) => {
+
+                //ind
+                let ind = kpInd.get(get(v, vo.keyPrimary))
+
+                //check, 若節點原本的勾選狀態非checked, 才需要變更
+                if (ind !== undefined && items[ind].row.checked !== 'checked') {
+                    checker.check(ind, 'checked')
+                }
+
+            })
+
+            return checker.getSelections()
+
+        },
+
         updateSelections: function() {
             // console.log('methods updateSelections')
 
             let vo = this
 
+            //check
+            if (!vo.selectable) {
+                return
+            }
+
+            //check, 列資料尚未備妥(第一次設定未完成, 或較新之data正在轉換)者不處理, 由setData於設定完成或失敗後重做
+            if (vo.___rowsState___ !== 'latest' && vo.___rowsState___ !== 'previous') {
+                vo.___restorePending___ = true
+                return
+            }
+
+            //check, 內容相同之還原正在進行者不重新開始: 父層重繪皆給內容相同之新陣列者, 每次重新開始則永不完成
+            if (vo.___tagSelectionsNow___ && isEqual(vo.___selectionsNow___, vo.selections)) {
+                return
+            }
+
+            //___tagSelectionsNow___, 此次還原之代號, 於await之前取得並記於實例(刻意不宣告於data使其為非響應式), 供await之後比對; 還原期間selections或data再次改變、元件移除者, 只有最後一次可寫入與送出. 結束時清除
+            let tag = genID()
+            vo.___tagSelectionsNow___ = tag
+            let isNow = () => vo.___tagSelectionsNow___ === tag
+            let finish = () => {
+                if (isNow()) {
+                    vo.___tagSelectionsNow___ = null
+                }
+            }
+
+            //check, 顯示中之列已還原且勾選未變者不處理
+            if (!vo.___restorePending___ && isEqual(vo.selectionsTrans, vo.selections)) {
+                finish()
+                return
+            }
+
             async function core() {
-                let selectionsTrans = [] //由外部selections變更時, 直接由空的selectionsTrans進行重產
+                let selectionsTrans = null //由外部selections變更時, 直接由空的selectionsTrans進行重產, 完成比對後才有值
 
-                //check
-                if (!vo.selectable) {
-                    return
-                }
+                //___restorePending___, 完成前被取代者, 各列之勾選狀態可能已改寫, 故由較晚者重做
+                vo.___restorePending___ = true
+                vo.___selectionsNow___ = cloneDeep(vo.selections)
 
-                //check
-                if (isEqual(vo.selectionsTrans, vo.selections)) {
-                    return
-                }
-
-                //wait wdl, 組件初始化時會先觸發computed才會有實體元素出現, 故得用waitFun等待
+                //wait wdl, 組件初始化時會先觸發computed才會有實體元素出現, 故得用waitFun等待; 已被取代或元件已移除者不再等待
                 await waitFun(() => {
-                    return vo.$refs.wdl !== undefined
+                    return vo.$refs.wdl !== undefined || !isNow()
                 }, { attemptNum: 10000, timeInterval: 20 })
+
+                //check, 已被取代或元件已移除
+                if (!isNow()) {
+                    return
+                }
 
                 //opt
                 let opt = {
                     fun: function(items) {
                         // console.log('items', cloneDeep(items))
-
-                        //kpInd, 建立各item的速查表, 由keyPrimary直接取得項目位於items陣列內的指標
-                        let kpInd = {}
-                        each(items, (v, ind) => {
-
-                            //pk
-                            let pk = get(v, `row.item.${vo.keyPrimary}`)
-
-                            //build kpInd
-                            if (haskey(kpInd, pk)) {
-                                throw new Error(`Duplicate primary key[${vo.keyPrimary}] in items`)
-                            }
-                            else {
-                                kpInd[pk] = ind
-                            }
-
-                            //預設
-                            items[ind].row.checked = 'unchecked'
-
-                        })
-
-                        //selections
-                        let selections = cloneDeep(vo.selections)
-
-                        //each, 遍歷selections進行虛擬操作取得selectionsTrans
-                        each(selections, (v) => {
-
-                            //pk
-                            let pk = v[vo.keyPrimary]
-
-                            //ind
-                            let ind = kpInd[pk]
-
-                            //check
-                            if (isp0int(ind)) {
-
-                                //checked
-                                let checked = items[ind].row.checked
-
-                                //check, 若節點原本的勾選狀態非checked, 才需要呼叫
-                                if (checked !== 'checked') {
-
-                                    //modify
-                                    checked = 'checked'
-
-                                    //checkItemsCore
-                                    vo.checkItemsCore(selectionsTrans, items, ind, checked)
-
-                                }
-
-                            }
-
-                        })
-
+                        selectionsTrans = vo.restoreItems(items)
                     }
                 }
 
                 //processItems
-                if (vo.$refs.wdl) { //於async中組件切換時還是有可能消失
-                    await vo.$refs.wdl.processItems(opt)
+                await vo.$refs.wdl.processItems(opt)
+
+                //check
+                if (!isNow()) {
+                    return
+                }
+
+                //___restorePending___
+                vo.___restorePending___ = false
+
+                //check, 無列或主鍵重複而未比對者, 不改內部勾選亦不送出
+                if (selectionsTrans === null) {
+                    return
                 }
 
                 //save
                 vo.selectionsTrans = selectionsTrans
 
+                //check, 顯示前次之列者(最新之data轉換失敗)其比對結果不是最新資料之結果, 不送出
+                if (vo.___rowsState___ !== 'latest') {
+                    return
+                }
+
                 //emit, 要放在wdl更新後才觸發事件; emit前以isEqual守門, 若重產之selectionsTrans已等價於外部傳入selections則不emit, 避免多組件共用同一selections時各棵async完成時序差致輪流emit互相觸發之無限循環
                 if (!isEqual(selectionsTrans, vo.selections)) {
-                    setTimeout(() => {
+                    await delay(20)
+
+                    //check, 延後期間已被取代或元件已移除者不送出; 共用同一selections之他組件已先送出相同內容者, 其變更使本次被取代
+                    if (isNow()) {
                         vo.$emit('update:selections', cloneDeep(selectionsTrans))
-                    }, 20)
+                    }
+
                 }
 
             }
@@ -1757,86 +1871,7 @@ export default {
                 .catch((err) => {
                     console.log(err)
                 })
-
-        },
-
-        addSelection: function(selections, item) {
-            //console.log('methods addSelection', selections, item.text, item)
-
-            let vo = this
-
-            //pk
-            let pk = get(item, vo.keyPrimary, null)
-
-            //push
-            if (pk !== null) {
-
-                //find
-                let r = find(selections, { [vo.keyPrimary]: pk })
-
-                //check, 若無項目物件則新增
-                if (!r) {
-
-                    //複製項目物件, 僅儲存非keyChildren的key, 避免複製父層物件時使用過多記憶體
-                    let t = {}
-                    each(item, (v, k) => {
-                        if (k !== vo.keyChildren && k !== 'level' && k !== 'nk' && k !== 'msg') { //
-                            t[k] = cloneDeep(v)
-                        }
-                    })
-
-                    //push, 會直接修改selections的記憶體
-                    selections.push(t)
-
-                }
-
-            }
-
-        },
-
-        removeSelection: function(selections, item) {
-            //console.log('methods removeSelection', selections, item.text, item)
-
-            let vo = this
-
-            //pk
-            let pk = get(item, vo.keyPrimary, null)
-
-            //push
-            if (pk !== null) {
-
-                //find
-                let r = find(selections, { [vo.keyPrimary]: pk })
-
-                //check, 若有項目物件則刪除
-                if (r) {
-
-                    //remove, 直接修改selections的記憶體
-                    remove(selections, { [vo.keyPrimary]: pk })
-
-                }
-
-            }
-
-        },
-
-        modifySelection: function(selections, checkedOld, checkedNew, item) {
-            //console.log('methods modifySelection', selections, checkedOld, checkedNew, item)
-
-            let vo = this
-
-            //check
-            if (checkedOld === checkedNew) {
-                return
-            }
-
-            //call
-            if (checkedNew === 'checked') {
-                vo.addSelection(selections, item)
-            }
-            else {
-                vo.removeSelection(selections, item)
-            }
+                .finally(finish)
 
         },
 
@@ -1846,14 +1881,6 @@ export default {
             let vo = this
 
             return vo.getLevelDiff(ind) > 0
-        },
-
-        hasChildrenFromItems: function(items, ind) {
-            //console.log('methods hasChildrenFromItems', items, ind)
-
-            let vo = this
-
-            return vo.getLevelDiffFromItems(items, ind) > 0
         },
 
         getRows: function() {
@@ -2361,278 +2388,6 @@ export default {
 
         },
 
-        getAllParentIndex: function(items, ind) {
-            //console.log('methods getAllParentIndex', items, ind)
-            //取得全部父層節點指標與path
-
-            let vo = this
-
-            //selfInd
-            let selfInd = ind
-
-            //無限迴圈尋找
-            let inds = []
-            while (true) {
-
-                //parentInd
-                let parentInd = vo.getParentIndex(items, selfInd)
-
-                //break
-                if (parentInd === null) {
-                    break
-                }
-
-                //push
-                inds.push(parentInd)
-
-                //save
-                selfInd = parentInd
-
-            }
-
-            //path
-            let path = join(reverse(inds), '-')
-
-            return {
-                inds,
-                path,
-            }
-        },
-
-        getParentIndex: function(items, ind) {
-            //console.log('methods getParentIndex', items, ind)
-            //取得父層節點指標
-
-            //level
-            let level = get(items, `${ind}.row.item.level`, null)
-            if (level === null) {
-                return null
-            }
-
-            //往前偵測
-            for (let i = ind - 1; i >= 0; i--) {
-
-                //levelNow
-                let levelNow = get(items, `${i}.row.item.level`, null)
-                if (levelNow === null) {
-                    return null
-                }
-
-                //若已出現父層節點, 繼續算則不可能出現同層節點, 可跳出迴圈加速
-                if (level > levelNow) {
-                    return i
-                }
-
-            }
-
-            return null //找不到父層節點
-        },
-
-        checkItemsCore: function(selections, items, ind, checked) {
-            //console.log('methods checkItemsCore', selections, items, ind, checked)
-            //由外部傳入selections並直接修改記憶體, 外部selections需先cloneDeep用以計算本次操作所增減項目
-
-            let vo = this
-
-            //本身節點變更checked
-            function modifySelf(selections, ind, checked) {
-
-                //checkedOld
-                let checkedOld = items[ind].row.checked
-
-                //save checked
-                items[ind].row.checked = checked
-
-                //modifySelection
-                vo.modifySelection(selections, checkedOld, checked, items[ind].row.item)
-
-            }
-
-            //若有子節點, 則變更所屬子節點
-            function modifyChildren(selections, ind, checked) {
-                if (vo.hasChildrenFromItems(items, ind)) {
-
-                    //level
-                    let level = get(items, `${ind}.row.item.level`, null)
-                    if (level === null) {
-                        console.log('invalid items[i].row.item.level')
-                        return
-                    }
-
-                    //modify checked
-                    for (let i = ind + 1; i < items.length; i++) {
-                        //點擊節點後之各子節點
-
-                        //levelNow
-                        let levelNow = get(items, `${i}.row.item.level`, null)
-                        if (levelNow === null) {
-                            console.log('invalid items[i].row.item.level')
-                            return
-                        }
-
-                        //偵測至與點擊節點同層或父層之節點, 代表已處理完畢全部所屬子節點, 可跳出迴圈加速
-                        if (level >= levelNow) {
-                            break
-                        }
-                        //console.log(`[${items[i].row.item.name}]`, 'level', level, 'levelNow', levelNow)
-
-                        //checkedOld
-                        let checkedOld = items[i].row.checked
-
-                        //save checked
-                        items[i].row.checked = checked
-
-                        //modifySelection
-                        vo.modifySelection(selections, checkedOld, checked, items[i].row.item)
-
-                    }
-
-                }
-            }
-
-            //偵測全部同層的checked狀態, 回傳為父層節點的checked狀態
-            function detectSameLevelChecked(ind) {
-
-                //level
-                let level = get(items, `${ind}.row.item.level`, null)
-                if (level === null) {
-                    console.log('invalid items[i].row.item.level')
-                    return null
-                }
-
-                //sameLevelInds, 把點擊節點先加入至偵測清單
-                let sameLevelInds = [{
-                    ind,
-                    checked: get(items, `${ind}.row.checked`, ''),
-                }]
-
-                //往前偵測
-                for (let i = ind - 1; i >= 0; i--) {
-
-                    //levelNow
-                    let levelNow = get(items, `${i}.row.item.level`, null)
-                    if (levelNow === null) {
-                        console.log('invalid items[i].row.item.level')
-                        return
-                    }
-
-                    //若已出現父層節點, 繼續算則不可能出現同層節點, 可跳出迴圈加速
-                    if (level > levelNow) {
-                        break
-                    }
-
-                    //若為同層節點才加入偵測清單
-                    if (level === levelNow) {
-
-                        //push
-                        sameLevelInds.push({
-                            ind: i,
-                            checked: get(items, `${i}.row.checked`, ''),
-                        })
-
-                    }
-
-                }
-
-                //往後偵測
-                for (let i = ind + 1; i < items.length; i++) {
-
-                    //levelNow
-                    let levelNow = get(items, `${i}.row.item.level`, null)
-                    if (levelNow === null) {
-                        console.log('invalid items[i].row.item.level')
-                        return
-                    }
-
-                    //若已出現父層節點, 繼續算不可能出現同層節點, 可跳出迴圈加速
-                    if (level > levelNow) {
-                        break
-                    }
-
-                    //若為同層節點才加入偵測清單
-                    if (level === levelNow) {
-
-                        //push
-                        sameLevelInds.push({
-                            ind: i,
-                            checked: get(items, `${i}.row.checked`, ''),
-                        })
-
-                    }
-
-                }
-
-                //count
-                let nAll = size(sameLevelInds)
-                let nChecked = 0
-                let nUnchecked = 0
-                each(sameLevelInds, (v) => {
-                    if (v.checked === 'checked') {
-                        nChecked += 1
-                    }
-                    else if (v.checked === 'unchecked') {
-                        nUnchecked += 1
-                    }
-                })
-
-                if (nChecked === nAll) {
-                    return 'checked'
-                }
-                else if (nUnchecked === nAll) {
-                    return 'unchecked'
-                }
-                return 'checkedPartially'
-            }
-
-            //調整全部父層節點的checked狀態
-            function modifyParent(selections, ind) {
-
-                //parentInd, 父層節點指標
-                let parentInd = vo.getParentIndex(items, ind)
-
-                //check
-                if (parentInd === null) {
-                    return
-                }
-
-                //取得父層節點與checked資訊
-                let parent = get(items, parentInd, null)
-                let parentCheckedOld = get(parent, 'row.checked', '')
-                let parentCheckedNew = detectSameLevelChecked(ind) //偵測與自己同層節點的checked資訊, 代表父層應該的checked
-
-                //比對父層現在與應該checked是否不同, 若不同則覆寫
-                if (parentCheckedOld !== parentCheckedNew) {
-
-                    //parentCheckedOld
-                    let parentCheckedOld = items[parentInd].row.checked
-
-                    //save checked
-                    items[parentInd].row.checked = parentCheckedNew
-
-                    //modifySelection
-                    vo.modifySelection(selections, parentCheckedOld, parentCheckedNew, items[parentInd].row.item)
-
-                    //modifyParent, 遞迴繼續查找父層節點
-                    modifyParent(selections, parentInd)
-
-                }
-
-            }
-
-            //modifySelf
-            modifySelf(selections, ind, checked)
-            // console.log(vo.mmkey, 'modifySelf selections', cloneDeep(selections))
-
-            //modifyChildren
-            modifyChildren(selections, ind, checked)
-            // console.log(vo.mmkey, 'modifyChildren selections', cloneDeep(selections))
-
-            //modifyParent
-            modifyParent(selections, ind)
-            // console.log(vo.mmkey, 'modifyParent selections', cloneDeep(selections))
-
-        },
-
         checkItems: function(item) {
             // console.log('methods checkItems', item)
 
@@ -2674,8 +2429,12 @@ export default {
                             checked = 'checked'
                         }
 
-                        //checkItemsCore
-                        vo.checkItemsCore(selectionsTrans, items, ind, checked)
+                        //check
+                        let checker = createTreeChecker(items, { keyPrimary: vo.keyPrimary, keyChildren: vo.keyChildren, selections: selectionsTrans })
+                        checker.check(ind, checked)
+
+                        //selectionsTrans
+                        selectionsTrans = checker.getSelections()
 
                     }
                 }
@@ -2752,7 +2511,8 @@ export default {
                 let kws = sep(vo.filterKeywordsTrans.toLowerCase(), ' ')
 
                 //針對各項目偵測過濾
-                let pathHasShow = {} //儲存已經強制顯示的父層鏈
+                let parents = getTreeParents(items)
+                let kpParentShow = new Uint8Array(items.length) //儲存已經強制顯示的父層節點
                 for (let i = 0; i < items.length; i++) {
 
                     //預設不可見
@@ -2809,25 +2569,10 @@ export default {
                         //此節點顯示
                         items[i].filterShow = true
 
-                        //getAllParentIndex, 取得全部父層資訊
-                        let pai = vo.getAllParentIndex(items, i)
-
-                        //若有找到一個以上的父層
-                        if (pai.path !== '') {
-
-                            //若尚未處理過此父層鏈
-                            if (!haskey(pathHasShow, pai.path)) {
-
-                                //針對各父層設定filterShow=true
-                                each(pai.inds, (ind) => {
-                                    items[ind].filterShow = true
-                                })
-
-                                //儲存此父層鏈, 避免下次重複設定減少功耗
-                                pathHasShow[pai.path] = pai
-
-                            }
-
+                        //各層父節點皆設為顯示, 已處理過者其上各層亦已處理
+                        for (let p = parents[i]; p >= 0 && !kpParentShow[p]; p = parents[p]) {
+                            items[p].filterShow = true
+                            kpParentShow[p] = 1
                         }
 
                         //searchingResults

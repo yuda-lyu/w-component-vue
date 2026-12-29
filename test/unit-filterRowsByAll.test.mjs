@@ -2,14 +2,17 @@ import assert from 'assert'
 import filterRowsByAll from '../src/js/filterRowsByAll.mjs'
 
 
-//filterRowsByAll(rows, filterall)之契約測試: 表格全表過濾, 以各列全部欄位值串接後判斷是否含有filterall
+//filterRowsByAll(rows, filterall, opt)之契約測試: 表格全表過濾, 逐欄判斷是否含有關鍵字
 //
 //行為表(判定依序):
 //  F1 rows不是陣列                   -> [](先於F2判定, 與filterall無關)
-//  F2 filterall為''                  -> 回傳輸入之同一陣列(同一參照, 不過濾)
-//  F3 其餘: 各列以join(values(row), '')串接全部欄位值(無分隔字元, null與undefined為空), 經wsemi binstr判斷是否含有filterall
-//     (區分大小寫、字面比對、非空字串才有效), 含有者保留 -> 回傳保留之列所組成之新陣列(順序同輸入、列為同一參照)
+//  F2 filterall為''或其他無效值       -> 視同未給, 回傳輸入之同一陣列(同一參照, 不過濾)
+//  F3 其餘: 各列逐欄比對, 任一欄之文字含有關鍵字(區分大小寫、字面比對, null與undefined為空)即保留, 不跨欄
+//     -> 回傳保留之列所組成之新陣列(順序同輸入、列為同一參照)
 //  F4 不改動輸入之rows與各列
+//  F5 filterall為陣列                -> 多個關鍵字, 任一關鍵字於任一欄命中即保留; 無效之元素略去, 全部無效視同未給
+//  F6 opt.keys                       -> 只比對指定之欄位, 取值規則同pickRowsByKeys; 空陣列為無欄位參與
+//  F7 opt.getText(value, key, row)   -> 以其回傳之文字比對
 //下列各案以註解「格:」標明所對應之格
 
 
@@ -70,9 +73,28 @@ describe(`filterRowsByAll`, function() {
 
     })
 
-    describe(`F3 依各列全部欄位值之串接過濾`, function() {
+    describe(`F2 filterall為其他無效值視同未給`, function() {
 
-        it(`保留串接後含有filterall之列, 列序同輸入、列為同一參照`, function() { //格:F3
+        it(`null、undefined、NaN、布林、物件、函數、Symbol皆不過濾, 回傳同一參照`, function() { //格:F2
+            let rows = mkRows()
+            rows.push({ id: 6, name: 'null', city: 'true' })
+            for (let v of [null, undefined, NaN, true, false, {}, { a: 1 }, () => 'Tai', Symbol('Tai')]) {
+                assert.ok(filterRowsByAll(rows, v) === rows, String(v))
+            }
+            assert.ok(filterRowsByAll(rows) === rows, '不給')
+        })
+
+        it(`數字為有效關鍵字, 以其文字比對(0亦同)`, function() { //格:F3(與F2之界線)
+            let rows = [{ a: 10 }, { a: 'x3' }, { a: 25 }]
+            assert.deepStrictEqual(filterRowsByAll(rows, 0), [{ a: 10 }])
+            assert.deepStrictEqual(filterRowsByAll(rows, 3), [{ a: 'x3' }])
+        })
+
+    })
+
+    describe(`F3 逐欄比對過濾`, function() {
+
+        it(`保留任一欄含有filterall之列, 列序同輸入、列為同一參照`, function() { //格:F3
             let rows = mkRows()
             let r = filterRowsByAll(rows, 'Tai')
             assert.strictEqual(r.length, 4)
@@ -114,26 +136,27 @@ describe(`filterRowsByAll`, function() {
             assert.deepStrictEqual(filterRowsByAll(rows, 'rain'), [{ a: 'rain' }])
         })
 
-        it(`欄位值以空字串串接(無分隔字元): 可跨欄位比對, 含分隔字元之filterall不符`, function() { //格:F3
-            let rows = [{ a: 'abc', b: 1 }, { a: 'abc', b: 2 }]
-            assert.deepStrictEqual(filterRowsByAll(rows, 'c1'), [{ a: 'abc', b: 1 }]) //'abc1'含'c1'
-            assert.deepStrictEqual(filterRowsByAll(rows, 'c2'), [{ a: 'abc', b: 2 }])
-            assert.deepStrictEqual(filterRowsByAll(rows, 'c,1'), []) //若以逗號串接才會符合
-            assert.deepStrictEqual(filterRowsByAll(rows, 'c 1'), [])
+        it(`各欄分開比對: 關鍵字跨相鄰兩欄之文字者不符, 與鍵之順序無關`, function() { //格:F3
+            let rows = [{ a: 'abc', b: 1 }, { b: 1, a: 'abc' }, { a: 'xc1', b: 2 }]
+            assert.deepStrictEqual(filterRowsByAll(rows, 'c1'), [{ a: 'xc1', b: 2 }])
+            assert.deepStrictEqual(filterRowsByAll(rows, '1a'), [])
+            assert.deepStrictEqual(filterRowsByAll(rows, 'c,1'), [])
+            assert.strictEqual(filterRowsByAll([{ a: 'a', b: 'b' }], 'ab').length, 0)
+            assert.strictEqual(filterRowsByAll([{ b: 'b', a: 'a' }], 'ba').length, 0)
         })
 
-        it(`串接順序依鍵序: 'ba'不符{a:'a', b:'b'}而'ab'符合`, function() { //格:F3
-            let rows = [{ a: 'a', b: 'b' }]
-            assert.strictEqual(filterRowsByAll(rows, 'ab').length, 1)
-            assert.strictEqual(filterRowsByAll(rows, 'ba').length, 0)
+        it(`命中之欄位於首欄、中間欄、末欄皆保留`, function() { //格:F3
+            let rows = [{ a: 'k', b: 'x', c: 'y' }, { a: 'x', b: 'k', c: 'y' }, { a: 'x', b: 'y', c: 'k' }, { a: 'x', b: 'y', c: 'z' }]
+            assert.deepStrictEqual(filterRowsByAll(rows, 'k'), rows.slice(0, 3))
         })
 
         it(`null與undefined視為空(不產生'null'、'undefined'字樣), 布林以其字串形式參與`, function() { //格:F3
             let rows = [{ a: 'x', b: null, c: undefined, d: 'y' }, { a: true, b: false }]
-            assert.strictEqual(filterRowsByAll(rows, 'xy').length, 1) //null與undefined串成空
+            assert.strictEqual(filterRowsByAll(rows, 'x').length, 1)
             assert.strictEqual(filterRowsByAll(rows, 'null').length, 0)
             assert.strictEqual(filterRowsByAll(rows, 'undefined').length, 0)
-            assert.strictEqual(filterRowsByAll(rows, 'truefalse').length, 1)
+            assert.strictEqual(filterRowsByAll(rows, 'true').length, 1)
+            assert.strictEqual(filterRowsByAll(rows, 'false').length, 1)
         })
 
         it(`filterall以字面比對: 正規式與萬用字元之特殊字元無特殊意義`, function() { //格:F3
@@ -156,7 +179,14 @@ describe(`filterRowsByAll`, function() {
             assert.deepStrictEqual(filterRowsByAll(rows, '北市'), [{ n: '台北市' }])
         })
 
-        it(`串接後為空字串之列(null列、undefined列、空物件、值皆為空)不被保留, 且不拋錯`, function() { //格:F3
+        it(`欄位值不可轉文字(無原型之物件、Symbol)者視為空, 不拋錯, 同列之其他欄照常比對`, function() { //格:F3
+            let rows = [{ a: Object.create(null), b: 'x1' }, { a: Symbol('x'), b: 'y' }]
+            let r = filterRowsByAll(rows, 'x')
+            assert.strictEqual(r.length, 1)
+            assert.ok(r[0] === rows[0])
+        })
+
+        it(`無任何文字之列(null列、undefined列、空物件、值皆為空)不被保留, 且不拋錯`, function() { //格:F3
             let rows = [null, undefined, {}, { a: null }, { a: '', b: undefined }, { a: 'x' }]
             let r = filterRowsByAll(rows, 'x')
             assert.deepStrictEqual(r, [{ a: 'x' }])
@@ -207,27 +237,105 @@ describe(`filterRowsByAll`, function() {
 
     })
 
+    describe(`F5 filterall為陣列`, function() {
+
+        it(`任一關鍵字於任一欄命中即保留, 不同關鍵字可命中不同欄與不同列`, function() { //格:F5
+            let rows = mkRows()
+            assert.deepStrictEqual(filterRowsByAll(rows, ['Bob', 'Hsin']).map((x) => x.id), [2, 4])
+            assert.deepStrictEqual(filterRowsByAll(rows, ['Alice', 'zzz']).map((x) => x.id), [1])
+            assert.deepStrictEqual(filterRowsByAll(rows, [3, 'Erin']).map((x) => x.id), [3, 5])
+            assert.deepStrictEqual(filterRowsByAll(rows, ['zzz']), [])
+        })
+
+        it(`無效之元素略去; 全部無效或空陣列視同未給, 回傳同一參照`, function() { //格:F5
+            let rows = mkRows()
+            assert.deepStrictEqual(filterRowsByAll(rows, ['', null, 'Bob']).map((x) => x.id), [2])
+            for (let v of [[], [''], [null, undefined, NaN, {}]]) {
+                assert.ok(filterRowsByAll(rows, v) === rows)
+            }
+        })
+
+    })
+
+    describe(`F6 opt.keys指定參與比對之欄位`, function() {
+
+        it(`只比對指定之欄位, 其餘欄位含關鍵字者不保留`, function() { //格:F6
+            let rows = [{ id: 'k1', name: 'a' }, { id: 'x2', name: 'k' }]
+            assert.deepStrictEqual(filterRowsByAll(rows, 'k', { keys: ['name'] }), [{ id: 'x2', name: 'k' }])
+            assert.deepStrictEqual(filterRowsByAll(rows, 'k', { keys: ['name', 'id'] }), rows)
+        })
+
+        it(`鍵可為路徑; 列無此欄位者視為空; 內建成員名只認自有欄位`, function() { //格:F6
+            let rows = [{ a: { b: 'k' } }, { a: 'k' }, null, JSON.parse('{"constructor": "Object"}')]
+            assert.deepStrictEqual(filterRowsByAll(rows, 'k', { keys: ['a.b'] }), [{ a: { b: 'k' } }])
+            let r = filterRowsByAll(rows, 'Object', { keys: ['constructor'] })
+            assert.strictEqual(r.length, 1)
+            assert.ok(r[0] === rows[3])
+        })
+
+        it(`空陣列為無欄位參與: 有關鍵字時回傳[], 無關鍵字時仍回傳同一參照`, function() { //格:F6
+            let rows = mkRows()
+            assert.deepStrictEqual(filterRowsByAll(rows, 'Tai', { keys: [] }), [])
+            assert.ok(filterRowsByAll(rows, '', { keys: [] }) === rows)
+        })
+
+        it(`keys或opt不是有效值者, 比對全部欄位`, function() { //格:F6
+            let rows = mkRows()
+            for (let opt of [undefined, null, {}, 5, { keys: null }, { keys: 'name' }, { getText: 'x' }]) {
+                assert.deepStrictEqual(filterRowsByAll(rows, 'Tai', opt).map((x) => x.id), [1, 2, 3, 5])
+            }
+        })
+
+    })
+
+    describe(`F7 opt.getText取欄位文字`, function() {
+
+        it(`以其回傳之文字比對, 傳入欄位值、鍵與該列; 可與keys並用`, function() { //格:F7
+            let rows = [{ s: 0, t: 'p' }, { s: 1, t: 'q' }]
+            let calls = []
+            let getText = (value, key, row) => {
+                calls.push([value, key, rows.indexOf(row)])
+                return key === 's' ? ['停用', '啟用'][value] : value
+            }
+            assert.deepStrictEqual(filterRowsByAll(rows, '啟用', { getText }), [{ s: 1, t: 'q' }])
+            assert.deepStrictEqual(calls, [[0, 's', 0], ['p', 't', 0], [1, 's', 1]], '命中後不再取同列之其餘欄')
+            assert.deepStrictEqual(filterRowsByAll(rows, '0', { getText }), [], '不再以原值比對')
+            assert.deepStrictEqual(filterRowsByAll(rows, 'q', { getText, keys: ['s'] }), [])
+            calls = []
+            assert.deepStrictEqual(filterRowsByAll(rows, '啟用', { getText, keys: ['s'] }), [{ s: 1, t: 'q' }])
+            assert.deepStrictEqual(calls, [[0, 's', 0], [1, 's', 1]], '給予keys者亦傳入鍵與該列')
+        })
+
+        it(`回傳null、undefined者視為空, 回傳數字者以其文字比對`, function() { //格:F7
+            let rows = [{ a: 'x' }]
+            assert.deepStrictEqual(filterRowsByAll(rows, 'null', { getText: () => null }), [])
+            assert.deepStrictEqual(filterRowsByAll(rows, 'undefined', { getText: () => undefined }), [])
+            assert.deepStrictEqual(filterRowsByAll(rows, '2', { getText: () => 123 }), rows)
+        })
+
+    })
+
     describe(`端到端: 以過濾結果驅動表格顯示之不變式`, function() {
 
-        it(`各filterall之結果列數 = 逐列以串接字串indexOf獨立算出之列數(10列 x 多個filterall)`, function() { //格:F3
+        it(`各filterall之結果列 = 逐列逐欄以indexOf獨立算出之列(10列 x 多個filterall)`, function() { //格:F3
             let rows = []
             for (let i = 0; i < 10; i++) {
                 rows.push({ id: i, name: `user${i}`, tag: i % 2 === 0 ? 'even' : 'odd', note: i % 3 === 0 ? null : `n${i * 7}` })
             }
-            //以字面寫出之各列串接字串(欄序id、name、tag、note, note為null者串為空), 期望以indexOf獨立算出, 不呼叫被測函數
-            let joined = [
-                '0user0even',
-                '1user1oddn7',
-                '2user2evenn14',
-                '3user3odd',
-                '4user4evenn28',
-                '5user5oddn35',
-                '6user6even',
-                '7user7oddn49',
-                '8user8evenn56',
-                '9user9odd',
+            //以字面寫出之各列各欄文字(欄序id、name、tag、note), 期望以indexOf獨立算出, 不呼叫被測函數
+            let texts = [
+                ['0', 'user0', 'even', ''],
+                ['1', 'user1', 'odd', 'n7'],
+                ['2', 'user2', 'even', 'n14'],
+                ['3', 'user3', 'odd', ''],
+                ['4', 'user4', 'even', 'n28'],
+                ['5', 'user5', 'odd', 'n35'],
+                ['6', 'user6', 'even', ''],
+                ['7', 'user7', 'odd', 'n49'],
+                ['8', 'user8', 'even', 'n56'],
+                ['9', 'user9', 'odd', ''],
             ]
-            let expectedIds = (f) => joined.map((s, i) => (s.indexOf(f) !== -1 ? i : -1)).filter((i) => i >= 0)
+            let expectedIds = (f) => texts.map((ts, i) => (ts.some((t) => t.indexOf(f) !== -1) ? i : -1)).filter((i) => i >= 0)
             for (let f of ['user', 'even', 'odd', 'n7', 'n14', 'user1', '0user0', 'even1', 'zzz', 'dd', 'ven', '5', 'n']) {
                 let r = filterRowsByAll(rows, f)
                 assert.deepStrictEqual(r.map((x) => x.id), expectedIds(f), `filterall=${f}`)

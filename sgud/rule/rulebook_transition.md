@@ -66,6 +66,10 @@
 | `test/tools/e2e-setup.mjs`(共用層;`openPage` 攔下非本機之 http(s) 請求並記入 `logs.external`) | `unit-openPage`、所有 `e2e-*` 與 `unit-createTransitionState`、`unit-buildPopper`、`unit-buildPopperTrigger`、`unit-popupKeyboardFocus`、`unit-workerFuncs`、`unit-timedayWeekday`、`unit-launchWiring`(啟動點改動時) |
 | `WButtonCircle.vue`、`WTreeIconToggle.vue` | `e2e-hover` |
 | `WExplorer.vue`(`convertItems` 之錯誤處理) | `e2e-explorerError` |
+| `WExplorer.vue`(刪除、改名、移動)、`src/js/explorerItems.mjs` | `unit-explorerItems`、`e2e-explorerOperate`(第五節) |
+| `WTree.vue`、`WJsonView.vue`(設定資料、勾選、過濾)、`src/js/createLatestTask.mjs`、`createTreeChecker.mjs`、`getTreeParents.mjs` | `unit-createLatestTask`、`unit-createTreeChecker`、`unit-treeData`、`e2e-treeDataOverlap`、`unit-invalidProps`(第九、二十六節) |
+| 選項類元件(`WGroupChipCheck.vue`、`WGroupIconCheck.vue`、`WInputCheckbox.vue`、`WListExpand.vue`、`WGroupTags.vue`、`WGroupDragdrop.vue`)之項目與現值、`src/js/getItemText.mjs`、`uniqueKeys.mjs` | `unit-itemHelpers`、`unit-itemInputs`(第二十六節) |
+| `WTextSelect.vue`、`WTextSuggest.vue`(`showPanel`)、`WTextIntCore.vue`(加減)、`src/js/domRipple.mjs`、`src/js/cssUrl.mjs`、`WSegmentsVertical.vue`(背景圖)、`WColorSelect.vue`(確認後之焦點)、`WColorPickHue.vue`、`WTextareaCore.vue`(移除) | `unit-controlBehavior`、`unit-itemHelpers`(第二十六節) |
 | `WTimedayCore.vue`(日曆核心;`WTimeday`、`WTimedayRange(Core)`、`WTimeminute(Core)`、`WTimeminuteRange(Core)` 共用)、`WTimeday.vue` | `e2e-timeday`、`unit-timedayWeekday`、`e2e-timeRange` |
 | `WTimedayRange(Core).vue`、`WTimeminute(Core).vue`、`WTimeminuteRange(Core).vue`(及其時分清單、外框所用之 `WTextSuggestCore.vue`、`WShellEllipse.vue`) | `e2e-timeRange` |
 | `WAlert.mjs` | `e2e-alert`(含鍵盤操作) |
@@ -88,7 +92,7 @@
 | 以屬性為來源之數值之讀取(第二十三節站點表所列之元件與 `binarySearch`、`domRipple`、`createTransitionState`) | `unit-invalidProps`(新增站點須於 `PARAMS` 加列)、`unit-invalidNumber`、`unit-createTransitionState` |
 | `src/js/parseDirection.mjs`、`src/js/parseSpace.mjs` | `unit-parseSpace`、`unit-invalidProps`(`WExplorer` 之高度) |
 | `WImageCascading.vue`(載入與排列) | `e2e-imageCascading`(第二十二節) |
-| `WListCheck.vue`、`WListRadio.vue` | `e2e-listCheckQuery`(第二十二節) |
+| `WListCheck.vue`、`WListRadio.vue`、`src/js/createEqualIndex.mjs` | `e2e-listCheckQuery`(第二十二節)、`unit-createEqualIndex`、`unit-itemInputs`(第二十六節) |
 | `WPickSurface.vue` | `e2e-multiPointer`(第二十四節)、`unit-invalidNumber`、`e2e-colorSelect`、`e2e-colorSelectFlat` |
 | `WGroupChipScrollCore.vue`、`WTextSelect.vue`、`WTextSuggest.vue`、`WImageCascading.vue` 之尺寸事件處理 | `e2e-resizeRace`(第二十五節)、`unit-groupChipScroll`、`e2e-groupChipScroll`、`e2e-imageCascading` |
 | `test/tools/holdTransition.mjs`(把頁面停在過場途中) | `e2e-drawerFadePassThrough`、`e2e-transitionState` |
@@ -99,7 +103,7 @@
 | `src/AppZoneWPanelDivideMulti.vue` | `unit-exampleNames` |
 | `src/AppZoneWDrawer.vue` | `unit-exampleNames` |
 | `src/js/isPropUnchanged.mjs`(尚無元件呼叫,無須跑 e2e) | `unit-isPropUnchanged` |
-| `src/js/cvCellText.mjs`、`pickRowsByKeys.mjs`、`autoComparator.mjs`、`filterRowsByAll.mjs`(尚無元件呼叫,無須跑 e2e) | 各自同名之 `unit-cvCellText`、`unit-pickRowsByKeys`、`unit-autoComparator`、`unit-filterRowsByAll` |
+| `src/js/cvCellText.mjs`、`pickRowsByKeys.mjs`、`autoComparator.mjs`、`filterRowsByAll.mjs`、`getRowValue.mjs`(尚無元件呼叫,無須跑 e2e) | 各自同名之 `unit-cvCellText`、`unit-pickRowsByKeys`、`unit-autoComparator`、`unit-filterRowsByAll` |
 
 ### 3.5 已知限制(文件化)
 

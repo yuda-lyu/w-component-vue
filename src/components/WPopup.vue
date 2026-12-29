@@ -211,6 +211,11 @@ export default {
             this.kbf.hide()
         },
 
+        returnFocus: function() {
+            //供套件內元件於使用者按確認而關閉彈窗前呼叫, 將焦點交回觸發層
+            this.kbf.confirm()
+        },
+
         evKeydownTrigger: function(ev) {
             this.kbf.keydown(ev)
         },

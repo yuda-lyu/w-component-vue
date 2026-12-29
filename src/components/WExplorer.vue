@@ -435,7 +435,6 @@ import isestr from 'wsemi/src/isestr.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
 import ispm from 'wsemi/src/ispm.mjs'
 import replace from 'wsemi/src/replace.mjs'
-import strleft from 'wsemi/src/strleft.mjs'
 import strdelleft from 'wsemi/src/strdelleft.mjs'
 import arrSort from 'wsemi/src/arrSort.mjs'
 // import treeToFilepath from 'wsemi/src/treeToFilepath.mjs'
@@ -445,6 +444,7 @@ import parseSpace from '../js/parseSpace.mjs'
 import numOr from '../js/numOr.mjs'
 import convertColor from '../js/convertColor.mjs'
 import domResize from '../js/domResize.mjs'
+import { deleteItems, moveItems } from '../js/explorerItems.mjs'
 import WIcon from './WIcon.vue'
 import WTree from './WTree.vue'
 import WListVertical from './WListVertical.vue'
@@ -1940,21 +1940,8 @@ export default {
                 let itemDel = getItem(msg.pathInforsOri)
                 // console.log('itemDel', itemDel)
 
-                //np
-                let np = size(itemDel.path)
-                // console.log('np', np)
-
-                //itemsTrans
-                let itemsTrans = cloneDeep(vo.itemsTrans)
-                // console.log('itemsTrans', itemsTrans)
-
-                //itemsNew
-                itemsNew = []
-                each(itemsTrans, (v) => {
-                    if (strleft(v.path, np) !== itemDel.path) { //path中不隸屬於itemDel.path為不刪除節點, 才須儲存
-                        itemsNew.push(v)
-                    }
-                })
+                //itemsNew, 剔除該資料夾與其下全部項目, 名稱只是開頭相同者不屬之
+                itemsNew = deleteItems(cloneDeep(vo.itemsTrans), itemDel.path)
                 // console.log('itemsNew', cloneDeep(itemsNew))
 
             }
@@ -1973,11 +1960,14 @@ export default {
                 let pathOri = '/' + join(map(pathInforsOri, 'text'), '/') //配合treeToFilepath使用同格式
                 // console.log('pathOri', pathOri)
 
-                //n
-                let n = size(pathOri)
+                //ksNew, 只有一層代表拖曳至根目錄之前或之後, 根目錄旁無位置可放, 視為移入根目錄
+                let ksNew = map(pathInforsNew, 'text')
+                if (size(ksNew) === 1) {
+                    ksNew = [vo.bindRoot, ...ksNew]
+                }
 
                 //pathNew
-                let pathNew = '/' + join(map(pathInforsNew, 'text'), '/') //配合treeToFilepath使用同格式
+                let pathNew = '/' + join(ksNew, '/') //配合treeToFilepath使用同格式
                 // console.log('pathNew', pathNew)
 
                 // //check, 不能偵測同名跳出, 因tree可拖曳順序但explorer得要按照排序規則呈現, 故得要向外變更數據, 觸發數據重新處理與呈現
@@ -1985,18 +1975,8 @@ export default {
                 //     return
                 // }
 
-                //itemsNew
-                itemsNew = cloneDeep(vo.itemsTrans)
-                // console.log('itemsNew', cloneDeep(itemsNew))
-
-                //modify path
-                itemsNew = map(itemsNew, (v) => {
-                    if (strleft(v.path, n) === pathOri) {
-                        let path = strdelleft(v.path, n)
-                        v.path = pathNew + path
-                    }
-                    return v
-                })
+                //itemsNew, 改寫該資料夾與其下全部項目之路徑, 名稱只是開頭相同者不屬之
+                itemsNew = moveItems(cloneDeep(vo.itemsTrans), pathOri, pathNew)
                 // console.log('itemsNew(replace)', cloneDeep(itemsNew))
 
             }

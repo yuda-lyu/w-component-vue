@@ -19,7 +19,7 @@
 | 規則 | 內容 | 測試 |
 |---|---|---|
 | R-LST-REALIND | 元件以過濾、分組或捲動切片後之清單繪製者,原陣列之索引一律隨包裝物件帶出(`WListCheck` 之 `kitemOri`),或以項目之鍵查找;不得以繪製清單之序號取原陣列,亦不得以內容反查(內容重複者恆得第一筆) | `e2e-listCheckQuery`、`unit-invalidNumber`(刻度) |
-| R-LST-SAME | `WListCheck`、`WListRadio` 之勾選以項目內容為準:內容完全相同之項目視為同一項,單選與多選皆各筆一併顯示勾選,多選時再點任一筆即各筆一併取消;`input` 只含該內容一次,只有 `click` 之 `kitem` 分得出所點者。勾選之記錄一律以內容相同之第一筆之鍵代表(`getKeyFromItem`、`modifyItems`),顯示(`getCheck`)、切換(`clickItem`)與 `input` 皆只認該鍵 | `e2e-listCheckQuery`〈內容重複〉 |
+| R-LST-SAME | `WListCheck`、`WListRadio` 之勾選以項目內容為準:內容完全相同之項目視為同一項,單選與多選皆各筆一併顯示勾選,多選時再點任一筆即各筆一併取消;`input` 只含該內容一次,只有 `click` 之 `kitem` 分得出所點者。勾選之記錄一律以內容相同之第一筆代表(`itemsIndex`,由 `createEqualIndex` 建立;各列之第一筆由包裝物件之 `kitemFirst` 帶出),顯示(`getCheck`)、切換(`clickItem`)與 `input` 皆只認該筆 | `e2e-listCheckQuery`〈內容重複〉、`unit-itemInputs` |
 | R-LST-QUERY | 關鍵字過濾逐項判斷:物件取 `queryKeysPickForObjItem` 所指各鍵(預設 `text`),其餘(字串、數字字串)取項目本身;字串與物件可混用。混用時之顯示文字仍由首項是否為物件決定(原有行為) | `e2e-listCheckQuery`〈可過濾〉 |
 
 盤點(2026-12-26,`src/components` 全部清單類元件):
@@ -668,7 +668,7 @@
 
 | 規則 | 內容 | 測試 |
 |---|---|---|
-| R-TREE-SETDATA | `WTree.setData` 回傳 promise,完成時列資料已備妥;資料無效或被較晚之設定取代者亦完成,不拒絕 | `unit-invalidProps`〈WTree.setData與WJsonView之列號寬〉 |
+| R-TREE-SETDATA | `WTree.setData` 回傳 promise,完成時列資料已備妥;資料無效、轉換失敗(保留前次資料,`rulebook_async.md` R-LW-FAIL)或被較晚之設定取代者亦完成,不拒絕 | `unit-invalidProps`〈WTree.setData與WJsonView之列號寬〉 |
 | R-JSON-LINENO | `WJsonView` 之列號寬依實際列數之位數:`(位數 + 0.5) × 8` px(9 列以內 12,99 列以內 20,999 列以內 28,其上類推),於列資料備妥後計算;空資料不顯示任何列 | 同上 |
 
 ## 二十四、拾取面 `WPickSurface` 之定值(2026-12-26;晚於 2.5.121)

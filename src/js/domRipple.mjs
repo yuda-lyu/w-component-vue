@@ -17,97 +17,83 @@ function domRipple(opt = {}) {
         let id = `r${genID()}`
         el.setAttribute('ev-ripple', id)
 
-        //init
-        init(el, binding)
+        //ev, value為目前之設定, 點擊當下才讀取; 未給設定亦掛監聽, 使其後才給者(如按鈕由載入中改為可用)第一次點擊即有效
+        //  於捕獲階段先記下設定: 同元素之點擊處理可能使設定改變(如按下後轉為載入中), 且其重繪會先於此處之監聽執行, 該次點擊仍須依點擊當下之設定
+        let ev = {
+            value: get(binding, 'value'),
+            valueClick: undefined,
+            capture: () => {
+                ev.valueClick = ev.value
+            },
+            click: (e) => {
+                ripple(e, ev.valueClick)
+            },
+        }
+
+        //addEventListener
+        el.addEventListener('click', ev.capture, true)
+        el.addEventListener('click', ev.click, false)
+
+        //save
+        kpEv[id] = ev
 
     }
 
-    // function update(el, binding) { ///若有樣式變更則會更新元素, 例如滑鼠移入會導致ripple重載, 因此導致第一次點擊無法觸發ripple
-    //     // console.log('update', 'el', el, 'binding', binding)
+    function update(el, binding) {
+        // console.log('update', 'el', el, 'binding', binding)
 
-    //     //clear
-    //     clear(el)
+        //只換設定而不重掛監聽, 滑鼠移入等樣式變更亦會觸發update, 重掛會使第一次點擊無漣漪
+        let ev = kpEv[el.getAttribute('ev-ripple')]
+        if (ev) {
+            ev.value = get(binding, 'value')
+        }
 
-    //     //init
-    //     init(el, binding)
-
-    // }
+    }
 
     function unbind(el) {
         // console.log('unbind', 'el', el)
 
-        //clear
-        clear(el)
+        //id
+        let id = el.getAttribute('ev-ripple')
+
+        //removeEventListener
+        let ev = kpEv[id]
+        if (ev) {
+            el.removeEventListener('click', ev.capture, true)
+            el.removeEventListener('click', ev.click, false)
+            delete kpEv[id]
+        }
 
         //remove attr
         el.setAttribute('ev-ripple', null)
 
     }
 
-    function init(el, binding) {
-
-        //id
-        let id = el.getAttribute('ev-ripple')
-
-        //eff
-        let eff = get(binding, 'value')
-        eff = iseobj(eff)
+    function ripple(e, value) {
 
         //check
-        if (!eff) {
+        if (!iseobj(value)) {
             return
         }
 
-        //color
-        let color = get(binding, 'value.color')
+        //color, 若不給顏色則不使用
+        let color = get(value, 'color')
         if (!isestr(color)) {
-            // color = 'rgba(255, 255, 255, 0.5)'
-            return //若不給顏色則不使用
+            return
         }
         color = convertColor(color)
 
         //timeDuration
-        let timeDuration = numOr(get(binding, 'value.timeDuration'), 1000, { use: 'timer' })
+        let timeDuration = numOr(get(value, 'timeDuration'), 1000, { use: 'timer' })
 
-        function evClick(e) {
-            // console.log('binding.value', binding.value)
-
-            //domRipple
-            _domRipple(e.currentTarget, e, { color, timeDuration })
-
-        }
-
-        //addEventListener
-        el.addEventListener('click', evClick, false)
-
-        //save de
-        kpEv[id] = evClick
-
-    }
-
-    function clear(el) {
-
-        //id
-        let id = el.getAttribute('ev-ripple')
-
-        if (kpEv[id]) {
-
-            //evClick
-            let evClick = kpEv[id]
-
-            //removeEventListener
-            el.removeEventListener('click', evClick, false)
-
-            //delete
-            delete kpEv[id]
-
-        }
+        //domRipple
+        _domRipple(e.currentTarget, e, { color, timeDuration })
 
     }
 
     return {
         bind,
-        // update,
+        update,
         unbind,
     }
 }

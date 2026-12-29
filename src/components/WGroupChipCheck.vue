@@ -12,7 +12,7 @@
                 <WButtonChip
                     :style="`${useMarginStyle}`"
                     :key="kitem"
-                    :text="get(item,`data.${keyText}`) || get(item,'data')"
+                    :text="getItemText(item.data,keyText)"
                     :tooltip="get(item,`data.${keyTooltip}`)"
                     :icon="get(item,`data.${keyIcon}`)"
                     :iconColor="iconColor"
@@ -75,9 +75,11 @@ import isEqual from 'lodash-es/isEqual.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
 import findIndex from 'lodash-es/findIndex.js'
 import arrHas from 'wsemi/src/arrHas.mjs'
+import isarr from 'wsemi/src/isarr.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 import WButtonChip from './WButtonChip.vue'
 import WGroupChipScrollCore from './WGroupChipScrollCore.vue'
+import getItemText from '../js/getItemText.mjs'
 import parseSpace from '../js/parseSpace.mjs'
 import numOr from '../js/numOr.mjs'
 
@@ -587,6 +589,8 @@ export default {
     },
     methods: {
 
+        getItemText,
+
         getSpcBorderUsed: function(k, isSelf, iaPre, ia, iaAft) {
             //console.log('methods getSpcBorderUsed', isSelf, iaPre, ia, iaAft)
 
@@ -732,8 +736,8 @@ export default {
             //emit
             if (vo.multiCheck) {
 
-                //pull or push
-                let valueTrans = cloneDeep(vo.value)
+                //pull or push, 現值不是陣列(如未給值之null)視為空陣列
+                let valueTrans = isarr(vo.value) ? cloneDeep(vo.value) : []
                 if (item.active) {
                     let r = []
                     each(valueTrans, (v) => {

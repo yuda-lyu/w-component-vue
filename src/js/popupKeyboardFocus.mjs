@@ -573,6 +573,19 @@ function createPopupKeyboardFocus(opt) {
         }
     }
 
+    //giveBack, 焦點仍在內容內或因內容移除而落至body者交回觸發層; 使用者已移往他處者(如點擊外部之可聚焦元素)不搶
+    let giveBack = (panel) => {
+        let ae = document.activeElement
+        if (!ae || ae === document.body || (panel && panel.contains(ae))) {
+            focusTrigger()
+        }
+    }
+
+    //confirm, 由內容之確認操作關閉彈窗前呼叫: 不限開啟方式皆交回焦點(與Esc相同)
+    let confirm = () => {
+        giveBack(opt.getPanel())
+    }
+
     let hide = () => {
         let was = opened
         let panel = panelOn
@@ -580,11 +593,7 @@ function createPopupKeyboardFocus(opt) {
         if (!was) {
             return
         }
-        //焦點仍在內容內或因內容移除而落至body者交回觸發層; 使用者已移往他處者(如點擊外部之可聚焦元素)不搶
-        let ae = document.activeElement
-        if (!ae || ae === document.body || (panel && panel.contains(ae))) {
-            focusTrigger()
-        }
+        giveBack(panel)
     }
 
     return {
@@ -594,6 +603,7 @@ function createPopupKeyboardFocus(opt) {
         pointerdown,
         show,
         hide,
+        confirm,
         destroy: clear,
     }
 }

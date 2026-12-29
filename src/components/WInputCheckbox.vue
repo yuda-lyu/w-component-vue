@@ -64,6 +64,8 @@ import isEqual from 'lodash-es/isEqual.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
 import replace from 'wsemi/src/replace.mjs'
 import arrHas from 'wsemi/src/arrHas.mjs'
+import isarr from 'wsemi/src/isarr.mjs'
+import getItemText from '../js/getItemText.mjs'
 import parseSpace from '../js/parseSpace.mjs'
 import convertColor from '../js/convertColor.mjs'
 import numOr from '../js/numOr.mjs'
@@ -312,11 +314,7 @@ export default {
 
             let vo = this
 
-            //t
-            let t = get(item, `data.${vo.keyText}`) || get(item, 'data')
-
-            return t
-
+            return getItemText(item.data, vo.keyText)
         },
 
         getTextColor: function(item, kitem) {
@@ -375,8 +373,8 @@ export default {
             //emit
             if (vo.multiCheck) {
 
-                //pull or push
-                let valueTrans = cloneDeep(vo.value)
+                //pull or push, 現值不是陣列(如未給值之null)視為空陣列
+                let valueTrans = isarr(vo.value) ? cloneDeep(vo.value) : []
                 if (item.active) {
                     let r = []
                     each(valueTrans, (v) => {

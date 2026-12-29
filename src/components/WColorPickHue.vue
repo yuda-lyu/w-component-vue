@@ -111,8 +111,13 @@ export default {
             async function core() {
 
                 await waitFun(() => {
-                    return isEle(vo.$refs.cvs)
+                    return vo._isDestroyed || isEle(vo.$refs.cvs) //元件已移除者不再等待
                 })
+
+                //check, 元件已移除
+                if (vo._isDestroyed) {
+                    return
+                }
 
                 //canvas
                 let canvas = vo.$refs.cvs

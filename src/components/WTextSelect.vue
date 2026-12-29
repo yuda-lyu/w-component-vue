@@ -1,6 +1,7 @@
 <template>
     <div
         :changeParam="changeParam"
+        :changeShowPanel="changeShowPanel"
         v-domresize
         @domresize="resize"
     >
@@ -393,6 +394,17 @@ export default {
 
             //focusedTrans
             vo.focusedTrans = vo.focused
+
+            return ''
+        },
+
+        changeShowPanel: function () {
+            //console.log('computed changeShowPanel')
+
+            let vo = this
+
+            //showPanelTrans, 與changeParam分開, 使focused變更時不重設顯示清單
+            vo.showPanelTrans = vo.showPanel
 
             return ''
         },

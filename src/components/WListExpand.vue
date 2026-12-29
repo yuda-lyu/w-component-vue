@@ -95,6 +95,7 @@ import size from 'lodash-es/size.js'
 import every from 'lodash-es/every.js'
 import isEqual from 'lodash-es/isEqual.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
+import isarr from 'wsemi/src/isarr.mjs'
 import isEle from 'wsemi/src/isEle.mjs'
 import isobj from 'wsemi/src/isobj.mjs'
 import domResize from '../js/domResize.mjs'
@@ -361,6 +362,9 @@ export default {
                 }
                 else if (vo.activeMode === 'multi') {
                     // console.log('add1 itemActiveTemp', itemActiveTemp)
+                    if (!isarr(itemActiveTemp)) { //現值不是陣列(如未給值之null)視為空陣列
+                        itemActiveTemp = []
+                    }
                     itemActiveTemp.push(cloneDeep(item))
                     // console.log('add2 itemActiveTemp', cloneDeep(item))
                 }

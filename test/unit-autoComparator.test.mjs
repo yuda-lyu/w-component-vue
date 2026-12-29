@@ -4,12 +4,15 @@ import autoComparator from '../src/js/autoComparator.mjs'
 
 //autoComparator(a, b)之契約測試: 表格欄位排序用之自動轉型比較函數, 任意值輸入, 恆回數字(可直接交給Array.prototype.sort)
 //
-//行為表(判定依序, 「無效」依wsemi iser: null、undefined、''、NaN、空物件{}、空陣列[]):
-//  C1 a與b皆無效                             -> 0
+//行為表: 先判定類別, 類別不同者依 無效 < 數字 < 字串 < 日期 < 其餘, 相同者依該類之規則
+//  C1 無效(依wsemi iser: null、undefined、''、NaN、空物件{}、空陣列[]; 另含無效日期)彼此    -> 0
 //  C2 僅a無效 / 僅b無效                       -> -1 / 1(無效者排前; 0、false、' '等非無效值不在此列)
-//  C3 a與b皆為數字(wsemi isnum, 含數字字串)     -> 數值差a - b(數字字串經cdbl; Infinity經cdbl取Number.MAX_VALUE, 故同號Infinity相減為0而非NaN)
-//  C4 a與b皆為非空字串(且非C3)                 -> 先比長度, 短者在前, 回傳長度差; 長度相同回傳a.localeCompare(b)
-//  C5 其餘(數字對非數字字串、布林、函數、物件、Date、BigInt、Symbol等) -> 0
+//  C3 皆為數字(wsemi isnum含數字字串, 及BigInt) -> 依數值, 有限數之差為a - b; Infinity大於全部有限數; 超出精確範圍之整數依完整位數
+//  C4 皆為非數字之字串                         -> 先比長度, 短者在前, 回傳長度差; 長度相同回傳a.localeCompare(b)
+//  C5 皆為Date                                -> 依時刻
+//  C6 皆為其餘(布林、函數、Symbol、非空物件與陣列) -> 0
+//  C7 類別不同                                -> 依類別次序, -1 / 1
+//  C8 任意三值之次序不互相矛盾(遞移)
 //下列各案以註解「格:」標明所對應之格
 
 
@@ -229,61 +232,152 @@ describe(`autoComparator`, function() {
 
         it(`含非數字字元之字串(如'1a'、'12px')視為字串, 不當數字比較`, function() { //格:C4
             assert.strictEqual(sign(autoComparator('1a', '2b')), -1) //同長度, localeCompare
-            assert.strictEqual(autoComparator('12px', '9'), 3) //'9'為數字字串但'12px'不是, 非C3; 皆為非空字串, 長度差4 - 1
-            assert.strictEqual(autoComparator('abc', '12'), 1) //長度差3 - 2
-        })
-
-        it(`數字字串對非數字字串: 皆為非空字串, 走長度路徑(不是C5之0)`, function() { //格:C4
-            assert.strictEqual(autoComparator('5', 'abc'), -2)
-            assert.strictEqual(autoComparator('abc', '5'), 2)
-            assert.strictEqual(autoComparator('1.5', '1.5x'), -1)
-            assert.strictEqual(autoComparator('100', 'ab'), 1)
+            assert.strictEqual(autoComparator('12px', '9kg'), 1) //長度差4 - 3
+            assert.strictEqual(autoComparator('12px', '99999'), 1) //'99999'為數字, '12px'為字串
         })
 
     })
 
-    describe(`C5 其餘回傳0`, function() {
+    describe(`C3 極大數與BigInt`, function() {
 
-        it(`數字(非字串)對字串回傳0`, function() { //格:C5
-            assert.strictEqual(autoComparator(5, 'abc'), 0)
-            assert.strictEqual(autoComparator('abc', 5), 0)
-            assert.strictEqual(autoComparator(5, '5'), 0) //數字對其數字字串: 一方非字串, 不入C4; 一方非數字, 不入C3
-            assert.strictEqual(autoComparator('5', 5), 0)
-            assert.strictEqual(autoComparator(1.5, '1.5x'), 0)
+        it(`Infinity大於全部有限數, 含最大之有限數; -Infinity小於全部有限數`, function() { //格:C3
+            assert.ok(autoComparator(Infinity, Number.MAX_VALUE) > 0)
+            assert.ok(autoComparator(Number.MAX_VALUE, Infinity) < 0)
+            assert.ok(autoComparator(-Infinity, -Number.MAX_VALUE) < 0)
+            assert.ok(autoComparator(-Number.MAX_VALUE, -Infinity) > 0)
+            assert.ok(autoComparator(Number.MAX_VALUE, -Number.MAX_VALUE) > 0)
         })
 
-        it(`空白字串(非無效、非數字、非空字串之一側)對數字回傳0`, function() { //格:C5
-            assert.strictEqual(autoComparator(' ', 5), 0)
-            assert.strictEqual(autoComparator(5, ' '), 0)
+        it(`超出精確範圍之整數字串與BigInt依完整位數分辨先後`, function() { //格:C3
+            let sorted = ['9007199254740993', '9007199254740992', 9007199254740995n, 9007199254740994, ' +9007199254740991 ']
+            let r = sorted.slice().sort(autoComparator).map((v) => String(v).trim())
+            assert.deepStrictEqual(r, ['+9007199254740991', '9007199254740992', '9007199254740993', '9007199254740994', '9007199254740995'])
+            assert.strictEqual(sign(autoComparator('-9007199254740993', '-9007199254740992')), -1)
+            assert.strictEqual(autoComparator('9007199254740993', 9007199254740993n), 0)
+            assert.strictEqual(autoComparator(9007199254740993n, 9007199254740992n), 1)
+            assert.strictEqual(autoComparator(9007199254740992n, 9007199254740993n), -1)
+            assert.strictEqual(autoComparator('+9007199254740993', '9007199254740992'), 1)
+            assert.strictEqual(autoComparator('1e21', 1e21), 0)
         })
 
-        it(`布林、函數、Symbol、BigInt、Date、非空物件與陣列、類別實例: 同型別之兩個不同值亦回傳0`, function() { //格:C5
+        it(`BigInt依數值與數字、數字字串比較`, function() { //格:C3
+            assert.strictEqual(autoComparator(1n, 2n), -1)
+            assert.strictEqual(autoComparator(1n, 2), -1)
+            assert.strictEqual(autoComparator('2.5', 1n), 1.5)
+            assert.strictEqual(autoComparator(5n, '5'), 0)
+            assert.strictEqual(sign(autoComparator(10n ** 400n, Number.MAX_VALUE)), 1)
+        })
+
+    })
+
+    describe(`C5 日期依時刻`, function() {
+
+        it(`依時刻先後, 差為毫秒數; 同一時刻為0`, function() { //格:C5
+            assert.strictEqual(autoComparator(new Date(0), new Date(1000)), -1000)
+            assert.strictEqual(autoComparator(new Date(1000), new Date(0)), 1000)
+            assert.strictEqual(autoComparator(new Date(5), new Date(5)), 0)
+            let ds = [new Date('2026-03-01T00:00:00Z'), new Date('2025-12-31T00:00:00Z'), new Date('2026-01-02T00:00:00Z')]
+            assert.deepStrictEqual(ds.slice().sort(autoComparator).map((d) => d.toISOString().slice(0, 10)), ['2025-12-31', '2026-01-02', '2026-03-01'])
+        })
+
+        it(`無效日期視為無效: 排在有效值之前, 與null相同`, function() { //格:C1、C2
+            let bad = new Date('x')
+            assert.strictEqual(autoComparator(bad, null), 0)
+            assert.strictEqual(autoComparator(bad, new Date(0)), -1)
+            assert.strictEqual(autoComparator(new Date(0), bad), 1)
+            assert.strictEqual(autoComparator(bad, 0), -1)
+        })
+
+    })
+
+    describe(`C6 皆為其餘型別回傳0`, function() {
+
+        it(`布林、函數、Symbol、非空物件與陣列、類別實例: 兩個不同值亦回傳0`, function() { //格:C6
             let cases = [
                 [true, false],
                 [false, true],
                 [true, true],
                 [() => 1, () => 2],
                 [Symbol('a'), Symbol('b')],
-                [1n, 2n],
-                [new Date(0), new Date(1000)],
                 [{ a: 1 }, { a: 2 }],
                 [[0], [1]],
                 [new Foo(1), new Foo(2)],
+                [true, { a: 1 }],
             ]
             for (let i = 0; i < cases.length; i++) {
                 assert.strictEqual(autoComparator(cases[i][0], cases[i][1]), 0, `cases[${i}]`)
             }
         })
 
-        it(`布林、BigInt、Date、物件對數字或字串回傳0(不被轉成數值或字串比較)`, function() { //格:C5
-            assert.strictEqual(autoComparator(true, 1), 0)
-            assert.strictEqual(autoComparator(1, true), 0)
-            assert.strictEqual(autoComparator(true, 'abc'), 0)
-            assert.strictEqual(autoComparator(1n, 2), 0)
-            assert.strictEqual(autoComparator(2, 1n), 0)
-            assert.strictEqual(autoComparator(new Date(5), 3), 0)
-            assert.strictEqual(autoComparator({ a: 1 }, 'abc'), 0)
-            assert.strictEqual(autoComparator('abc', [1]), 0)
+    })
+
+    describe(`C7 類別不同者依類別次序`, function() {
+
+        it(`數字(含數字字串) < 非數字字串 < 日期 < 其餘, 兩向皆成立`, function() { //格:C7
+            let groups = [
+                [5, '5', 1e21, Infinity, 7n],
+                ['abc', ' ', '1.5x'],
+                [new Date(0), new Date(9e12)],
+                [true, false, { a: 1 }, [1], () => 1, Symbol('s')],
+            ]
+            for (let i = 0; i < groups.length; i++) {
+                for (let j = i + 1; j < groups.length; j++) {
+                    for (let a of groups[i]) {
+                        for (let b of groups[j]) {
+                            assert.strictEqual(autoComparator(a, b), -1, `${String(a)} vs ${String(b)}`)
+                            assert.strictEqual(autoComparator(b, a), 1, `${String(b)} vs ${String(a)}`)
+                        }
+                    }
+                }
+            }
+        })
+
+        it(`數字對其數字字串為相同`, function() { //格:C3
+            assert.strictEqual(autoComparator(5, '5'), 0)
+            assert.strictEqual(autoComparator('5', 5), 0)
+        })
+
+    })
+
+    describe(`C8 次序不互相矛盾`, function() {
+
+        it(`混合型別之輸入池: 任意三值滿足遞移, 且相同者對第三值之次序一致`, function() { //格:C8
+            let pool = INVALID.concat(VALID).map((x) => x[1]).concat([
+                '10', '9', '0.0001', '100', 'b', 'ab', '12px', Number.MAX_VALUE, -Infinity, '1e400', '9007199254740993', '9007199254740992', 9007199254740992, 2n ** 64n,
+                new Date(1000), new Date('x'),
+            ])
+            assert.ok(pool.length >= 35, '前提: 輸入池足量')
+            let n = 0
+            for (let a of pool) {
+                for (let b of pool) {
+                    let ab = sign(autoComparator(a, b))
+                    assert.strictEqual(ab, 0 - sign(autoComparator(b, a)), `反對稱: ${String(a)} vs ${String(b)}`)
+                    for (let d of pool) {
+                        let bd = sign(autoComparator(b, d))
+                        let ad = sign(autoComparator(a, d))
+                        if (ab === 0) {
+                            assert.strictEqual(ad, bd, `相同者一致: ${String(a)}, ${String(b)}, ${String(d)}`)
+                        }
+                        else if (ab === bd) {
+                            assert.strictEqual(ad, ab, `遞移: ${String(a)}, ${String(b)}, ${String(d)}`)
+                        }
+                        n++
+                    }
+                }
+            }
+            assert.strictEqual(n, pool.length ** 3)
+        })
+
+        it(`排序結果與輸入次序無關: 相異之混合值以不同次序輸入, 結果相同`, function() { //格:C8
+            let sorted = [null, -Infinity, '-3', 0, '0.5', 2, '10', 100n, Infinity, 'a', 'b', 'aa', 'abc', new Date(0), new Date(1), true]
+            for (let k = 1; k < sorted.length; k++) {
+                //以質數步距重排
+                let arr = sorted.map((_, i) => sorted[(i * 7 + k) % sorted.length])
+                let r = arr.sort(autoComparator)
+                for (let i = 0; i < sorted.length; i++) {
+                    assert.ok(r[i] === sorted[i], `k=${k}, i=${i}`)
+                }
+            }
         })
 
     })

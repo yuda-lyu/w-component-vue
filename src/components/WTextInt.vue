@@ -68,7 +68,7 @@ import WTextIntCore from './WTextIntCore.vue'
  * @vue-prop {Number} [borderRadius=30] 輸入框圓角度數字，單位為px，預設30
  * @vue-prop {Boolean} [shadow=true] 輸入是否為陰影模式，預設true
  * @vue-prop {Number} [value=0] 輸入整數值數字，預設0；框內輸入須為含0正整數(安全整數之十進位寫法，判定同WText之type='isp0int')，否則歸零並發error事件
- * @vue-prop {Number} [valueMax=null] 輸入最大整數值數字，預設null
+ * @vue-prop {Number} [valueMax=null] 輸入最大整數值數字，未給時以可精確表示之最大整數(9007199254740991)為限，預設null
  * @vue-prop {String} [textFontSize='1rem'] 輸入文字大小字串，預設'1rem'
  * @vue-prop {String} [textColor='black'] 輸入文字顏色字串，預設'black'
  * @vue-prop {String} [icon=''] 輸入框外左側圖標字串，可為mdi,md,fa代號或mdi/js路徑，預設''
