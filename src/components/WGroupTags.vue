@@ -147,7 +147,7 @@
                         :textColor="inputTextColor"
                         :itemTextColor="suggectItemTextColor"
                         :itemTextColorHover="suggectItemTextColorHover"
-                        :itemFontSize="suggectItemFontSize"
+                        :itemTextFontSize="suggectItemFontSize"
                         :itemBackgroundColor="suggectItemBackgroundColor"
                         :itemBackgroundColorHover="suggectItemBackgroundColorHover"
                         :shadow="false"

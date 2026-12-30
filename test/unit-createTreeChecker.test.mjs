@@ -11,7 +11,7 @@ import getTreeParents from '../src/js/getTreeParents.mjs'
 //  K3 getSelections為勾選中(checked)之節點, 次序為勾選之先後(自己、子孫依列序、父節點由近而遠); 取消後再勾選者排至最後
 //  K4 所給之已勾選項目為初值, 主鍵已在其中者不重複加入、保留原物件
 //  K5 項目為複本, 不含子項目欄位與level、nk、msg
-//  K6 主鍵以嚴格相等分辨(1與'1'不同), 可為任意字串; 主鍵為null或undefined之節點不列入
+//  K6 主鍵以嚴格相等分辨(1與'1'不同), 可為任意字串; 主鍵為null或undefined之節點不列入, 所給之已勾選項目亦同
 //  K7 耗時不隨節點數平方成長: 逐一勾選同一父節點之全部子節點, 讀取層級之次數與節點數成正比
 
 
@@ -129,6 +129,16 @@ describe('createTreeChecker', function() {
         assert.equal(states(items), '.vvv-v.')
         c.check(6, 'checked')
         assert.deepEqual(ids(c), ['1', 'constructor', '__proto__', 'root'])
+    })
+
+    it('所給之已勾選項目之主鍵為null、undefined或沒有主鍵者不列入, 其餘保留原物件與次序; 主鍵為0、false、空字串者不受影響', function() { //K4、K6
+        let sels = [{ id: null, t: 1 }, { id: 0 }, { id: undefined }, { t: 2 }, null, { id: false }, { id: '' }, { id: 5 }]
+        let c = createTreeChecker(mkItems([{ id: null }, { id: 1 }]), { ...opt, selections: sels })
+        assert.deepEqual(ids(c), [0, false, '', 5])
+        assert.ok(c.getSelections()[3] === sels[7], '保留原物件')
+        c.check(1, 'checked')
+        c.check(0, 'checked')
+        assert.deepEqual(ids(c), [0, false, '', 5, 1])
     })
 
     it('隨機之樹與操作序列: 狀態與獨立之逐節點定義一致, 已勾選之集合即狀態為勾選者', function() { //K1～K3

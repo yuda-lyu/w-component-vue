@@ -391,7 +391,7 @@ export default {
             function getActive(v) {
                 let active
                 if (vo.multiCheck) {
-                    active = arrHas(vo.value, v)
+                    active = isarr(vo.value) && arrHas(vo.value, v) //現值不是陣列(如字串)視為沒有選取任何項
                 }
                 else {
                     active = isEqual(v, vo.value)

@@ -14,11 +14,11 @@
 ### 5.2 規則
 
 - **R-EXP-EMIT**:`convertItems` 之 `core()` 失敗(`filepathToTree` 拋錯,及 `core()` 內其餘拋錯)一律 `vo.$emit('error', err)`,帶出原 Error 物件(不改寫、不包裝);無論父元件是否監聽皆 emit。
-- **R-EXP-CONSOLE**:父元件未監聽 `error`(Vue 2:`vo.$listeners.error` 不存在)時,另以 `console.error` 輸出**恰一行** `WExplorer: <err.message>`(`err` 非 Error 時輸出 `String(err)`);已監聽時不輸出,避免重複。理由:錯誤不得被靜默吞掉。
+- **R-EXP-CONSOLE**:父元件未監聽 `error`(以 `src/js/hasListener.mjs` 判斷,見 R-IME-LISTEN)時,另以 `console.error` 輸出**恰一行** `WExplorer: <err.message>`(`err` 非 Error 時輸出 `String(err)`);已監聽時不輸出,避免重複。理由:錯誤不得被靜默吞掉。
 - **R-EXP-ASYNC**:emit 與 `console.error` 只在 `core().catch` 內執行:`convertItems` 由 computed `changeItems` 於渲染時呼叫,不得於渲染期間同步 emit(父層 handler 若改響應式資料會在渲染中觸發重繪)。
 - **R-EXP-VALID**:資料有效時不發 `error`、不輸出 `console.error`,畫面與行為同改前。
 - **R-EXP-KEEP**:失敗時不清空畫面,維持上一次成功轉換之結果(`itemsTrans`、`treeItemsFolder`、`treeItems`、`kpPath` 之寫入在 `filepathToTree` 成功之後);之後 `items` 改回有效即照常重建,不再有新的 `error`。此為既有行為,JSDoc `@vue-event error` 已載明。
-- **R-EXP-PATH**(2026-12-29;晚於 2.5.125):刪除、改名、移動以路徑分段判定範圍:資料夾含其本身與「該路徑加 `/`」開頭者,名稱只是開頭相同者(如 `/data` 與 `/data2`、`/data.txt`)不動;檔案只及於該檔案本身。同一路徑同時有檔案與資料夾時,只處理使用者所選之種類。路徑結尾之 `/` 略去後比對。單一擁有者 `src/js/explorerItems.mjs`(`isItemIn`、`deleteItems`、`moveItems`),`WExplorer` 不另行比對路徑字串。
+- **R-EXP-PATH**(2026-12-29;晚於 2.5.125):刪除、改名、移動以路徑分段判定範圍:資料夾含其本身與「該路徑加 `/`」開頭者,名稱只是開頭相同者(如 `/data` 與 `/data2`、`/data.txt`)不動;檔案只及於該檔案本身。同一路徑同時有檔案與資料夾時,只處理使用者所選之種類。路徑結尾之 `/` 略去後比對;移動與改名所得之路徑結尾沒有 `/`(原項目帶有者亦同;晚於 2.5.127),故成為最上層之資料夾其路徑為空字串,與轉換時對 `''` 與 `'/'` 之處置相同(兩者皆視為最上層)。單一擁有者 `src/js/explorerItems.mjs`(`isItemIn`、`deleteItems`、`moveItems`),`WExplorer` 不另行比對路徑字串。
 
 ### 5.3 規則 → 測試
 
@@ -28,7 +28,7 @@
 | R-EXP-EMIT、R-EXP-CONSOLE(已監聽) | 同檔「轉換失敗: 父元件有監聽error」5 案 | 路徑重複、資料夾與檔案同名、項目缺 `type`、路徑段含 `❯`、項目非物件各一:恰 1 次 `error`、為 `Error` 實例、message 符合 `^invalid fps\[\d+\]`、不含路徑特有字串、無 `console.error`、無 pageerror |
 | R-EXP-EMIT、R-EXP-CONSOLE(未監聽)、R-EXP-ASYNC | 同檔「轉換失敗: 父元件未監聽error」5 案 | 同上 5 種輸入:`WExplorer: ` 開頭之 `console.error` 恰 1 行、單行、符合 `^WExplorer: invalid fps\[\d+\]`、不含路徑特有字串、無 pageerror |
 | R-EXP-KEEP | 同檔「資料更新」1 案 | 有效 → 無效(恰 1 次 `error`,畫面仍含上一份之 `data`)→ 另一份有效(渲染出 `other`,`error` 仍 1 次,無 `console.error`) |
-| R-EXP-PATH | `unit-explorerItems`(9 案,含隨機路徑集合對照逐段比對之參考實作)、`e2e-explorerOperate`(5 案,真滑鼠刪除、改名、拖曳) | 名稱開頭相同之資料夾與檔案保留、同路徑之檔案與資料夾互不影響、子項目一併更動、最上層、不改動輸入 |
+| R-EXP-PATH | `unit-explorerItems`(11 案,含隨機路徑集合對照逐段比對之參考實作、結果路徑之尾斜線)、`e2e-explorerOperate`(5 案,真滑鼠刪除、改名、拖曳) | 名稱開頭相同之資料夾與檔案保留、同路徑之檔案與資料夾互不影響、子項目一併更動、最上層、不改動輸入 |
 
 - 測試頁 `test/tools/e2e-entry-explorerError.mjs`;`e2e-explorerError` 之 `E2E_SRC_DIR` 環境變數可指向修前或變異副本之 `src`(分辨力驗證用,預設工作區 `src`)。
 - 有效性證明(2026-11-14 wexp430 實測):修前(HEAD 之 `src`,`git archive` 副本)2 綠(資料有效之兩案,行為本就不變)11 紅;變異:M1 移除 `$emit` → 6 紅(已監聽 5 案 + 資料更新案);M2 恆輸出 `console.error` → 6 紅(已監聽 5 案 + 資料更新案);M3 `console.error` 改 `console.log` → 5 紅(未監聽 5 案)。
@@ -124,10 +124,10 @@
 |---|---|---|
 | `WImageLazy` 之 `<img>` | 重試期間為載入中圖示;用盡後為 slot `error` 之內容,未給者留白 | 能(R-IME-LAZY) |
 | `WImageCascading` `getImgSize`(量測尺寸之下載) | 該張不列入,其餘照常排列 | 能(R-IME-CASCADING) |
-| `WImageCascading` 卡片內之 `<img>` | 已量得尺寸而顯示時再次請求失敗者(伺服器禁止快取且其後失敗),為瀏覽器之破圖圖示 | 不能(已知限制) |
-| `WImageViewer` 之 `<img>` | 瀏覽器之破圖圖示 | 不能(已知限制) |
+| `WImageCascading` 卡片內之 `<img>` | 已量得尺寸而顯示時再次請求失敗者(伺服器禁止快取且其後失敗),為瀏覽器之破圖圖示 | 能(R-IME-CARD) |
+| `WImageViewer` 之 `<img>` | 瀏覽器之破圖圖示 | 能(R-IME-VIEWER) |
 | `WImageCascading`、`WImageViewer` 點開之檢視器(`domShowImages`) | 檢視器開啟而一直顯示載入中圖示 | 不能(由 `wsemi` 之 `domShowImages` 顯示,已知限制) |
-| `WSegmentsVertical` 之區塊背景圖 | 該區塊無背景圖 | 不能(CSS 背景圖無載入事件,已知限制) |
+| `WSegmentsVertical` 之區塊背景圖 | 該區塊無背景圖 | 能(R-IME-SEGMENTS) |
 | `WColorPickAlpha`、`WColorPickStripe`、`WColorSelectFlatCore` 之棋盤底圖 | 不會發生:內建之 data URI,不請求網路 | 不適用 |
 
 ### 27.2 規則
@@ -138,6 +138,10 @@
 - **R-IME-KEEP**:可載入之圖片(含重試後才載入者)之畫面與事件不變;`url` 為空字串者顯示載入中圖示,不請求、不送事件。
 - **R-IME-GONE**:元件於顯示前之延時內、等待重試期間或下載期間被移除者,清除計時器,其後不請求、不送事件、不輸出。父元件於 `error` 之處理函數內移除元件或改變 `url` 者,無錯誤。
 - **R-IME-CASCADING**:`WImageCascading` 每張失敗之圖片 `$emit('error', err, { url })` 恰一次(訊息為 `can not load image`),逐張各計,網址相同者亦然;依各張失敗之先後送出,同時下載多張(`numParallel` 大於 1)者不保證與 `images` 同序。其餘照常排列。未監聽者於該次載入全部了結後輸出一行,多張時寫明張數(`… (3 images)`)。作廢之載入(更換 `images`、移除元件,見第二十二節 R-IMC-*)其後不送事件、不輸出。計入張數與了結先於 `$emit`:處理函數可能同步更換 `images` 或銷毀元件而使本次載入作廢。
+- **R-IME-CARD**(晚於 2.5.127):`WImageCascading` 量測時可載入而卡片顯示時再次請求失敗者,同一張於同一次載入 `$emit('error', err, { url })` 恰一次,卡片保留;重新排列而再次請求者不再送。量測時即失敗者沒有卡片,故不重複。`images` 之內容已改變而尚未重新載入者不送(R-IMC-RELOAD)。未監聽者每張輸出一行。
+- **R-IME-VIEWER**(晚於 2.5.127):`WImageViewer` 之圖片失敗者,每張於每次載入 `$emit('error', err, { url })` 一次,圖片元素照舊。單一擁有者 `src/js/emitImageError.mjs`(訊息 `can not load image`、未監聽時輸出一行),`WImageCascading` 之卡片與 `WSegmentsVertical` 亦經此函數。
+- **R-IME-SEGMENTS**(晚於 2.5.127):CSS 背景圖沒有載入事件,`WSegmentsVertical` 於 `segmentBackgroundType` 為 `'image'` 時,對目前使用之網址各以 `Image` 載入一次而得知失敗;同一網址供數個區塊使用者只送一次,仍在使用者不重複偵測,不再使用者解除,其後再用到視為另一次載入。空字串、非字串與取圖函數拋錯之項目略過。畫面不變。
+- **R-IME-LISTEN**(晚於 2.5.127):是否已監聽一律經 `src/js/hasListener.mjs`,`.once`、`.capture`、`.passive` 及其組合皆視為已監聽;以 `.once` 監聽而已觸發過者仍視為已監聽,不改為輸出。元件與 `src/js` 不直接讀 `$listeners` 之事件。站點:`rg -n "hasListener\(vo, " src`(`WExplorer`、`WImageCascading`、`WImageLazy`、`emitImageError` 各一處,另 `hasListener` 自身之說明)。
 
 ### 27.3 規則 → 測試
 
@@ -149,13 +153,15 @@
 | R-IME-RELOAD | 「改變url(R-IME-RELOAD)」:失敗後換成可載入者、另一個失敗者、空字串;等待重試期間換成失敗者(以請求次數計)、可載入者、空字串 |
 | R-IME-KEEP | 「可載入者之行為不變(R-IME-KEEP)」 |
 | R-IME-GONE | 「移除與於處理函數內操作(R-IME-GONE)」:以 `v-if` 移除與 `$destroy()` 各一 |
-| R-IME-CASCADING、R-IME-CONSOLE | 「載入失敗之通知(R-IME-CASCADING)」「作廢之載入與於處理函數內操作(R-IME-CASCADING)」 |
+| R-IME-CASCADING、R-IME-CONSOLE | 「載入失敗之通知(R-IME-CASCADING)」「作廢之載入與於處理函數內操作(R-IME-CASCADING)」:後者含載入中換圖之當下即作廢、多張同時失敗而於第一次處理函數內換圖或移除、父層重繪而內容相同者不作廢 |
+| R-IME-CARD、R-IME-VIEWER、R-IME-SEGMENTS | 同名之各 `describe`:有、無監聽,換圖後再換回,下載期間換圖或移除,於處理函數內移除,全部可載入者無輸出 |
+| R-IME-LISTEN | 「以事件修飾監聽(R-IME-LISTEN)」(4 個元件 × 5 種修飾)、`unit-hasListener`(含掃描原始碼之守門案)、`e2e-explorerError` |
 
 - 有效性證明(2026-12-29 im1912 實測;`W_SRC_DIR` 可指向改前或變異副本之 `src`):52 案對改前之 `src` 為 9 綠(可載入者與移除後不再動作者,行為本就不變)43 紅;各項規則逐一改回共 18 處皆轉紅;機械變異 76/76 殺死。
 
 ### 27.4 已知限制(文件化)
 
-- 27.1 所列「不能」之各站點維持現況(回饋 #96)。
+- 27.1 所列「不能」者僅餘點開之檢視器(`wsemi` 之 `domShowImages`,回饋 #97)。
+- `WSegmentsVertical` 之偵測另起一次圖片載入:伺服器禁止快取者,背景圖之網址會多請求一次。
 - `WImageLazy` 用盡後只有改變 `url` 才重新載入;要以同一網址再試者,由父元件改變 `:key` 重建元件。
-- 是否已監聽以 `$listeners.error` 判斷,與第五節相同:以 `@error.once` 監聽者照常收到事件,但另有一行 `console.error`。
 - `WImageCascading` 未監聽 `error` 時,載入途中即更換 `images` 或移除元件者,其前已失敗之圖片亦不輸出。

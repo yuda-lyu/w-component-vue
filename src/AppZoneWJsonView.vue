@@ -204,7 +204,6 @@
                 <w-json-view
                     style="box-sizing:border-box; width:350px; border:1px solid #ddd;"
                     :data="WJsonView.data1"
-                    :iconColor="'#aaa'"
                     :keyColor="'#f6a'"
                     :keyNumbersColor="'#f26'"
                     :numColor="'#00f'"

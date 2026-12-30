@@ -24,6 +24,7 @@
                 <img
                     :style="useImageStyle"
                     :src="image"
+                    @error="evImgError(image)"
                 >
             </div>
 
@@ -39,6 +40,7 @@ import merge from 'lodash-es/merge.js'
 import domShowImages from 'wsemi/src/domShowImages.mjs'
 import domFadeIn from 'wsemi/src/domFadeIn.mjs'
 import evKeydownActivate, { evKeyupEnter } from '../js/evKeydownActivate.mjs'
+import emitImageError from '../js/emitImageError.mjs'
 import WIconLoading from './WIconLoading.vue'
 
 
@@ -47,6 +49,7 @@ import WIconLoading from './WIconLoading.vue'
  * @vue-prop {Object} [imageStyle={}] 輸入圖片style物件，預設{}
  * @vue-prop {Object} [opt={}] 輸入viewerjs設定物件，預設使用optOne或optMuti，若img僅一個則使用optOne，反之使用optMuti
  * @vue-prop {Boolean} [multiple=false] 輸入
+ * @vue-event {Error} error 圖片無法載入時發射，每張於每次載入各一次，第一參數為Error物件，其message不含網址，第二參數為{ url }，url為該圖片網址；畫面不變；父元件未監聽此事件時，改以console.error輸出一行錯誤訊息
  */
 export default {
     components: {
@@ -124,6 +127,10 @@ export default {
 
         //evKeyupEnter, 放開Enter開啟; 只處理焦點所在圖片本身之事件, 略過修飾鍵與組字中
         evKeyupEnter,
+
+        evImgError: function(image) {
+            emitImageError(this, 'WImageViewer', image)
+        },
 
         showImg: function(e) {
             //console.log('methods showImg', e)

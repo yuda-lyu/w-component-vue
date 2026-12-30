@@ -530,7 +530,6 @@
                     :items="WExplorer.fps"
                     :listFolderIcon="'fas fa-folder-open'"
                     :listFileIcon="'fas fa-tablet-alt'"
-                    :listIconSize="18"
                 >
                 </w-explorer>
 

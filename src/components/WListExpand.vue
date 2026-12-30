@@ -90,6 +90,7 @@
 <script>
 import { mdiPlay } from '@mdi/js'
 import get from 'lodash-es/get.js'
+import some from 'lodash-es/some.js'
 import each from 'lodash-es/each.js'
 import size from 'lodash-es/size.js'
 import every from 'lodash-es/every.js'
@@ -335,16 +336,17 @@ export default {
                 b = isEqual(item, vo.itemActiveTrans)
             }
             else if (vo.activeMode === 'multi') {
-                each(vo.itemActiveTrans, (v) => {
-                    b = isEqual(item, v)
-                    if (b) {
-                        return false //跳出
-                    }
-                })
+                b = some(vo.getItemActives(), (v) => isEqual(item, v))
             }
             // console.log('getActive', b, 'item', item, 'itemActiveTrans', vo.itemActiveTrans)
 
             return b
+        },
+
+        //getItemActives, 取多選之現值, 不是陣列(如未給值之null、字串)視為沒有展開任何項
+        getItemActives: function() {
+            let vo = this
+            return isarr(vo.itemActiveTrans) ? vo.itemActiveTrans : []
         },
 
         updateItemActive: function(active, toActive, item) {
@@ -353,7 +355,7 @@ export default {
             let vo = this
 
             //itemActiveTemp
-            let itemActiveTemp = cloneDeep(vo.itemActiveTrans)
+            let itemActiveTemp = cloneDeep(vo.activeMode === 'multi' ? vo.getItemActives() : vo.itemActiveTrans)
 
             function add() {
                 if (vo.activeMode === 'one') {
@@ -362,9 +364,6 @@ export default {
                 }
                 else if (vo.activeMode === 'multi') {
                     // console.log('add1 itemActiveTemp', itemActiveTemp)
-                    if (!isarr(itemActiveTemp)) { //現值不是陣列(如未給值之null)視為空陣列
-                        itemActiveTemp = []
-                    }
                     itemActiveTemp.push(cloneDeep(item))
                     // console.log('add2 itemActiveTemp', cloneDeep(item))
                 }

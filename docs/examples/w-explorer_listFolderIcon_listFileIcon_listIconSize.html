@@ -140,7 +140,7 @@
                 onclick="window.open('//yuda-lyu.github.io/w-component-vue/examples/app.html?cmp='+this.innerText,'_blank')"
             >w-explorer</span>
         </div>
-        <div class="bk" v-if="filterCaseCat==='list'">
+        <div class="bk">
             <div
                 class="item"
             >listFolderIcon &amp; listFileIcon &amp; listIconSize</div>
@@ -150,7 +150,6 @@
                 :items="WExplorer.fps"
                 :list-folder-icon="'fas fa-folder-open'"
                 :list-file-icon="'fas fa-tablet-alt'"
-                :list-icon-size="18"
             ></w-explorer>
         </div>
     </v-app>

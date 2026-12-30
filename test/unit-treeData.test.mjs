@@ -16,7 +16,7 @@ import settlePage from './tools/settlePage.mjs'
 //  T7 以建構子建立而於資料轉換完成後才掛載者, 掛載後顯示該資料
 //  T8 資料尚未備妥或為空時, 還原勾選不送出, 父層之勾選不變; 資料到達後還原
 //  T9 換資料後一律依勾選重新還原; 勾選之主鍵不存在於資料者剔除並送出
-//  T10 主鍵重複者報錯, 不送出, 各列與內部之勾選維持原狀
+//  T10 主鍵重複者報錯, 不送出, 各列與內部之勾選維持原狀; 其後點選者, 送出之勾選只含目前資料內之鍵
 //  T11 多個元件共用同一份勾選者不循環
 //  T12 還原期間勾選或資料再次改變、元件移除者, 只有最後一次之結果可送出; 父層持續重繪而內容不變者不影響完成
 //  T13 轉換失敗而顯示前次之列者, 以前次之列還原而不送出
@@ -433,6 +433,42 @@ describe(NAME, function() {
             assert.deepEqual(await modes(), ['unchecked', 'unchecked', 'unchecked'])
             assert.deepEqual(await logOf('sel'), [])
             assert.deepEqual(await parentSel(), sel)
+        })
+
+        it('換成主鍵重複之資料後點選: 只送出目前資料內之鍵, 不含前一份資料之勾選; 改回無重複之資料後依父層之勾選還原', async function() { //T10
+            await mount({ template: tpl, data: { d: [{ id: 'a', text: 'a' }, { id: 'c', text: 'c' }], s: [{ id: 'a', text: 'a' }, { id: 'c', text: 'c' }] } })
+            await setData({ d: [{ id: 'k', text: 'k0' }, { id: 'k', text: 'k1' }, { id: 'c', text: 'c' }, { id: 'x', text: 'x' }] })
+            assert.deepEqual(await modes(), ['unchecked', 'unchecked', 'unchecked', 'unchecked'])
+            assert.deepEqual(await logOf('sel'), [])
+            await page.locator('[dragindex="3"] .WTreeIconCheckboxBtn').click()
+            await quiet()
+            assert.deepEqual(await logOf('sel'), [['c', 'x']])
+            await page.locator('[dragindex="0"] .WTreeIconCheckboxBtn').click()
+            await quiet()
+            assert.deepEqual(await logOf('sel'), [['c', 'x'], ['c', 'x', 'k']])
+            await setData({ d: [{ id: 'a', text: 'a' }, { id: 'c', text: 'c' }, { id: 'k', text: 'k' }] })
+            assert.deepEqual(await modes(), ['unchecked', 'checked', 'checked'])
+            assert.deepEqual((await logOf('sel')).slice(-1), [['c', 'k']])
+            await page.locator('[dragindex="0"] .WTreeIconCheckboxBtn').click()
+            await quiet()
+            assert.deepEqual((await logOf('sel')).slice(-1), [['c', 'k', 'a']])
+        })
+
+        it('父層未給勾選而資料主鍵重複: 點選後只送出所點之鍵', async function() { //T10
+            await mount({ template: tpl, data: { d: [{ id: 'k', text: 'k0' }, { id: 'k', text: 'k1' }, { id: 'x', text: 'x' }], s: [] } })
+            await page.locator('[dragindex="2"] .WTreeIconCheckboxBtn').click()
+            await quiet()
+            assert.deepEqual(await logOf('sel'), [['x']])
+        })
+
+        it('過濾中點選: 被過濾而不顯示者仍在資料內, 其勾選保留', async function() { //T5、T10
+            await mount({ template: `<div style="width:300px;"><WTree :data="d" :selectable="true" :selections="s" :filterKeywords="f" @update:selections="x=>{s=x;rec('sel',x.map(v=>v.id))}"/></div>`, data: { d: [{ id: 1, text: 'aa' }, { id: '1', text: 'bb' }, { id: 3, text: 'ab' }], s: [{ id: '1', text: 'bb' }], f: '' } })
+            await setData({ f: 'aa' })
+            await page.waitForFunction(() => document.body.innerText.trim() === 'aa')
+            await page.locator('.WTreeIconCheckboxBtn').first().click()
+            await quiet()
+            assert.deepEqual(await logOf('sel'), [['1', 1]])
+            await assertNoError()
         })
 
         it('兩棵樹共用同一份勾選, 資料延後到達: 各自還原, 整理後之結果至多各送出一次, 其後不再送出', async function() { //T11

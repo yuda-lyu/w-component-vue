@@ -2,6 +2,7 @@
 //  被操作者以path與type(預設'folder')指定: 資料夾含該路徑之資料夾本身與其下全部項目, 檔案只含該路徑之檔案本身
 //  「其下」以路徑分段判定(該路徑加'/'開頭), 名稱只是開頭相同者(如'/data'與'/data2'、'/data.txt')互不相干
 //  path結尾之'/'略去; 略去後為空字串者(如'/')代表最上層, 資料夾含全部項目
+//  移動與改名後之路徑結尾沒有'/', 故成為最上層者之路徑為空字串
 
 
 //trimPath, 略去結尾之'/'
@@ -64,7 +65,7 @@ function deleteItems(items, path, type = 'folder') {
 
 
 /**
- * 移動或改名被操作者，屬於被操作者之項目以新路徑取代原路徑之部分，其餘項目原樣，順序不變；不改動輸入之項目物件
+ * 移動或改名被操作者，屬於被操作者之項目以新路徑取代原路徑之部分且結尾沒有'/'(成為最上層者為空字串)，其餘項目原樣，順序不變；不改動輸入之項目物件
  *
  * @param {Array} items 輸入項目物件陣列
  * @param {String} pathOri 輸入被操作者之原路徑字串
@@ -79,7 +80,7 @@ function moveItems(items, pathOri, pathNew, type = 'folder') {
         if (!isItemIn(item, pathOri, type)) {
             return item
         }
-        return { ...item, path: p + item.path.substring(n) }
+        return { ...item, path: trimPath(p + item.path.substring(n)) }
     })
 }
 

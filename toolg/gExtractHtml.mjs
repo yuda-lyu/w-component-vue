@@ -36,6 +36,9 @@ function writeHtml(v) {
         //移除demolink
         $('demolink').remove()
 
+        //移除依分類顯示之條件, 其為App切換範例分類所用, 單頁範例只含該範例, 須恆顯示
+        $('div.bk').removeAttr('v-if')
+
         //於bk前插入, 添加組件kbname
         $('div.bk').before(`<div class="head1"><span style="cursor:pointer;" title="open for copy link to view component" onclick="window.open('//yuda-lyu.github.io/w-component-vue/examples/app.html?cmp='+this.innerText,'_blank')">${v.kbname}</span></div>`)
 

@@ -1348,7 +1348,6 @@
                             :data="WTree.optionLocked.items"
                             :selectable="true"
                             :selections.sync="WTree.optionLocked.selections"
-                            :locked="'locked'"
                             @update:selections="changeSelections"
                         >
                             <template v-slot:item="props">
@@ -1413,7 +1412,6 @@
                             :data="WTree.optionLocked.items"
                             :selectable="true"
                             :selections.sync="WTree.optionLocked.selections"
-                            :locked="'locked'"
                             :iconUncheckedColor="'grey darken-1'"
                             :iconUncheckedDisabledColor="'orange lighten-4'"
                             :iconCheckedColor="'orange darken-2'"

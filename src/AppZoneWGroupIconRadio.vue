@@ -45,7 +45,6 @@
                 <w-group-icon-radio
                     :items="WGroupIconRadio.objectTP.items"
                     v-model="WGroupIconRadio.objectTP.select"
-                    :tooltip="'測試中文tooltip'"
                 ></w-group-icon-radio>
 
             </div>
@@ -60,7 +59,6 @@
                 <w-group-icon-radio
                     :items="WGroupIconRadio.objectTP.items"
                     v-model="WGroupIconRadio.objectTP.select"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipBorderRadius="10"
                 ></w-group-icon-radio>
 
@@ -76,7 +74,6 @@
                 <w-group-icon-radio
                     :items="WGroupIconRadio.objectTP.items"
                     v-model="WGroupIconRadio.objectTP.select"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipPaddingStyle="{v:10,h:13}"
                 ></w-group-icon-radio>
 
@@ -92,7 +89,6 @@
                 <w-group-icon-radio
                     :items="WGroupIconRadio.objectTP.items"
                     v-model="WGroupIconRadio.objectTP.select"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipTextFontSize="'0.7rem'"
                 ></w-group-icon-radio>
 
@@ -108,7 +104,6 @@
                 <w-group-icon-radio
                     :items="WGroupIconRadio.objectTP.items"
                     v-model="WGroupIconRadio.objectTP.select"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipTextColor="'#E65100'"
                     :tooltipBackgroundColor="'#FFF3E0'"
                 ></w-group-icon-radio>
@@ -367,7 +362,6 @@
                     :items="WGroupIconRadio.objectTP.items"
                     v-model="WGroupIconRadio.objectTP.select"
                     :dir="'vertical'"
-                    :tooltip="'測試中文tooltip'"
                 ></w-group-icon-radio>
 
             </div>
@@ -383,7 +377,6 @@
                     :items="WGroupIconRadio.objectTP.items"
                     v-model="WGroupIconRadio.objectTP.select"
                     :dir="'vertical'"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipBorderRadius="10"
                 ></w-group-icon-radio>
 
@@ -400,7 +393,6 @@
                     :items="WGroupIconRadio.objectTP.items"
                     v-model="WGroupIconRadio.objectTP.select"
                     :dir="'vertical'"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipPaddingStyle="{v:10,h:13}"
                 ></w-group-icon-radio>
 
@@ -417,7 +409,6 @@
                     :items="WGroupIconRadio.objectTP.items"
                     v-model="WGroupIconRadio.objectTP.select"
                     :dir="'vertical'"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipTextFontSize="'0.7rem'"
                 ></w-group-icon-radio>
 
@@ -434,7 +425,6 @@
                     :items="WGroupIconRadio.objectTP.items"
                     v-model="WGroupIconRadio.objectTP.select"
                     :dir="'vertical'"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipTextColor="'#E65100'"
                     :tooltipBackgroundColor="'#FFF3E0'"
                 ></w-group-icon-radio>

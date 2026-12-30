@@ -444,6 +444,7 @@ import parseSpace from '../js/parseSpace.mjs'
 import numOr from '../js/numOr.mjs'
 import convertColor from '../js/convertColor.mjs'
 import domResize from '../js/domResize.mjs'
+import hasListener from '../js/hasListener.mjs'
 import { deleteItems, moveItems } from '../js/explorerItems.mjs'
 import WIcon from './WIcon.vue'
 import WTree from './WTree.vue'
@@ -1454,7 +1455,7 @@ export default {
                     vo.$emit('error', err)
 
                     //console.error, 父元件未接收error事件時才輸出一行, 避免錯誤被靜默吞掉
-                    if (!(vo.$listeners && vo.$listeners.error)) {
+                    if (!hasListener(vo, 'error')) {
                         console.error(`WExplorer: ${(err && err.message) ? err.message : err}`)
                     }
 

@@ -169,6 +169,20 @@ describe(NAME, function() {
 
     })
 
+    describe('轉換失敗: 父元件以@error.once監聽', function() {
+
+        //spec(R-EXP-CONSOLE): 以事件修飾監聽者視為有監聽, 收到事件而不另輸出console.error
+        it('發射1次error事件, 不輸出console.error', async function() {
+            let { page, logs } = await openCase({ items: CASES_BAD[0].items, listen: 'once' })
+            await waitErrors(page, 1)
+            await flush(page)
+            assert.strictEqual(await page.evaluate(() => window.errors.length), 1)
+            assert.deepStrictEqual(explorerErrors(logs), [])
+            assert.deepStrictEqual(logs.pageerror, [])
+        })
+
+    })
+
     describe('轉換失敗: 父元件未監聽error', function() {
 
         for (let c of CASES_BAD) {

@@ -140,11 +140,7 @@
                 onclick="window.open('//yuda-lyu.github.io/w-component-vue/examples/app.html?cmp='+this.innerText,'_blank')"
             >w-tree</span>
         </div>
-        <div
-            class="bk"
-            style="display:block;"
-            v-if="filterCaseCat==='selectable'"
-        >
+        <div class="bk" style="display:block;">
             <div
                 class="item"
             >slot &amp; iconUncheckedColor &amp; iconUncheckedDisabledColor &amp; iconCheckedColor &amp; iconCheckedDisabledColor &amp; iconCheckedPartiallyColor &amp; iconCheckedPartiallyDisabledColor &amp; locked &amp; selectable</div>
@@ -156,7 +152,6 @@
                         :data="WTree.optionLocked.items"
                         :selectable="true"
                         :selections.sync="WTree.optionLocked.selections"
-                        :locked="'locked'"
                         :icon-unchecked-color="'grey darken-1'"
                         :icon-unchecked-disabled-color="'orange lighten-4'"
                         :icon-checked-color="'orange darken-2'"

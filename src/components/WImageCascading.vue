@@ -36,6 +36,7 @@
                             :style="useImageStyle"
                             :src="img.src"
                             @click="(e)=>{showImg(e,img)}"
+                            @error="evImgError(img)"
                         >
                     </div>
 
@@ -87,16 +88,14 @@ import domRemove from 'wsemi/src/domRemove.mjs'
 import debounce from 'wsemi/src/debounce.mjs'
 import domResize from '../js/domResize.mjs'
 import numOr from '../js/numOr.mjs'
+import hasListener from '../js/hasListener.mjs'
+import emitImageError, { MSG_IMAGE_ERROR } from '../js/emitImageError.mjs'
 import evKeydownActivate, { isPlainKey } from '../js/evKeydownActivate.mjs'
 import WIconLoading from './WIconLoading.vue'
 
 
 //showViewer, 得要跨組件共用, 因彈出viewer會影響全部組件
 let showViewer = false
-
-
-//MSG_ERROR, 圖片無法載入之訊息, 不含網址
-let MSG_ERROR = 'can not load image'
 
 
 function getFileName(str) {
@@ -114,7 +113,7 @@ function getFileName(str) {
  * @vue-prop {Object} [arrangeWhenFinish=false] 輸入是否於圖片載入完畢時依照原本圖片順序排序布林值，預設false
  * @vue-prop {Number} [numParallel=5] 輸入同時載入圖片數量數字，預設5
  * @vue-prop {Object} [opt={}] 輸入viewerjs設定物件，預設使用optOne或optMuti，若img僅一個則使用optOne，反之使用optMuti
- * @vue-event {Error} error 圖片無法載入時發射，每張各一次，第一參數為Error物件，其message不含網址，第二參數為{ url }，url為該圖片網址；其餘圖片照常排列；載入中更換images或銷毀元件者，其後不再發射；父元件未接收此事件(未以@error監聽)時，改於該次載入全部結束後以console.error輸出一行錯誤訊息，多張無法載入者合併為一行並寫明張數
+ * @vue-event {Error} error 圖片無法載入時發射，每張於每次載入各一次，第一參數為Error物件，其message不含網址，第二參數為{ url }，url為該圖片網址；其餘圖片照常排列；已排列之圖片於顯示時無法載入者亦發射，卡片保留；images內容改變(含就地增減)或銷毀元件者，舊圖片其後不再發射；父元件未監聽此事件時，改以console.error輸出錯誤訊息，載入期間無法載入者於該次載入全部結束後合併為一行並寫明張數，顯示時無法載入者每張一行
  */
 export default {
     directives: {
@@ -216,6 +215,9 @@ export default {
             let vo = this
 
             let images = vo.images
+
+            //checkLoad, 內容改變之當下即作廢舊載入, 不等去抖動
+            vo.checkLoad()
 
             //refreshDebounce
             vo.refreshDebounce({ images })
@@ -348,6 +350,24 @@ export default {
             return pm
         },
 
+        //getImages, 取images之複本
+        getImages: function() {
+            let vo = this
+            return isarr(vo.images) ? [...vo.images] : []
+        },
+
+        //checkLoad, 比對目前之載入與images: 內容已改變者標記為舊圖片, 載入中者隨即作廢; 已載入完畢者保留紀錄, 於重新載入之前又改回者不重新載入
+        checkLoad: function() {
+            let vo = this
+            let load = vo.___load___
+            if (load) {
+                load.stale = !isEqual(load.images, vo.getImages())
+                if (load.stale && !load.done) {
+                    vo.cancelLoad()
+                }
+            }
+        },
+
         //cancelLoad, 作廢目前之載入: 尚在下載者解除事件並移除其隱藏容器, 尚未開始者不再開始, 其後之結果一律不採用
         cancelLoad: function() {
             let vo = this
@@ -375,6 +395,9 @@ export default {
                 images, //本次載入之圖片網址, 為複本故就地增減陣列亦可比出
                 arrangeWhenFinish: vo.arrangeWhenFinish,
                 evKey: genID(),
+                done: size(images) === 0, //是否已全部了結
+                stale: false, //images之內容是否已改變
+                errIds: new Set(), //顯示時無法載入而已通知者之圖片id
                 releases: new Set(), //尚在下載者之中止函數
                 measures: [], //已下載者之重新量測函數, 索引同imagesRes
             }
@@ -394,12 +417,13 @@ export default {
                     return
                 }
 
-                //first
+                //done, first
+                load.done = true
                 vo.first = true
 
                 //console.error, 父元件未監聽error時才輸出, 多張合併為一行
-                if (nErr > 0 && !vo.$listeners.error) {
-                    console.error(`WImageCascading: ${MSG_ERROR}${nErr > 1 ? ` (${nErr} images)` : ''}`)
+                if (nErr > 0 && !hasListener(vo, 'error')) {
+                    console.error(`WImageCascading: ${MSG_IMAGE_ERROR}${nErr > 1 ? ` (${nErr} images)` : ''}`)
                 }
 
                 //釋放圖片元素
@@ -413,7 +437,7 @@ export default {
             }
 
             //check, 無圖片即為完成
-            if (size(images) === 0) {
+            if (load.done) {
                 vo.first = true
                 return
             }
@@ -479,10 +503,31 @@ export default {
                         settle()
 
                         //emit, 所收之錯誤含網址(其查詢參數可能帶有權杖), 不帶出亦不輸出
-                        vo.$emit('error', new Error(MSG_ERROR), { url: src })
+                        vo.$emit('error', new Error(MSG_IMAGE_ERROR), { url: src })
 
                     })
             })
+
+        },
+
+        //evImgError, 卡片內之圖片無法載入(載入時可載入而顯示時再次請求失敗); 載入時即無法載入者沒有卡片
+        evImgError: function(img) {
+            let vo = this
+            let load = vo.___load___
+
+            //check, 已作廢, 或images之內容已改變而尚未重新載入者
+            if (!load || load.stale) {
+                return
+            }
+
+            //check, 本次載入已通知者; 重新排列時沿用圖片元素而改變其網址, 會再次請求
+            if (load.errIds.has(img.id)) {
+                return
+            }
+            load.errIds.add(img.id)
+
+            //emitImageError
+            emitImageError(vo, 'WImageCascading', img.src)
 
         },
 
@@ -632,8 +677,8 @@ export default {
             }
             vo.useImageStyle = useImageStyle
 
-            //images, 取複本
-            let images = isarr(vo.images) ? [...vo.images] : []
+            //images
+            let images = vo.getImages()
 
             //check, 尚未載入過或圖片網址之內容已改變
             let load = vo.___load___

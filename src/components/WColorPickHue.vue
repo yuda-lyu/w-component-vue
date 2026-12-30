@@ -111,7 +111,7 @@ export default {
             async function core() {
 
                 await waitFun(() => {
-                    return vo._isDestroyed || isEle(vo.$refs.cvs) //元件已移除者不再等待
+                    return isEle(vo.$refs.cvs) //mounted時畫布已存在, 首次檢查即成立而不起計時器
                 })
 
                 //check, 元件已移除

@@ -146,18 +146,31 @@ describe(NAME, function() {
 
     describe('掛載後立即移除: 色相條', function() {
 
-        it('WColorPickHue: 不再繪製底圖, 主控台無錯誤', async function() { //C7
+        it('WColorPickHue: 不再繪製底圖, 不起等待畫布之計時器, 主控台無錯誤', async function() { //C7
             let outs = []
             page.on('console', (m) => outs.push(m.text()))
-            await page.evaluate(async () => {
+            assert.equal(await page.evaluate(async () => {
+                window.installTimers()
                 window.mountCase({ template: '<div><WColorPickHue v-if="b"/></div>', data: { b: true } })
                 window.vm.b = false
                 await new Promise((resolve) => setTimeout(resolve, 100))
                 console.log('done')
-            })
+                return window.timers()
+            }), 0)
             assert.ok(outs.includes('done'), '前提: 收得到主控台輸出')
             assert.deepEqual(outs.filter((v) => v.includes('Error')), [])
             await assertNoError()
+        })
+
+        it('WColorPickHue: 掛載時畫布已存在, 不起計時器即繪出底圖', async function() { //C7
+            let r = await page.evaluate(async () => {
+                window.installTimers()
+                window.mountCase({ template: '<div><WColorPickHue/></div>', data: {} })
+                await new Promise((resolve) => setTimeout(resolve, 0))
+                let canvas = document.querySelector('canvas')
+                return { made: window.timersMade(), color: [...canvas.getContext('2d').getImageData(0, 5, 1, 1).data], size: [canvas.width, canvas.height] }
+            })
+            assert.deepEqual(r, { made: 0, color: [255, 0, 0, 255], size: [200, 20] })
         })
 
     })

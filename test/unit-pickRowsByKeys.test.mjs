@@ -1,16 +1,18 @@
 import assert from 'assert'
 import pickRowsByKeys from '../src/js/pickRowsByKeys.mjs'
+import getRowValue from '../src/js/getRowValue.mjs'
 
 
-//pickRowsByKeys(rows, keys)之契約測試: 依keys由各列取出欄位, 回傳新列物件陣列
+//pickRowsByKeys(rows, keys, opt)之契約測試: 依keys由各列取出欄位, 回傳新列物件陣列
 //
 //行為表(判定依序):
 //  P1 rows不是陣列                       -> []
 //  P2 keys不是陣列, 或keys為空陣列         -> []
-//  P3 各列以lodash get(row, key, '')取值  -> key可為路徑('a.b'); 取不到(undefined)為'', null維持null, 0、false、''保留
+//  P3 各列以字面鍵名取值                 -> 含'.'者('a.b')亦為一個鍵名, 不取巢狀值; 取不到(undefined)為'', null維持null, 0、false、''保留
 //  P4 取得之值以自有鍵寫入新列物件         -> 含鍵名'__proto__'(以JSON.parse造出之自有鍵), 結果物件之原型為Object.prototype
 //  P5 結果之各列為新物件                   -> 只含keys之鍵、鍵序同keys、重複key只留一個、不改動輸入之rows與其各列
-//  P6 key(路徑則為其任一層)為物件之內建成員名 -> 只認列之自有欄位, 無此欄位為''
+//  P6 key為物件之內建成員名             -> 只認列之自有欄位, 無此欄位為''
+//  P7 讀取欄位值拋錯                     -> 該欄為'', 其餘欄與其他列照常; opt.onError(err, { key, row })每次呼叫至多1次
 //下列各案以註解「格:」標明所對應之格
 
 
@@ -80,7 +82,7 @@ describe(`pickRowsByKeys`, function() {
 
     })
 
-    describe(`P3 以get(row, key, '')取值`, function() {
+    describe(`P3 以字面鍵名取值`, function() {
 
         it(`一般鍵取各列之值, 列數與列序同輸入`, function() { //格:P3
             let rows = mkRows(5)
@@ -100,7 +102,7 @@ describe(`pickRowsByKeys`, function() {
             ])
         })
 
-        it(`null、0、false、空字串、NaN維持原值, 不被換成預設之空字串(get之預設只代undefined)`, function() { //格:P3
+        it(`null、0、false、空字串、NaN維持原值, 不被換成空字串(空字串只代undefined)`, function() { //格:P3
             let r = pickRowsByKeys([{ a: null, b: 0, c: false, d: '', e: NaN }], ['a', 'b', 'c', 'd', 'e'])
             assert.strictEqual(r.length, 1)
             assert.strictEqual(r[0].a, null)
@@ -110,38 +112,40 @@ describe(`pickRowsByKeys`, function() {
             assert.ok(Number.isNaN(r[0].e))
         })
 
-        it(`key為路徑('a.b'、'a.b.c'、'a.1')取巢狀值, 結果鍵名為路徑字串本身`, function() { //格:P3
+        it(`含點或中括號之key為一個鍵名: 不取巢狀值, 列自有該鍵者取其值`, function() { //格:P3
             let rows = [
                 { a: { b: { c: 'x' } }, arr: [10, 20] },
-                { a: { b: 5 }, arr: [30] },
+                { 'a.b': 'own', 'arr[1]': 7, 'a': { b: { c: 'x' } }, 'arr': [30, 40] },
                 { a: null },
                 {},
             ]
-            let r = pickRowsByKeys(rows, ['a.b', 'a.b.c', 'arr.1'])
+            let r = pickRowsByKeys(rows, ['a.b', 'a.b.c', 'arr.1', 'arr[1]'])
             assert.deepStrictEqual(r, [
-                { 'a.b': { c: 'x' }, 'a.b.c': 'x', 'arr.1': 20 },
-                { 'a.b': 5, 'a.b.c': '', 'arr.1': '' },
-                { 'a.b': '', 'a.b.c': '', 'arr.1': '' },
-                { 'a.b': '', 'a.b.c': '', 'arr.1': '' },
+                { 'a.b': '', 'a.b.c': '', 'arr.1': '', 'arr[1]': '' },
+                { 'a.b': 'own', 'a.b.c': '', 'arr.1': '', 'arr[1]': 7 },
+                { 'a.b': '', 'a.b.c': '', 'arr.1': '', 'arr[1]': '' },
+                { 'a.b': '', 'a.b.c': '', 'arr.1': '', 'arr[1]': '' },
             ])
         })
 
-        it(`key為物件之內建成員名而列無此欄位者為空字串, 不取到繼承而來之函數; 路徑之任一層亦同`, function() { //格:P6
+        it(`key為物件之內建成員名而列無此欄位者為空字串, 不取到繼承而來之函數`, function() { //格:P6
             let names = Object.getOwnPropertyNames(Object.prototype)
             assert.ok(names.includes('constructor') && names.includes('__proto__') && names.includes('toString'), '前提: 內建成員名')
-            let r = pickRowsByKeys([{ a: { b: 1 } }, null], [...names, 'constructor.name', 'a.toString', 'a.constructor.name', 'a.b'])
-            for (let i = 0; i < 2; i++) {
-                for (let k of [...names, 'constructor.name', 'a.toString', 'a.constructor.name']) {
+            let r = pickRowsByKeys([{ a: 1 }, null, Object.create(null)], [...names, 'constructor.name', 'a'])
+            for (let i = 0; i < 3; i++) {
+                for (let k of [...names, 'constructor.name']) {
                     assert.strictEqual(Object.getOwnPropertyDescriptor(r[i], k).value, '', `第${i}列 ${k}`)
                 }
             }
-            assert.strictEqual(r[0]['a.b'], 1)
+            assert.strictEqual(r[0].a, 1)
         })
 
-        it(`列自有之內建成員名欄位照常取值, 其下之巢狀路徑亦同`, function() { //格:P6
-            let row = JSON.parse('{"constructor": {"name": "c"}, "a": {"toString": "t"}}')
-            let r = pickRowsByKeys([row], ['constructor.name', 'a.toString'])
-            assert.deepStrictEqual(r, [{ 'constructor.name': 'c', 'a.toString': 't' }])
+        it(`列為無原型之物件者照常取值, 自有之內建成員名欄位亦同`, function() { //格:P3與P6
+            let row = Object.assign(Object.create(null), { a: 1, constructor: 'c' })
+            let o = pickRowsByKeys([row], ['a', 'constructor', 'x'])[0]
+            assert.strictEqual(o.a, 1)
+            assert.strictEqual(Object.getOwnPropertyDescriptor(o, 'constructor').value, 'c')
+            assert.strictEqual(o.x, '')
         })
 
         it(`列為類別實例時, 類別所定義之getter照常取值`, function() { //格:P3
@@ -154,19 +158,14 @@ describe(`pickRowsByKeys`, function() {
                     return `No.${this.n}`
                 }
             }
-            assert.deepStrictEqual(pickRowsByKeys([new Item(3), { sub: new Item(4) }], ['n', 'label', 'sub.label']), [
-                { 'n': 3, 'label': 'No.3', 'sub.label': '' },
-                { 'n': '', 'label': '', 'sub.label': 'No.4' },
+            assert.deepStrictEqual(pickRowsByKeys([new Item(3), { n: 4 }], ['n', 'label']), [
+                { n: 3, label: 'No.3' },
+                { n: 4, label: '' },
             ])
         })
 
         it(`key為數字者, 結果鍵名為其文字`, function() { //格:P3
             assert.deepStrictEqual(pickRowsByKeys([{ 1: 'x' }, ['p', 'q']], [1]), [{ 1: 'x' }, { 1: 'q' }])
-        })
-
-        it(`列內有字面含點之自有鍵時, 取該鍵之值(lodash get之規則), 而非巢狀路徑`, function() { //格:P3
-            let r = pickRowsByKeys([{ 'a.b': 'literal', 'a': { b: 'nested' } }], ['a.b'])
-            assert.deepStrictEqual(r, [{ 'a.b': 'literal' }])
         })
 
         it(`值為物件、陣列者以同一參照傳出(只取值, 不複製)`, function() { //格:P3
@@ -184,6 +183,32 @@ describe(`pickRowsByKeys`, function() {
                 { a: '', b: '' },
                 { a: '', b: '' },
             ])
+        })
+
+    })
+
+    describe(`列為原始值者沒有欄位`, function() {
+
+        it(`字串列不取到字元與長度, 其他原始值不取到其類別之成員: 各鍵皆為空字串`, function() { //格:P3
+            let rows = ['abc', '', 5, true, Symbol('s'), 1n, null, undefined]
+            let keys = ['0', 0, 'length', 'description', 'toFixed', '0.length']
+            let r = pickRowsByKeys(rows, keys)
+            assert.strictEqual(r.length, rows.length)
+            for (let i = 0; i < rows.length; i++) {
+                assert.deepStrictEqual(r[i], { '0': '', 'length': '', 'description': '', 'toFixed': '', '0.length': '' }, `第${i}列`)
+                for (let key of keys) {
+                    assert.strictEqual(getRowValue(rows[i], key), undefined, `第${i}列 ${key}`)
+                }
+            }
+        })
+
+        it(`列為陣列、函數、字串物件者照常取值`, function() { //格:P3
+            let f = () => {}
+            f.a = 7
+            assert.strictEqual(getRowValue(['x', 'y'], 1), 'y')
+            assert.strictEqual(getRowValue(['x', 'y'], 'length'), 2)
+            assert.strictEqual(getRowValue(f, 'a'), 7)
+            assert.strictEqual(getRowValue(new String('abc'), '1'), 'b') // eslint-disable-line no-new-wrappers
         })
 
     })
@@ -267,6 +292,83 @@ describe(`pickRowsByKeys`, function() {
 
     })
 
+    describe(`P7 讀取欄位值拋錯`, function() {
+
+        //bad, 讀取key即拋錯之列
+        let bad = (o, key, msg) => Object.defineProperty(o, key, {
+            enumerable: true,
+            get: () => {
+                throw new Error(msg)
+            },
+        })
+        let mk = () => [{ id: 1, 7: 'x', z: 'p' }, bad({ id: 2, z: 'q' }, 7, 'e2'), bad({ id: 3, z: 'r' }, 7, 'e3'), { id: 4, 7: 'y', z: 's' }]
+        let keys = ['id', 7, 'z']
+        let expected = [
+            { id: 1, 7: 'x', z: 'p' },
+            { id: 2, 7: '', z: 'q' },
+            { id: 3, 7: '', z: 'r' },
+            { id: 4, 7: 'y', z: 's' },
+        ]
+
+        it(`該欄為空字串, 該列其餘欄與其他列照常取值`, function() { //格:P7
+            assert.deepStrictEqual(pickRowsByKeys(mk(), keys), expected)
+        })
+
+        it(`onError只收到第一個拋錯之欄, 帶出原錯誤、所給之鍵與該列; 每次呼叫各自計`, function() { //格:P7
+            let calls = []
+            let rows = mk()
+            let onError = (...args) => calls.push(args)
+            assert.deepStrictEqual(pickRowsByKeys(rows, keys, { onError }), expected)
+            assert.strictEqual(calls.length, 1)
+            assert.strictEqual(calls[0].length, 2)
+            assert.strictEqual(calls[0][0].message, 'e2')
+            assert.deepStrictEqual(Object.keys(calls[0][1]), ['key', 'row'])
+            assert.strictEqual(calls[0][1].key, 7)
+            assert.ok(calls[0][1].row === rows[1])
+            pickRowsByKeys(rows, keys, { onError })
+            assert.strictEqual(calls.length, 2)
+        })
+
+        it(`onError自身拋錯或回傳失敗之Promise者, 不影響結果, 亦不再呼叫`, async function() { //格:P7
+            let rejs = []
+            let onRej = (err) => rejs.push(err)
+            process.on('unhandledRejection', onRej)
+            try {
+                let n = 0
+                let onErrors = [
+                    () => {
+                        n++
+                        throw new Error('cb')
+                    },
+                    async () => {
+                        n++
+                        throw new Error('cb')
+                    },
+                ]
+                for (let onError of onErrors) {
+                    n = 0
+                    assert.deepStrictEqual(pickRowsByKeys(mk(), keys, { onError }), expected)
+                    assert.strictEqual(n, 1)
+                }
+                await new Promise((resolve) => setImmediate(resolve))
+            }
+            finally {
+                process.off('unhandledRejection', onRej)
+            }
+            assert.strictEqual(rejs.length, 0)
+        })
+
+        it(`沒有拋錯者不呼叫onError; opt或onError不是有效值者視同未給`, function() { //格:P7
+            let n = 0
+            assert.deepStrictEqual(pickRowsByKeys([{ a: 1 }, null, {}], ['a', 'constructor'], { onError: () => n++ }).map((r) => r.a), [1, '', ''])
+            assert.strictEqual(n, 0)
+            for (let opt of [undefined, null, 5, {}, { onError: null }, { onError: 'x' }, { onError: {} }]) {
+                assert.deepStrictEqual(pickRowsByKeys(mk(), keys, opt), expected)
+            }
+        })
+
+    })
+
     describe(`P5 結果之各列為新物件`, function() {
 
         it(`結果與各列皆不是輸入之同一物件`, function() { //格:P5
@@ -305,7 +407,7 @@ describe(`pickRowsByKeys`, function() {
         it(`端到端不變式: 各列(含缺欄、null列)之鍵集皆等於keys, 值逐列對應`, function() { //格:P3與P5
             let rows = []
             for (let i = 0; i < 60; i++) {
-                rows.push(i % 7 === 0 ? null : (i % 5 === 0 ? {} : { id: i, name: `n${i}`, deep: { v: i * 3 } }))
+                rows.push(i % 7 === 0 ? null : (i % 5 === 0 ? {} : { 'id': i, 'name': `n${i}`, 'deep.v': i * 3 }))
             }
             let keys = ['id', 'name', 'deep.v', 'missing']
             let r = pickRowsByKeys(rows, keys)

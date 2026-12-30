@@ -27,6 +27,7 @@
 - **R-B3** 受追蹤之 worker 產物(`src/js/convertToTreeWk.wk.umd.js`、`src/js/flattenTreeWk.wk.umd.js`)對可結構化複製之輸入,結果須與 wsemi 非 worker 版深度相等(含鍵順序);一般呼叫結束後不得殘留 worker。
 - **R-B4** 每個範例之輸出檔名(`getExampleFn(kbname, casename)`)全域唯一;第 11 列於產製前(清空 test-html 與寫檔之前)以全部 AppZone 之 (kbname, casename) 檢查,撞名即把每組撞名之檔名與各來源(AppZone 檔、kbname、casename)印至 stderr 並以非 0 結束,不清空、不寫出任何範例頁。理由:後寫者會靜默覆寫前者,app 之連結指向錯置之內容(2026-10-14 實測 9 組,例 `docs/examples/w-popup_isolated.html` 實為 tooltip 範例)。撞名須改範例名稱來解,改名須使用者同意(全域規範 §10.1);改名時只改撞名者,以「看名稱即知是哪個範例」為準,`cvCasename` 只取前 4 段,故前 4 段須可區分。
 - **R-B5** 每個 AppZone 檔內 demolink 之 kbname 等於檔名所示之元件名(`_.kebabCase` 檔名去 `AppZone` 與 `.vue`,例 `AppZoneWTooltip.vue` → `w-tooltip`)。只由測試把關,第 11 列不檢查(建置行為之變更限於使用者同意之 D1)。理由:kbname 誤植而未撞名時,範例頁會靜默掛在別的元件名下(D1 之 tooltip 即此類,只是剛好撞名才被發現);2026-10-16 實測 1510 個中只有該 1 個不符。
+- **R-B6**(晚於 2.5.127)第 11 列產出之每個範例頁須開啟即有內容:模板可編譯,且不帶 App 用以切換分類之顯示條件(`div.bk` 之 `v-if`,產製時移除,來源照留)。圖示於 AppZone 檔以頂層之 `mdiXxx` 取用,不寫成 `物件.mdiXxx`:產製時圖示變數一律換成帶引號之名稱,後者成為無法編譯之 `物件.'mdi-xxx'`。兩種情形產製皆不報錯,開啟時為空白頁(修前分別為 4 頁與 153 頁帶條件,其中條件不成立者空白)。屬性名為駝峰者一律帶冒號給值(`:barColor="'…'"`):頁面之模板寫於 HTML,不帶冒號者之名稱成為小寫而不生效(修前 1 頁)。
 - **成功路徑不印錯誤字樣**:建置腳本呼叫 w-package-tools 時明給 `runin: 'browser'`(未給時其印 `invalid runin[null]`);第 9 列因 `rollupVueToHtml` 不轉交 runin 而無法消除(上游)。
 
 ### 1.3 規則 → 測試
@@ -42,6 +43,7 @@
 | R-B3 | `test/unit-workerFuncs.test.mjs` | 共用案例表(`test/tools/workerFuncsCases.mjs`)之可複製案例逐案:worker 版深度相等於 wsemi 非 worker 版且鍵順序相同;呼叫後 `page.workers()` 為 0;無 pageerror |
 | R-B4 | `test/unit-exampleNames.test.mjs` | 來源:`src/AppZone*.vue` 每個 `<demolink>` 皆取得 (kbname, casename),以 `getExampleFn` 算出之檔名無重複(失敗訊息列出每組撞名之來源);demolink 與第 11 列皆經 `getExampleFn`、不再手寫 `cvCasename`。第 11 列(沙箱、合成輸入):跨檔同 kbname 撞名、同檔 casename 重複、前 4 段相同之截斷撞名、只差大小寫 → 非 0、stderr 列出撞名檔名與兩處來源、test-html 未寫出且舊頁未被清空;無撞名(含超過 4 段之 casename)→ 0,產出檔名集合等於 `getExampleFn` 之結果,且不產生 `test-action/` |
 | R-B5 | 同上 | 每個 AppZone 檔之每個 kbname 等於檔名所示之元件名 |
+| R-B6 | 同上 | 以全部 AppZone 檔產製(沙箱),逐頁編譯模板,恰有一個 `div.bk` 而不帶 `v-if`,且來源沒有不帶冒號之駝峰屬性名 |
 
 - 建置腳本沙箱之共用層:`test/tools/buildSandbox.mjs`(unit-buildScripts、unit-exampleNames 共用,2026-10-16 自 unit-buildScripts 抽出)。作法即 dspec〈自有套件之發布與建置腳本〉規則 4 之「副本並指定 cwd 執行 toolg 腳本」:複製 `toolg/` 與 `package.json` 至 `test/_tmp/<測試檔>/<案>/`,以 `spawn` 指定該夾為 cwd 執行;toolg 本身不為測試改寫(2026-11-02 重驗:測試不直接 import toolg 內之輔助檔驗清空,只經 `toolg/cleanFolder.mjs`、`toolg/gExtractHtml.mjs` 之執行結果)。
 - 測試之來源切換(只供分辨力驗證,預設不設):`W_TOOLG_DIR`(unit-buildScripts、unit-exampleNames 改由該資料夾複製 toolg,unit-exampleNames 之結構案例亦讀該資料夾之 gExtractHtml;預設工作區之 `toolg/`)、`W_WORKER_DIR`(unit-workerFuncs 改由該資料夾取 worker 產物,預設 `src/js/`)。

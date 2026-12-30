@@ -1,3 +1,4 @@
+import fs from 'fs'
 import assert from 'assert/strict'
 import settle from './settlePage.mjs'
 import dragMouse from './dragMouse.mjs'
@@ -5,6 +6,15 @@ import dragMouse from './dragMouse.mjs'
 
 //colorSelectPlain: WColorSelect原版面(boxed)之守門情境與擷取, 供unit-colorSelect.test.mjs(比對)與genPlainFixtures.mjs(產製夾具)共用, 使兩端操作逐一相同
 //  頁面為test/tools/e2e-entry-colorSelect.mjs; 操作一律真滑鼠與真鍵盤
+
+
+//readFixture, 讀取夾具fixture-colorSelectPlain.json; 夾具紀錄時選擇區誤傳子元件沒有之prop而成為無作用之HTML屬性者(menuIcon*六個與colorNum)予以剔除, 其後之元件不得再輸出這些屬性
+function readFixture() {
+    let r = JSON.parse(fs.readFileSync('test/tools/fixture-colorSelectPlain.json', 'utf8'))
+    let cut = (h) => (h === null ? null : h.replace(/ (menuicon(lump|hsva|color|colorhover|coloractive|size)|colornum)="[^"]*"/g, ''))
+    r.html = r.html.map((v) => ({ ...v, closed: cut(v.closed), open: cut(v.open) }))
+    return r
+}
 
 
 //VIEW, 開啟分區版面時所用之視窗大小
@@ -287,6 +297,7 @@ async function captureAll(page) {
 
 
 export {
+    readFixture,
     rectOf,
     VIEW,
     ALL_COLORS,

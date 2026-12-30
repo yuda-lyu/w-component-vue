@@ -45,12 +45,44 @@ let toInt = (v, value) => {
 }
 
 
+//toHuge, 取轉為數字後為無限大者之精確大小(絕對值), 表為 0.digits × 10^pos, 不展開指數; 真正之無限大為null
+let toHuge = (v) => {
+    let s = String(v).trim()
+    if (/^[+-]?Infinity$/.test(s)) {
+        return null
+    }
+    if (/^0[xob]/i.test(s)) { //十六、八、二進位
+        s = String(BigInt(s))
+    }
+    let [, int, frac, exp = '0'] = /^[+-]?(\d*)\.?(\d*)(?:e([+-]?\d+))?$/i.exec(s)
+    let digits = (int + frac).replace(/^0+/, '')
+    return { digits, pos: BigInt(exp) + BigInt(digits.length - frac.length) }
+}
+
+
+//compareHuge, 比較兩個轉為數字後為無限大者之絕對值, 真正之無限大大於其餘
+let compareHuge = (a, b) => {
+    let ha = toHuge(a)
+    let hb = toHuge(b)
+    if (ha === null || hb === null) {
+        return ha === hb ? 0 : (ha === null ? 1 : -1)
+    }
+    if (ha.pos !== hb.pos) {
+        return ha.pos < hb.pos ? -1 : 1
+    }
+    let n = Math.max(ha.digits.length, hb.digits.length)
+    let da = ha.digits.padEnd(n, '0')
+    let db = hb.digits.padEnd(n, '0')
+    return da < db ? -1 : (da > db ? 1 : 0)
+}
+
+
 /**
  * 表格欄位排序用之自動轉型比較函數
  *
  * 可直接用於Array.prototype.sort，負數代表a排在b前，正數代表a排在b後，0代表視為相同。先判定兩值之類別，類別不同者依下列次序，相同者依該類之規則：
  * 1. 無效：null、undefined、''、NaN、空物件、空陣列(wsemi之iser)與無效日期，彼此視為相同
- * 2. 數字：數字、數字字串(wsemi之isnum)與BigInt，依數值；Infinity大於全部有限數，超出精確範圍之整數(如'9007199254740993')依其完整位數
+ * 2. 數字：數字、數字字串(wsemi之isnum)與BigInt，依數值；Infinity大於、-Infinity小於其他一切數值；超出精確範圍之整數(如'9007199254740993')依其完整位數，超出Number範圍(約1.8e308)者亦同
  * 3. 字串：非數字之字串，先比長度(lodash之size)，短者在前，長度相同再依a.localeCompare(b)
  * 4. 日期：Date物件，依時刻
  * 5. 其餘(布林、函數、非空物件與陣列等)，彼此視為相同
@@ -71,6 +103,9 @@ let toInt = (v, value) => {
  * console.log(['abc', '1', '0.0001'].sort(autoComparator))
  * // => ['0.0001', '1', 'abc']
  *
+ * console.log([Infinity, 10n ** 400n, 5, -Infinity].sort(autoComparator)[2] === 10n ** 400n)
+ * // => true
+ *
  */
 function autoComparator(a, b) {
     let ca = classify(a)
@@ -85,6 +120,12 @@ function autoComparator(a, b) {
     if (ca.rank === RANK_NUM) {
         if (ca.value !== cb.value) {
             return ca.value - cb.value
+        }
+        if (ca.value === Infinity) {
+            return compareHuge(a, b)
+        }
+        if (ca.value === -Infinity) { //絕對值大者較小
+            return compareHuge(b, a)
         }
         if (Number.isSafeInteger(ca.value) || !Number.isInteger(ca.value)) {
             return 0

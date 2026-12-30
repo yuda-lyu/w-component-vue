@@ -1,12 +1,16 @@
 import Vue from 'vue'
 import WImageLazy from '@src/components/WImageLazy.vue'
 import WImageCascading from '@src/components/WImageCascading.vue'
+import WImageViewer from '@src/components/WImageViewer.vue'
+import WSegmentsVertical from '@src/components/WSegmentsVertical.vue'
 
 
 //unit-entry-imageError: unit-imageError.test.mjs之測試頁(@src為待測之src資料夾), 以window.mountCase(cfg)掛載單一元件
-//  cfg: { comp, props, width, listen, slot, act, actAt }
-//    comp: 'WImageLazy'或'WImageCascading'; props原樣傳入; width為外框寬度px
-//    listen: 父層是否監聽error; slot: 父層是否給slot[error], 其內容為slot props之JSON
+//  cfg: { comp, props, width, listen, mod, slot, urlByItem, act, actAt }
+//    comp: 'WImageLazy'、'WImageCascading'、'WImageViewer'或'WSegmentsVertical'; props原樣傳入; width為外框寬度px
+//    listen: 父層是否監聽error; mod: 以模板之@error.<mod>監聽(如'once'、'capture'、'once.passive'), 此時不看listen
+//    slot: 父層是否給slot[error], 其內容為slot props之JSON
+//    urlByItem: WSegmentsVertical之funSegmentBackgroundImage取各項之url, 無url之項拋錯
 //    act: 父層於第actAt次(1起算, 預設1)error之處理函數內所做之事: { remove: true }以v-if移除, { destroy: true }直接銷毀, { props }改寫屬性
 //  window.setProps(o)改寫屬性; window.remove()以v-if移除元件; window.destroy()直接銷毀元件
 //  window.errors: 父層收到之error事件; window.clicks: 父層收到之click事件
@@ -70,7 +74,7 @@ window.mountCase = (cfg) => {
     let el = document.createElement('div')
     document.body.appendChild(el)
     window.vm = new Vue({
-        components: { WImageLazy, WImageCascading },
+        components: { WImageLazy, WImageCascading, WImageViewer, WSegmentsVertical },
         data: {
             comp: cfg.comp,
             props: cfg.props,
@@ -79,6 +83,20 @@ window.mountCase = (cfg) => {
             show: true,
         },
         computed: {
+            useProps: function() {
+                if (cfg.urlByItem !== true) {
+                    return this.props
+                }
+                return {
+                    ...this.props,
+                    funSegmentBackgroundImage: (item) => {
+                        if (item.url === undefined) {
+                            throw new Error('no url')
+                        }
+                        return item.url
+                    },
+                }
+            },
             listeners: function() {
                 let r = { click: this.onClick }
                 if (cfg.listen === true) {
@@ -109,7 +127,7 @@ window.mountCase = (cfg) => {
         },
         template: `
             <div :style="{ width: width + 'px' }">
-                <component :is="comp" v-if="show" ref="cmp" v-bind="props" v-on="listeners">
+                <component :is="comp" v-if="show" ref="cmp" v-bind="useProps" v-on="listeners" ${cfg.mod ? `@error.${cfg.mod}="onError"` : ''}>
                     <template v-slot:error="p" v-if="slot">{{ JSON.stringify(p) }}</template>
                 </component>
             </div>
@@ -120,6 +138,11 @@ window.mountCase = (cfg) => {
 
 window.setProps = (o) => {
     window.vm.props = { ...window.vm.props, ...o }
+}
+window.setPropsNow = async (o) => { //改寫屬性並等該次重繪完成, 回傳其時之隱藏容器數
+    window.setProps(o)
+    await window.vm.$nextTick()
+    return window.hiddens()
 }
 window.remove = () => {
     window.vm.show = false
@@ -151,6 +174,7 @@ window.stateLazy = () => {
 }
 
 
+window.imgs = () => [...document.querySelectorAll('.WImageViewerItem img')].map((img) => img.src)
 window.cards = () => [...document.querySelectorAll('.WImageCascadingCard')].map((card) => card.querySelector('img').src)
 window.cardWidth = () => {
     let card = document.querySelector('.WImageCascadingCard')

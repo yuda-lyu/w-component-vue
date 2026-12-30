@@ -175,7 +175,6 @@
                                         :itemIconColor="operateItemIconColor"
                                         :itemIconColorHover="operateItemIconColorHover"
                                         @click="(item)=>{propsOperate.funHide();clickOperateItem({opItem:item,rowItem:props})}"
-                                        @mousedown.stop=""
                                     ></WListVertical>
                                 </template>
 
@@ -293,6 +292,7 @@ import min from 'lodash-es/min.js'
 import take from 'lodash-es/take.js'
 import takeRight from 'lodash-es/takeRight.js'
 import find from 'lodash-es/find.js'
+import filter from 'lodash-es/filter.js'
 import size from 'lodash-es/size.js'
 import isEqual from 'lodash-es/isEqual.js'
 import isNumber from 'lodash-es/isNumber.js'
@@ -2407,6 +2407,10 @@ export default {
                 let opt = {
                     fun: function(items) {
                         //console.log('items', cloneDeep(items))
+
+                        //pks, 剔除目前資料內沒有者: 還原失敗(主鍵重複)時內部勾選仍為前一份資料者
+                        let pks = new Set(map(items, (v) => get(v.row.item, vo.keyPrimary)))
+                        selectionsTrans = filter(selectionsTrans, (v) => pks.has(get(v, vo.keyPrimary)))
 
                         //ind
                         let ind = item.index

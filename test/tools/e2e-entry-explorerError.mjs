@@ -4,7 +4,7 @@ import WExplorer from '@src/components/WExplorer.vue'
 
 //e2e-entry-explorerError: e2e-explorerError.test.mjs之測試頁(@src為待測之src資料夾, 預設工作區之src), 以window.mountCase(cfg)掛載WExplorer
 //  cfg.items: 輸入WExplorer之items
-//  cfg.listen: 父層是否以@error監聽error事件(false時不綁任何error監聽)
+//  cfg.listen: 父層是否以@error監聽error事件(false時不綁任何error監聽); 'once'時以@error.once監聽
 //  window.setItems(items): 父層改變items(模擬資料更新)
 //  window.errors: 父層收到之error事件記錄, 每筆為{ isError, message }
 //  window.pageText(): 頁面可見文字(路徑區、樹狀資料夾與清單區之項目名稱)
@@ -39,6 +39,9 @@ window.mountCase = function(cfg) {
         computed: {
             listeners: function() {
                 let vo = this
+                if (cfg.listen === 'once') {
+                    return { '~error': vo.onError } //模板之@error.once編譯後之鍵
+                }
                 if (cfg.listen) {
                     return { error: vo.onError }
                 }

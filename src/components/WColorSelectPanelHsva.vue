@@ -34,7 +34,6 @@
             <WColorPickAlpha
                 :width="alphaWidth"
                 :height="alphaHeight"
-                :colorNum="10"
                 :color="colorPure"
                 v-model="colorAlpha"
                 @input="(v)=>{updateColor(v,'alpha')}"

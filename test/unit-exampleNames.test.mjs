@@ -2,11 +2,12 @@ import fs from 'fs'
 import path from 'path'
 import assert from 'assert'
 import _ from 'lodash-es'
+import { compileTemplate } from 'vue/compiler-sfc'
 import getExampleFn from '../toolg/getExampleFn.mjs'
 import { root, fdToolg, put, list, mkSbx as mkSbxIn, run, rmBase } from './tools/buildSandbox.mjs'
 
 
-//unit-exampleNames: 範例輸出檔名之契約(帳本「一、建置腳本」R-B4、R-B5)
+//unit-exampleNames: 範例輸出檔名之契約(帳本「一、建置腳本」R-B4、R-B5), 與範例頁須可開啟(R-B6)
 //  來源案例: 純讀src/AppZone*.vue, 以獨立於產製之regex取每個<demolink>之(kbname, casename), 經toolg/getExampleFn.mjs(產製與demolink共用之唯一公式)算檔名
 //  檔名比對不分大小寫: 建置於Windows執行, 檔案系統不分大小寫, 只差大小寫之兩檔名亦互相覆寫
 //  第11列案例: 以AppZoneWBadge.vue為底造合成輸入, 於test/_tmp/unit-exampleNames/<案>/沙箱以子行程執行gExtractHtml(沙箱共用層見test/tools/buildSandbox.mjs)
@@ -157,6 +158,50 @@ describe(NAME, function() {
             assert.ok(fns.indexOf('w-badge_a_b_c_d') >= 0 && fns.indexOf('w-badge_a_b_c_e') >= 0, JSON.stringify(fns))
             assert.deepStrictEqual(list(sbx, 'test-html').sort(), fns.map((fn) => `${fn}.html`).sort())
             assert.strictEqual(list(sbx, 'test-action'), null) //範例頁不另附動作檔
+        })
+
+    })
+
+
+    describe('第11列 gExtractHtml 產出之範例頁(R-B6)', function() {
+
+        it('全部範例頁之模板皆可編譯, 不帶App用以切換分類之顯示條件, 且不以不帶冒號之駝峰名給屬性', function() {
+            //模板不能編譯者與條件不成立者, 開啟時皆為空白頁, 產製過程不報錯
+            let sbx = mkSbx('l11-all')
+            let fns = fs.readdirSync(fdSrc).filter((f) => f.indexOf('AppZone') >= 0)
+            for (let f of fns) {
+                fs.mkdirSync(path.join(sbx, 'src'), { recursive: true })
+                fs.copyFileSync(path.join(fdSrc, f), path.join(sbx, 'src', f))
+            }
+            let r = run(sbx, 'toolg/gExtractHtml.mjs')
+            assert.strictEqual(r.code, 0, r.stdout.slice(-2000) + r.stderr)
+
+            let pages = list(sbx, 'test-html')
+            let errs = []
+            let conds = []
+            let lows = []
+            for (let p of pages) {
+                let h = fs.readFileSync(path.join(sbx, 'test-html', p), 'utf8')
+                let tpl = h.slice(h.indexOf('<v-app'), h.lastIndexOf('</v-app>') + '</v-app>'.length)
+                let c = compileTemplate({ source: tpl, filename: p, transformAssetUrls: false })
+                if (c.errors.length > 0) {
+                    errs.push(`${p}: ${String(c.errors[0].msg || c.errors[0]).trim().slice(0, 200)}`)
+                }
+                let bks = tpl.match(/<div[^>]*class="bk"[^>]*>/g) || []
+                if (bks.length !== 1 || bks[0].indexOf('v-if') >= 0) {
+                    conds.push(`${p}: ${bks.join(' ')}`)
+                }
+            }
+            for (let f of fns) {
+                //頁面之模板寫於HTML, 屬性名一律轉為小寫: 不帶冒號之駝峰名成為元件沒有之屬性而不生效(帶冒號者產製時已轉為連字號)
+                let c = fs.readFileSync(path.join(fdSrc, f), 'utf8')
+                let tpl = c.slice(0, c.indexOf('<script>'))
+                lows.push(...(tpl.match(/\s[a-z]+[A-Z]\w*="/g) || []).filter((v) => v.trim() !== 'viewBox="').map((v) => `${f}: ${v.trim()}`))
+            }
+            assert.ok(pages.length > 1000, `pages=${pages.length}`)
+            assert.deepStrictEqual(errs, [])
+            assert.deepStrictEqual(conds, [])
+            assert.deepStrictEqual(lows, [])
         })
 
     })

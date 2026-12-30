@@ -8,7 +8,7 @@ import getTreeParents, { getTreeLevel } from './getTreeParents.mjs'
 //  items: 樹狀列, 各列為{ row: { checked, item } }, item.level為層級, 各節點之子孫緊接於其後; 直接改寫各列之row.checked
 //  opt.keyPrimary、opt.keyChildren: 主鍵與子項目之欄位; opt.selections: 已勾選之項目(直接取用, 不複製)
 //  check(ind, checked): 變更第ind列為'checked'或'unchecked'
-//  getSelections(): 取得已勾選之項目陣列, 次序為勾選之先後; 主鍵為null或undefined者不列入
+//  getSelections(): 取得已勾選之項目陣列, 次序為勾選之先後; 主鍵為null或undefined者不列入, opt.selections所給者亦同
 //  各父節點之子節點數與已勾選數先計算一次再逐次增減, 已勾選之項目以主鍵建Map, 故一次操作之耗時與受影響之節點數成正比, 不隨全部節點數平方成長
 function createTreeChecker(items, opt = {}) {
     let { keyPrimary, keyChildren, selections } = opt
@@ -16,7 +16,10 @@ function createTreeChecker(items, opt = {}) {
     //kpSel, 以Map儲存使主鍵1與'1'視為不同, 且主鍵可為任意字串
     let kpSel = new Map()
     each(selections, (v) => {
-        kpSel.set(get(v, keyPrimary), v)
+        let pk = get(v, keyPrimary, null)
+        if (pk !== null) {
+            kpSel.set(pk, v)
+        }
     })
 
     let n = items.length

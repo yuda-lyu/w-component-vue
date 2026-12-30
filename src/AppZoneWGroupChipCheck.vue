@@ -89,7 +89,6 @@
                 <w-group-chip-check
                     :items="WGroupChipCheck.objectTP.items"
                     v-model="WGroupChipCheck.objectTP.selects"
-                    :tooltip="'測試中文tooltip'"
                 ></w-group-chip-check>
 
             </div>
@@ -104,7 +103,6 @@
                 <w-group-chip-check
                     :items="WGroupChipCheck.objectTP.items"
                     v-model="WGroupChipCheck.objectTP.selects"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipBorderRadius="10"
                 ></w-group-chip-check>
 
@@ -120,7 +118,6 @@
                 <w-group-chip-check
                     :items="WGroupChipCheck.objectTP.items"
                     v-model="WGroupChipCheck.objectTP.selects"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipPaddingStyle="{v:10,h:13}"
                 ></w-group-chip-check>
 
@@ -136,7 +133,6 @@
                 <w-group-chip-check
                     :items="WGroupChipCheck.objectTP.items"
                     v-model="WGroupChipCheck.objectTP.selects"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipTextFontSize="'0.7rem'"
                 ></w-group-chip-check>
 
@@ -152,7 +148,6 @@
                 <w-group-chip-check
                     :items="WGroupChipCheck.objectTP.items"
                     v-model="WGroupChipCheck.objectTP.selects"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipTextColor="'#E65100'"
                     :tooltipBackgroundColor="'#FFF3E0'"
                 ></w-group-chip-check>

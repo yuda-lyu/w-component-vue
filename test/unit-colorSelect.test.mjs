@@ -1,22 +1,21 @@
 import path from 'path'
-import fs from 'fs'
 import assert from 'assert/strict'
 import { bundleEntry, removeBundle, launchBrowser, openPage } from './tools/e2e-setup.mjs'
-import { VIEW, ALL_COLORS, CASES, EVENT_CASES, settle, rectOf, mount, openPanel, closePanel, captureHtml, captureEvents, clickIcon, dragField, typeChannel, setNumMode, dragPanelBar, firePointers, clickConfirm, newColor } from './tools/colorSelectPlain.mjs'
+import { readFixture, VIEW, ALL_COLORS, CASES, EVENT_CASES, settle, rectOf, mount, openPanel, closePanel, captureHtml, captureEvents, clickIcon, dragField, typeChannel, setNumMode, dragPanelBar, firePointers, clickConfirm, newColor } from './tools/colorSelectPlain.mjs'
 import dragMouse from './tools/dragMouse.mjs'
 import { light, dark } from '../src/js/colorSelectColors.mjs'
 
 
 //unit-colorSelect: WColorSelect之元件層測試
 //  真瀏覽器(headless)掛載, 見test/tools/e2e-entry-colorSelect.mjs; 守門情境與操作見test/tools/colorSelectPlain.mjs
-//  基準test/tools/fixture-colorSelectPlain.json由改動前之src打包紀錄(test/tools/genPlainFixtures.mjs), 只排除逐次產生之屬性與原無作用之_borderColor*三屬性
+//  基準test/tools/fixture-colorSelectPlain.json由改動前之src打包紀錄(test/tools/genPlainFixtures.mjs), 只排除逐次產生之屬性與原無作用之_borderColor*三屬性; 夾具內另有原無作用之menuIcon*與colorNum, 由readFixture剔除
 //    夾具為改前版另套inputTextWidth預設48與觸發區色塊flex-shrink:0後產製, 其餘逐字相同
 //  分辨力驗證用: 環境變數W_SRC_DIR可改由他處之src資料夾打包(改動前副本、變異副本)
 
 
 let NAME = 'unit-colorSelect'
 let SRC = process.env.W_SRC_DIR ? path.resolve(process.env.W_SRC_DIR) : null
-let FIXTURE = JSON.parse(fs.readFileSync('test/tools/fixture-colorSelectPlain.json', 'utf8'))
+let FIXTURE = readFixture()
 
 
 //V, 守門情境之顏色

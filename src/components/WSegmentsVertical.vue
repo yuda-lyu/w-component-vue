@@ -221,6 +221,7 @@ import parseDirection from '../js/parseDirection.mjs'
 import convertColor from '../js/convertColor.mjs'
 import cssUrl from '../js/cssUrl.mjs'
 import numOr from '../js/numOr.mjs'
+import emitImageError from '../js/emitImageError.mjs'
 
 
 /**
@@ -267,6 +268,7 @@ import numOr from '../js/numOr.mjs'
  * @vue-prop {String} [labelContentForSegment=null] 輸入針對區塊之popup彈窗teleport至body內之內容div所給予之wtlp屬性值字串，供查找使用，預設null
  * @vue-prop {String} [labelContentForText=null] 輸入針對項目文字之popup彈窗teleport至body內之內容div所給予之wtlp屬性值字串，供查找使用，預設null
  * @vue-prop {Number} [cmpZIndex=2000] 輸入彈窗使用z-index之基準數字，實際z-index為本數字加上顯示順序層級，與WDialog共用同一層級池並同基準值，後顯示者z-index必大於先顯示者，預設2000
+ * @vue-event {Error} error 區塊背景圖片無法載入時發射，第一參數為Error物件，其message不含網址，第二參數為{ url }，url為該圖片網址；數個區塊使用同一網址者只發射一次，其後不再使用該網址而又改回者重新計算；畫面不變；父元件未監聽此事件時，改以console.error輸出一行錯誤訊息
  */
 export default {
     components: {
@@ -457,7 +459,37 @@ export default {
         return {
         }
     },
+    created: function() {
+        this.___segmentImages___ = new Map() //使用中之區塊背景圖片網址 → 供偵測之圖片元素; 不宣告於data使其為非響應式
+    },
+    mounted: function() {
+        this.checkSegmentImages()
+    },
+    beforeDestroy: function() {
+        this.releaseSegmentImages([])
+    },
+    watch: {
+        useSegmentImages: function() {
+            this.checkSegmentImages()
+        },
+    },
     computed: {
+
+        //useSegmentImages, 使用中之區塊背景圖片網址, 不重複, 未給予者不列入
+        useSegmentImages: function() {
+            let vo = this
+            if (vo.segmentBackgroundType !== 'image') {
+                return []
+            }
+            let imgs = new Set()
+            each(vo.useSamplesLocs, (s) => {
+                try {
+                    imgs.add(vo.getSegmentBackgroundImage(s.index))
+                }
+                catch (err) {} //處理函數拋錯者, 於繪製時已由Vue輸出
+            })
+            return filter([...imgs], isestr)
+        },
 
         useWidth: function() {
             return numOr(this.width, 230)
@@ -1014,6 +1046,44 @@ export default {
             }
 
             return img
+        },
+
+        //checkSegmentImages, 背景圖片無載入事件, 故另以圖片元素載入同一網址偵測; 使用中而已偵測者不重複
+        checkSegmentImages: function() {
+            let vo = this
+            let kp = vo.___segmentImages___
+
+            //releaseSegmentImages, 不再使用者
+            vo.releaseSegmentImages(vo.useSegmentImages)
+
+            each(vo.useSegmentImages, (url) => {
+
+                //check
+                if (kp.has(url)) {
+                    return true //跳下一個
+                }
+
+                //img
+                let img = new Image()
+                img.onerror = () => {
+                    emitImageError(vo, 'WSegmentsVertical', url)
+                }
+                img.src = url
+                kp.set(url, img)
+
+            })
+
+        },
+
+        //releaseSegmentImages, 解除不列於urls者之偵測, 其後無法載入亦不通知
+        releaseSegmentImages: function(urls) {
+            let kp = this.___segmentImages___
+            each([...kp.keys()], (url) => {
+                if (!urls.includes(url)) {
+                    kp.get(url).onerror = null
+                    kp.delete(url)
+                }
+            })
         },
 
         getSegmentBorder: function(k) {

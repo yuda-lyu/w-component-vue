@@ -8,10 +8,11 @@ import dragMouse from './tools/dragMouse.mjs'
 //unit-itemInputs: 選項與清單類元件之值、顯示文字與內容重複之項目(真瀏覽器掛載)
 //
 //行為表:
-//  I1 多選元件之現值不是陣列者視為空陣列: 首次點擊送出只含該項之陣列, 不拋錯
+//  I1 多選元件之現值不是陣列者視為沒有選取任何項: 各項顯示為未選取, 首次點擊送出只含該項之陣列, 不拋錯
 //  I2 項目為物件時顯示keyText之值: 0顯示'0', false顯示'false', 空字串、null與無此鍵者為空白; 不顯示整個物件
 //  I3 WGroupTags與WGroupDragdrop之項目內容重複者: Vue不報key重複, 各筆可分別刪除與移動
 //  I4 WListCheck與WListRadio以內容比對勾選, 物件鍵序不同者亦為相等; 比對之耗時不隨項目數平方成長
+//  I5 WGroupTags之suggectItemFontSize為輸入框下拉項目之字級, 未給者為0.8rem
 //  頁面: test/tools/e2e-entry-mountTemplate.mjs; 環境變數W_SRC_DIR可改由他處之src資料夾打包(改動前副本、變異副本)
 
 
@@ -90,7 +91,44 @@ describe(NAME, function() {
 
     describe('多選元件之現值不是陣列', function() {
 
+        it('WListExpand: 項目為單一字元而現值為含各項之字串或物件時, 不逐字或逐值比對, 各項皆未展開', async function() { //I1
+            let items = ['a', 'b']
+            let shots = []
+            for (let v of [[], items, 'ab', { x: 'a', y: 'b' }]) {
+                await page.evaluate(() => document.body.replaceChildren())
+                await mount({ template: MULTIS.WListExpand.template, data: { items, v } })
+                shots.push(await page.screenshot())
+            }
+            assert.ok(!shots[1].equals(shots[0]), '前提: 展開與未展開之畫面不同')
+            assert.ok(shots[2].equals(shots[0]), '現值為字串時皆未展開')
+            assert.ok(shots[3].equals(shots[0]), '現值為物件時皆未展開')
+            assert.deepEqual(logs.pageerror, [])
+        })
+
+        it('WListExpand: 現值為含某項文字之字串時, 點擊該項送出只含該項之陣列, 不把字串拆成單字', async function() { //I1
+            await mount({ template: MULTIS.WListExpand.template, data: { items: ['b', 'c'], v: 'abc' } })
+            await page.getByText('b', { exact: true }).first().click()
+            assert.deepEqual(await inputs(), [['b']])
+            assert.deepEqual(logs.pageerror, [])
+        })
+
         for (let [name, c] of Object.entries(MULTIS)) {
+
+            it(`${name}: 現值為某項之值而不是陣列時, 顯示同空陣列, 點擊該項送出只含該項之陣列`, async function() { //I1
+                let shots = []
+                for (let v of [[], [c.items[0]], c.items[0]]) {
+                    await page.evaluate(() => document.body.replaceChildren())
+                    await mount({ template: c.template, data: { items: c.items, v } })
+                    await page.mouse.move(700, 500)
+                    await settlePage(page)
+                    shots.push(await page.screenshot())
+                }
+                assert.ok(!shots[1].equals(shots[0]), '前提: 選取與未選取之畫面不同')
+                assert.ok(shots[2].equals(shots[0]), '顯示為未選取')
+                await c.at(page, 0).click()
+                assert.deepEqual((await inputs()).slice(-1), [[c.items[0]]])
+                await assertNoError()
+            })
 
             it(`${name}: 現值為null時, 點擊第二項送出只含該項之陣列`, async function() { //I1
                 await mount({ template: c.template, data: { items: c.items, v: null } })
@@ -151,6 +189,21 @@ describe(NAME, function() {
             await mount({ template: `<div style="padding:20px;"><WGroupTags :value="v" :editable="false"/></div>`, data: { v: [{ text: 0 }, { id: 9 }, { text: 'zz' }] } })
             assert.deepEqual(await words(), ['0', 'zz'])
         })
+
+        for (let [title, attr, size] of [
+            ['給20px者', ` suggectItemFontSize="20px"`, 20],
+            ['未給者為0.8rem', '', 12.8],
+        ]) {
+
+            it(`WGroupTags之suggectItemFontSize${title}: 輸入框下拉項目之字級隨之`, async function() { //I5
+                await mount({ template: `<div style="padding:20px;"><WGroupTags :value="v" :suggests="s"${attr}/></div>`, data: { v: ['aa'], s: ['bbb', 'ccc'] } })
+                await page.locator('input').first().click()
+                await page.getByText('ccc', { exact: true }).waitFor()
+                assert.deepEqual(await page.getByText(/^(bbb|ccc)$/).evaluateAll((es) => es.map((e) => parseFloat(getComputedStyle(e).fontSize))), [size, size])
+                await assertNoError()
+            })
+
+        }
 
     })
 

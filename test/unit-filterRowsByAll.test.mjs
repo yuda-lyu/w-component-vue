@@ -13,6 +13,7 @@ import filterRowsByAll from '../src/js/filterRowsByAll.mjs'
 //  F5 filterall為陣列                -> 多個關鍵字, 任一關鍵字於任一欄命中即保留; 無效之元素略去, 全部無效視同未給
 //  F6 opt.keys                       -> 只比對指定之欄位, 取值規則同pickRowsByKeys; 空陣列為無欄位參與
 //  F7 opt.getText(value, key, row)   -> 以其回傳之文字比對
+//  F8 讀取欄位值或opt.getText拋錯    -> 該欄視為空文字, 其餘欄與其他列照常比對; opt.onError(err, { key, row })每次過濾至多1次
 //下列各案以註解「格:」標明所對應之格
 
 
@@ -265,12 +266,12 @@ describe(`filterRowsByAll`, function() {
             assert.deepStrictEqual(filterRowsByAll(rows, 'k', { keys: ['name', 'id'] }), rows)
         })
 
-        it(`鍵可為路徑; 列無此欄位者視為空; 內建成員名只認自有欄位`, function() { //格:F6
-            let rows = [{ a: { b: 'k' } }, { a: 'k' }, null, JSON.parse('{"constructor": "Object"}')]
-            assert.deepStrictEqual(filterRowsByAll(rows, 'k', { keys: ['a.b'] }), [{ a: { b: 'k' } }])
+        it(`含點之鍵為一個鍵名, 不比對巢狀值; 列無此欄位者視為空; 內建成員名只認自有欄位`, function() { //格:F6
+            let rows = [{ a: { b: 'k' } }, { a: 'k' }, null, { 'a.b': 'k' }, JSON.parse('{"constructor": "Object"}')]
+            assert.deepStrictEqual(filterRowsByAll(rows, 'k', { keys: ['a.b'] }), [{ 'a.b': 'k' }])
             let r = filterRowsByAll(rows, 'Object', { keys: ['constructor'] })
             assert.strictEqual(r.length, 1)
-            assert.ok(r[0] === rows[3])
+            assert.ok(r[0] === rows[4])
         })
 
         it(`空陣列為無欄位參與: 有關鍵字時回傳[], 無關鍵字時仍回傳同一參照`, function() { //格:F6
@@ -311,6 +312,102 @@ describe(`filterRowsByAll`, function() {
             assert.deepStrictEqual(filterRowsByAll(rows, 'null', { getText: () => null }), [])
             assert.deepStrictEqual(filterRowsByAll(rows, 'undefined', { getText: () => undefined }), [])
             assert.deepStrictEqual(filterRowsByAll(rows, '2', { getText: () => 123 }), rows)
+        })
+
+    })
+
+    describe(`F8 讀取或取文字時拋錯`, function() {
+
+        //bad, 讀取key即拋錯之列
+        let bad = (o, key, msg) => Object.defineProperty(o, key, {
+            enumerable: true,
+            get: () => {
+                throw new Error(msg)
+            },
+        })
+        let mk = () => [{ id: 1, a: 'x', z: 'k' }, bad({ id: 2, z: 'k' }, 'a', 'e2'), bad({ id: 3, z: 'q' }, 'a', 'e3'), { id: 4, a: 'k', z: '' }]
+        let ids = (rows) => rows.map((v) => Object.getOwnPropertyDescriptor(v, 'id').value)
+
+        for (let [name, opt] of [['比對全部欄位', {}], ['給keys', { keys: ['a', 'z'] }]]) {
+
+            it(`${name}: 存取器拋錯之欄視為空文字, 該列其餘欄與其他列照常比對`, function() { //格:F8
+                assert.deepStrictEqual(ids(filterRowsByAll(mk(), 'k', opt)), [1, 2, 4])
+                assert.deepStrictEqual(ids(filterRowsByAll(mk(), 'none', opt)), [])
+            })
+
+            it(`${name}: onError只收到第一個拋錯之欄, 帶出原錯誤、鍵與該列`, function() { //格:F8
+                let calls = []
+                let rows = mk()
+                let r = filterRowsByAll(rows, 'q', { ...opt, onError: (...args) => calls.push(args) })
+                assert.deepStrictEqual(ids(r), [3])
+                assert.strictEqual(calls.length, 1)
+                assert.strictEqual(calls[0].length, 2)
+                assert.strictEqual(calls[0][0].message, 'e2')
+                assert.deepStrictEqual(Object.keys(calls[0][1]), ['key', 'row'])
+                assert.strictEqual(calls[0][1].key, 'a')
+                assert.ok(calls[0][1].row === rows[1])
+                filterRowsByAll(rows, 'q', { ...opt, onError: (...args) => calls.push(args) })
+                assert.strictEqual(calls.length, 2, '每次過濾各自計')
+            })
+
+        }
+
+        it(`getText拋錯之欄視為空文字; 讀取拋錯之欄不呼叫getText`, function() { //格:F8
+            let calls = []
+            let errs = []
+            let getText = (value, key, row) => {
+                calls.push([row === rows[1], key])
+                if (value === 'x') {
+                    throw new Error('ex')
+                }
+                return value
+            }
+            let rows = mk()
+            assert.deepStrictEqual(ids(filterRowsByAll(rows, 'k', { getText, keys: ['a', 'z'], onError: (err, msg) => errs.push([err.message, msg.key]) })), [1, 2, 4])
+            assert.deepStrictEqual(calls.filter((v) => v[0]), [[true, 'z']])
+            assert.deepStrictEqual(errs, [['ex', 'a']])
+        })
+
+        it(`onError自身拋錯或回傳失敗之Promise者, 不影響結果, 亦不再呼叫`, async function() { //格:F8
+            let rejs = []
+            let onRej = (err) => rejs.push(err)
+            process.on('unhandledRejection', onRej)
+            try {
+                let n = 0
+                let onErrors = [
+                    () => {
+                        n++
+                        throw new Error('cb')
+                    },
+                    async () => {
+                        n++
+                        throw new Error('cb')
+                    },
+                ]
+                for (let onError of onErrors) {
+                    n = 0
+                    assert.deepStrictEqual(ids(filterRowsByAll(mk(), 'k', { onError })), [1, 2, 4])
+                    assert.strictEqual(n, 1)
+                }
+                await new Promise((resolve) => setImmediate(resolve))
+            }
+            finally {
+                process.off('unhandledRejection', onRej)
+            }
+            assert.strictEqual(rejs.length, 0)
+        })
+
+        it(`沒有拋錯者不呼叫onError; onError不是函數者視同未給`, function() { //格:F8
+            let n = 0
+            assert.strictEqual(filterRowsByAll(mkRows(), 'Tai', { onError: () => n++ }).length, 4)
+            assert.strictEqual(n, 0)
+            for (let onError of [null, 'x', {}, 5]) {
+                assert.deepStrictEqual(ids(filterRowsByAll(mk(), 'k', { onError })), [1, 2, 4])
+            }
+        })
+
+        it(`給keys而列為字串者沒有欄位, 不以其字元比對`, function() { //格:F6
+            assert.deepStrictEqual(filterRowsByAll(['kab', { 0: 'k' }], 'k', { keys: ['0', 'length'] }), [{ 0: 'k' }])
         })
 
     })

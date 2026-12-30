@@ -29,6 +29,7 @@
 <script>
 import domIsVisible from 'wsemi/src/domIsVisible.mjs'
 import numOr from '../js/numOr.mjs'
+import hasListener from '../js/hasListener.mjs'
 import WIconLoading from './WIconLoading.vue'
 
 
@@ -227,7 +228,7 @@ export default {
                 let err = new Error(`can not load image after ${vo.numRetry} retries`)
 
                 //console.error, 父元件未監聽error時才輸出一行
-                if (!vo.$listeners.error) {
+                if (!hasListener(vo, 'error')) {
                     console.error(`WImageLazy: ${err.message}`)
                 }
 

@@ -519,7 +519,6 @@
                         :borderColor="'#333'"
                         :borderColorHover="'#333'"
                         :borderColorActive="'#444'"
-                        :backgroundColor="'#111'"
                         :menuBackgroundColor="'#111'"
                         :menuBackgroundColorHover="'#222'"
                         :menuBackgroundColorActive="'#333'"

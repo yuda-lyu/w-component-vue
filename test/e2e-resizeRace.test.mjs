@@ -74,6 +74,12 @@ describe(NAME, function() {
         throw new Error(`讀值未穩定: ${pre}`)
     }
 
+    //until, 等讀值成為v; 元件更新版面有去抖動(WImageCascading為0.3秒), 其間讀到之舊值亦連續相同, 不可以stable之結果判定
+    let until = async (page, v) => {
+        await page.waitForFunction((v) => window.read() === v, v, { timeout: 15000 }).catch(() => {})
+        return await stable(page)
+    }
+
     let cases = [
         { key: 'imageCascading', name: 'WImageCascading: 圖片寬', v0: 300, v1: 600, sel: null },
         { key: 'groupChipScroll', name: 'WGroupChipCheck之scrollable: 由放得下變為須捲動', v0: 900, v1: 200, sel: null },
@@ -102,7 +108,7 @@ describe(NAME, function() {
                 assert.ok(n > 0, '前提: 有事件待送')
                 await page.evaluate(() => window.settled())
                 await show(page, sel)
-                assert.equal(await stable(page), r1)
+                assert.equal(await until(page, r1), r1)
 
                 assert.deepEqual(logs.pageerror, [])
                 assert.deepEqual(logs.error, [])

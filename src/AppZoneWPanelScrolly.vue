@@ -124,8 +124,8 @@
 
                 <w-panel-scrolly
                     style="width:240px; height:200px; background:#26272a;"
-                    barColor="rgba(255,255,255,0.6)"
-                    barColorHover="rgba(255,255,255,0.9)"
+                    :barColor="'rgba(255,255,255,0.6)'"
+                    :barColorHover="'rgba(255,255,255,0.9)'"
                 >
                     <div style="padding:10px 16px; color:#ececee; font-size:0.8rem;">
                         <div style="padding:10px 0px;" :key="k" v-for="k in 12">item {{k}}</div>

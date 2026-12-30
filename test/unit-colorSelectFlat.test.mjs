@@ -1,8 +1,7 @@
 import path from 'path'
-import fs from 'fs'
 import assert from 'assert/strict'
 import { bundleEntry, removeBundle, launchBrowser, openPage } from './tools/e2e-setup.mjs'
-import { VIEW, ALL_COLORS, settle, mount, openPanel, closePanel, clickConfirm } from './tools/colorSelectPlain.mjs'
+import { readFixture, VIEW, ALL_COLORS, settle, mount, openPanel, closePanel, clickConfirm } from './tools/colorSelectPlain.mjs'
 import { V, SIZE, mountFlat, openFlat, look, logOf, sliderOf, inputOf, radioOf, iconOf, away, typeInto } from './tools/colorSelectFlat.mjs'
 import calcFlatLayout from '../src/js/colorSelectLayout.mjs'
 import { light, dark, flatLight } from '../src/js/colorSelectColors.mjs'
@@ -15,7 +14,7 @@ import { light, dark, flatLight } from '../src/js/colorSelectColors.mjs'
 
 let NAME = 'unit-colorSelectFlat'
 let SRC = process.env.W_SRC_DIR ? path.resolve(process.env.W_SRC_DIR) : null
-let FIXTURE = JSON.parse(fs.readFileSync('test/tools/fixture-colorSelectPlain.json', 'utf8'))
+let FIXTURE = readFixture()
 
 
 //DEFS, 直式版面於兩配色之預設顏色

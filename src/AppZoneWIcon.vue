@@ -15,7 +15,7 @@
                 ></demolink>
 
                 <w-icon
-                    :icon="WIcon.mdiFruitCherries"
+                    :icon="mdiFruitCherries"
                 ></w-icon>
 
             </div>
@@ -41,7 +41,7 @@
                 ></demolink>
 
                 <w-icon
-                    :icon="WIcon.mdiShieldCrownOutline"
+                    :icon="mdiShieldCrownOutline"
                     :color="'orange darken-3'"
                     :colorHover="'orange lighten-1'"
                 ></w-icon>
@@ -71,7 +71,7 @@
                 ></demolink>
 
                 <w-icon
-                    :icon="WIcon.mdiAccessPoint"
+                    :icon="mdiAccessPoint"
                     :size="64"
                 ></w-icon>
 
@@ -99,7 +99,7 @@
                 ></demolink>
 
                 <w-icon
-                    :icon="WIcon.mdiOctagramEditOutline"
+                    :icon="mdiOctagramEditOutline"
                     :timeTransition="0.2"
                 ></w-icon>
 
@@ -141,12 +141,10 @@ export default {
     },
     data: function() {
         return {
-            'WIcon': {
-                mdiFruitCherries,
-                mdiShieldCrownOutline,
-                mdiAccessPoint,
-                mdiOctagramEditOutline,
-            },
+            mdiFruitCherries,
+            mdiShieldCrownOutline,
+            mdiAccessPoint,
+            mdiOctagramEditOutline,
         }
     },
 }

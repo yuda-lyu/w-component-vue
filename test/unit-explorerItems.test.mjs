@@ -102,6 +102,26 @@ describe(NAME, function() {
         assert.equal(isItemIn({ type: 'file', path: '/data/' }, '/data', 'file'), true)
     })
 
+    it('項目之路徑帶結尾斜線者, 移動與改名後之路徑結尾沒有斜線; 不屬於被操作者之項目原樣', function() {
+        let items = [
+            { id: 1, type: 'folder', path: '/x/' },
+            { id: 2, type: 'folder', path: '/x/b//' },
+            { id: 3, type: 'file', path: '/x/c.txt' },
+            { id: 4, type: 'folder', path: '/y/' },
+        ]
+        assert.deepEqual(paths(moveItems(items, '/x', '/z')), ['1:/z', '2:/z/b', '3:/z/c.txt', '4:/y/'])
+        assert.deepEqual(paths(moveItems(items, '/x/', '/z/w/')), ['1:/z/w', '2:/z/w/b', '3:/z/w/c.txt', '4:/y/'])
+        assert.deepEqual(paths(moveItems([{ id: 1, type: 'file', path: '/x/a/' }], '/x/a', '/x/b', 'file')), ['1:/x/b'])
+    })
+
+    it('最上層之資料夾: 以/或空字串表示者移動後為新路徑, 移至最上層者之路徑為空字串', function() {
+        let items = [{ id: 1, type: 'folder', path: '/' }, { id: 2, type: 'folder', path: '' }, { id: 3, type: 'file', path: '/a' }]
+        assert.deepEqual(paths(moveItems(items, '/', '/r')), ['1:/r', '2:/r', '3:/r/a'])
+        for (let path of ['/x', '/x/']) {
+            assert.deepEqual(paths(moveItems([{ id: 1, type: 'folder', path }, { id: 2, type: 'file', path: '/x/a' }], '/x', '/')), ['1:', '2:/a'])
+        }
+    })
+
     it('最上層: 資料夾含全部項目', function() {
         assert.deepEqual(deleteItems(ITEMS, '/'), [])
         assert.deepEqual(paths(moveItems(ITEMS.slice(0, 3), '/', '/r')), ['1:/r/data', '2:/r/data', '3:/r/data/a.txt'])

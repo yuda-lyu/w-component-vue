@@ -7,7 +7,7 @@ import autoComparator from '../src/js/autoComparator.mjs'
 //行為表: 先判定類別, 類別不同者依 無效 < 數字 < 字串 < 日期 < 其餘, 相同者依該類之規則
 //  C1 無效(依wsemi iser: null、undefined、''、NaN、空物件{}、空陣列[]; 另含無效日期)彼此    -> 0
 //  C2 僅a無效 / 僅b無效                       -> -1 / 1(無效者排前; 0、false、' '等非無效值不在此列)
-//  C3 皆為數字(wsemi isnum含數字字串, 及BigInt) -> 依數值, 有限數之差為a - b; Infinity大於全部有限數; 超出精確範圍之整數依完整位數
+//  C3 皆為數字(wsemi isnum含數字字串, 及BigInt) -> 依數值, 有限數之差為a - b; Infinity大於、-Infinity小於其他一切數值; 超出精確範圍之整數依完整位數, 超出Number範圍者亦同
 //  C4 皆為非數字之字串                         -> 先比長度, 短者在前, 回傳長度差; 長度相同回傳a.localeCompare(b)
 //  C5 皆為Date                                -> 依時刻
 //  C6 皆為其餘(布林、函數、Symbol、非空物件與陣列) -> 0
@@ -266,6 +266,156 @@ describe(`autoComparator`, function() {
             assert.strictEqual(autoComparator('2.5', 1n), 1.5)
             assert.strictEqual(autoComparator(5n, '5'), 0)
             assert.strictEqual(sign(autoComparator(10n ** 400n, Number.MAX_VALUE)), 1)
+        })
+
+    })
+
+    describe(`C3 超出Number範圍之數`, function() {
+
+        let nine = '9'.repeat(400)
+
+        it(`BigInt與數字字串依完整位數: 位數不同、末位不同、前導0、正負號與前後空白`, function() { //格:C3
+            for (let [a, b, e] of [
+                [10n ** 400n, 10n ** 400n + 1n, -1],
+                [10n ** 401n, 10n ** 400n * 9n, 1],
+                [nine, BigInt(nine), 0],
+                [nine, nine.slice(1), 1],
+                [`${nine}8`, `${nine}7`, 1],
+                [`0000${nine}`, nine, 0],
+                [` +${nine} `, nine, 0],
+                [`-${nine}8`, `-${nine}7`, -1],
+                [`-${nine}`, -(10n ** 400n), 1],
+                [`-${nine}`, nine, -1],
+                [`1${'0'.repeat(400)}`, 10n ** 400n, 0],
+                [`0x${'f'.repeat(300)}`, 16n ** 300n - 1n, 0],
+                [`0x${'f'.repeat(300)}`, 16n ** 300n, -1],
+            ]) {
+                assert.strictEqual(sign(autoComparator(a, b)), e, `${String(a).slice(0, 8)} vs ${String(b).slice(0, 8)}`)
+                assert.strictEqual(sign(autoComparator(b, a)), 0 - e)
+            }
+        })
+
+        it(`帶小數點與指數之數字字串依其數值, 與整數可互相比較`, function() { //格:C3
+            let sorted = ['1e309', '1.5e309', 2n * 10n ** 309n, `${nine}.5`, 10n ** 400n, '1.00001e400', '123.45e399', '.2e402', '1e999', '1e99999999999999999999']
+            for (let i = 0; i < sorted.length; i++) {
+                for (let j = 0; j < sorted.length; j++) {
+                    assert.strictEqual(autoComparator(sorted[i], sorted[j]), Math.sign(i - j), `${i} vs ${j}`)
+                }
+            }
+            assert.strictEqual(autoComparator('1e400', 10n ** 400n), 0)
+            assert.strictEqual(autoComparator('0.001E+403', 10n ** 400n), 0)
+            assert.strictEqual(autoComparator('10e399', '1e400'), 0) //有效位數不同而數值相同, 兩個方向皆為相同
+            assert.strictEqual(autoComparator('1e400', '10e399'), 0)
+            assert.strictEqual(autoComparator('-1e400', '-1e401'), 1)
+        })
+
+        it(`Infinity大於、-Infinity小於其他一切數值, 含超出Number範圍者`, function() { //格:C3
+            let others = [0, -5, Number.MAX_VALUE, -Number.MAX_VALUE, 10n ** 400n, -(10n ** 400n), nine, `-${nine}`, '1e999', '-1e999']
+            for (let v of others) {
+                for (let inf of [Infinity, 'Infinity', ' +Infinity ']) {
+                    assert.strictEqual(sign(autoComparator(inf, v)), 1, String(v).slice(0, 8))
+                    assert.strictEqual(sign(autoComparator(v, inf)), -1, String(v).slice(0, 8))
+                }
+                for (let inf of [-Infinity, '-Infinity']) {
+                    assert.strictEqual(sign(autoComparator(inf, v)), -1, String(v).slice(0, 8))
+                    assert.strictEqual(sign(autoComparator(v, inf)), 1, String(v).slice(0, 8))
+                }
+            }
+            assert.strictEqual(autoComparator('+Infinity', Infinity), 0)
+        })
+
+        it(`隨機之BigInt、超長數字字串、Infinity與一般數值混合: 與逐位比較之參考解一致, 且反對稱、遞移`, function() { //格:C3、C8
+
+            //rnd, 固定種子
+            let seed = 20261231
+            let rnd = (n) => {
+                seed = (seed * 1103515245 + 12345) % 2147483648
+                return Math.floor(seed / 2147483648 * n)
+            }
+
+            //ref, 參考解: 各值於產生時即記下正負號與「去前導0之整數位、兩位小數」, 逐字元比較, 不轉為數字; inf為無限大
+            let refAbs = (a, b) => {
+                if (a.inf || b.inf) {
+                    return Number(a.inf) - Number(b.inf)
+                }
+                if (a.int.length !== b.int.length) {
+                    return Math.sign(a.int.length - b.int.length)
+                }
+                let sa = a.int + a.frac
+                let sb = b.int + b.frac
+                for (let i = 0; i < sa.length; i++) {
+                    if (sa[i] !== sb[i]) {
+                        return '0123456789'.indexOf(sa[i]) < '0123456789'.indexOf(sb[i]) ? -1 : 1
+                    }
+                }
+                return 0
+            }
+            let ref = (a, b) => {
+                if (a.neg !== b.neg) {
+                    return a.neg ? -1 : 1
+                }
+                return a.neg ? refAbs(b, a) : refAbs(a, b)
+            }
+
+            //gen, 位數分佈涵蓋精確範圍內、超出精確範圍、超出Number範圍; 一半由前一個大數改動一位而得, 使前段相同
+            let last = null
+            let digits = () => {
+                let n = [3, 17, 25, 309, 310, 400][rnd(6)]
+                return String(1 + rnd(9)) + Array.from({ length: n - 1 }, () => String(rnd(10))).join('')
+            }
+            let gen = () => {
+                let k = rnd(8)
+                let neg = rnd(2) === 1
+                if (k === 0) {
+                    return { v: [neg ? -Infinity : Infinity, neg ? '-Infinity' : 'Infinity'][rnd(2)], neg, inf: true }
+                }
+                if (k === 1) {
+                    let i = 1 + rnd(1000)
+                    let f = rnd(4)
+                    let v = (neg ? -1 : 1) * (i + f / 4)
+                    return { v: [v, String(v)][rnd(2)], neg, inf: false, int: String(i), frac: ['00', '25', '50', '75'][f] }
+                }
+                let int = digits()
+                if (last !== null && rnd(2) === 1) {
+                    let at = 1 + rnd(last.length - 1)
+                    int = last.slice(0, at) + String(rnd(10)) + last.slice(at + 1)
+                }
+                last = int
+                let s = (neg ? '-' : ['', '+'][rnd(2)]) + '0'.repeat(rnd(3)) + int
+                return { v: [BigInt((neg ? '-' : '') + int), s, ` ${s} `][rnd(3)], neg, inf: false, int, frac: '00' }
+            }
+
+            let nHuge = 0
+            let nSame = 0
+            for (let r = 0; r < 12; r++) {
+                let pool = Array.from({ length: 30 }, gen)
+                pool.push({ ...pool[0] }, { ...pool[1] })
+                let m = pool.map((a) => pool.map((b) => sign(autoComparator(a.v, b.v))))
+                for (let i = 0; i < pool.length; i++) {
+                    for (let j = 0; j < pool.length; j++) {
+                        let [a, b] = [pool[i], pool[j]]
+                        assert.strictEqual(m[i][j], ref(a, b), `第${r}輪: ${String(a.v)} vs ${String(b.v)}`)
+                        assert.strictEqual(m[i][j], 0 - m[j][i], '反對稱')
+                        nHuge += (!a.inf && !b.inf && a.int.length > 309 && b.int.length > 309) ? 1 : 0
+                        nSame += (i !== j && m[i][j] === 0) ? 1 : 0
+                        for (let k = 0; k < pool.length; k++) {
+                            if (m[i][j] <= 0 && m[j][k] <= 0) {
+                                assert.ok(m[i][k] <= 0, '遞移')
+                            }
+                        }
+                    }
+                }
+            }
+            assert.ok(nHuge > 500 && nSame > 20, `前提: ${nHuge}, ${nSame}`)
+        })
+
+        it(`位數極多而含連續0之字串: 耗時不隨位數平方成長`, function() { //格:C3
+            let s = `1${'0'.repeat(200000)}1`
+            let t = performance.now()
+            for (let i = 0; i < 10; i++) {
+                assert.strictEqual(autoComparator(s, s), 0)
+            }
+            assert.ok(performance.now() - t < 2000, `耗時${performance.now() - t}ms`) //平方成長者為數十秒
         })
 
     })

@@ -45,7 +45,6 @@
                 <w-group-icon-check
                     :items="WGroupIconCheck.objectTP.items"
                     v-model="WGroupIconCheck.objectTP.selects"
-                    :tooltip="'測試中文tooltip'"
                 ></w-group-icon-check>
 
             </div>
@@ -60,7 +59,6 @@
                 <w-group-icon-check
                     :items="WGroupIconCheck.objectTP.items"
                     v-model="WGroupIconCheck.objectTP.selects"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipBorderRadius="10"
                 ></w-group-icon-check>
 
@@ -76,7 +74,6 @@
                 <w-group-icon-check
                     :items="WGroupIconCheck.objectTP.items"
                     v-model="WGroupIconCheck.objectTP.selects"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipPaddingStyle="{v:10,h:13}"
                 ></w-group-icon-check>
 
@@ -92,7 +89,6 @@
                 <w-group-icon-check
                     :items="WGroupIconCheck.objectTP.items"
                     v-model="WGroupIconCheck.objectTP.selects"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipTextFontSize="'0.7rem'"
                 ></w-group-icon-check>
 
@@ -108,7 +104,6 @@
                 <w-group-icon-check
                     :items="WGroupIconCheck.objectTP.items"
                     v-model="WGroupIconCheck.objectTP.selects"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipTextColor="'#E65100'"
                     :tooltipBackgroundColor="'#FFF3E0'"
                 ></w-group-icon-check>
@@ -367,7 +362,6 @@
                     :items="WGroupIconCheck.objectTP.items"
                     v-model="WGroupIconCheck.objectTP.selects"
                     :dir="'vertical'"
-                    :tooltip="'測試中文tooltip'"
                 ></w-group-icon-check>
 
             </div>
@@ -383,7 +377,6 @@
                     :items="WGroupIconCheck.objectTP.items"
                     v-model="WGroupIconCheck.objectTP.selects"
                     :dir="'vertical'"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipBorderRadius="10"
                 ></w-group-icon-check>
 
@@ -400,7 +393,6 @@
                     :items="WGroupIconCheck.objectTP.items"
                     v-model="WGroupIconCheck.objectTP.selects"
                     :dir="'vertical'"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipPaddingStyle="{v:10,h:13}"
                 ></w-group-icon-check>
 
@@ -417,7 +409,6 @@
                     :items="WGroupIconCheck.objectTP.items"
                     v-model="WGroupIconCheck.objectTP.selects"
                     :dir="'vertical'"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipTextFontSize="'0.7rem'"
                 ></w-group-icon-check>
 
@@ -434,7 +425,6 @@
                     :items="WGroupIconCheck.objectTP.items"
                     v-model="WGroupIconCheck.objectTP.selects"
                     :dir="'vertical'"
-                    :tooltip="'測試中文tooltip'"
                     :tooltipTextColor="'#E65100'"
                     :tooltipBackgroundColor="'#FFF3E0'"
                 ></w-group-icon-check>

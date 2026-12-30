@@ -379,7 +379,7 @@
                     style="width:200px;"
                     :focused.sync="WTextSuggest.focused"
                     :showPanel.sync="WTextSuggest.showPanel"
-                    :enter="hidePanelWhenEnter"
+                    @enter="hidePanelWhenEnter"
                     :items="WTextSuggest.objItems"
                     v-model="WTextSuggest.objValue"
                 ></w-text-suggest>

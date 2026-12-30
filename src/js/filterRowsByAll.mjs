@@ -3,6 +3,7 @@ import isestr from 'wsemi/src/isestr.mjs'
 import isarr from 'wsemi/src/isarr.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
 import getRowValue from './getRowValue.mjs'
+import createCallErrorOnce from './createCallErrorOnce.mjs'
 
 
 //toText, 欄位值轉文字: null、undefined與無法轉換者(如無原型之物件、Symbol)為''
@@ -44,14 +45,16 @@ let toWords = (filterall) => {
  * 3. 否則各列逐欄比對，任一欄之文字含有關鍵字(字面比對，區分大小寫)即保留；各欄分開比對，不因相鄰兩欄之文字相接而命中，結果與鍵之順序無關；回傳保留之列所組成之新陣列(順序同輸入)
  * 4. filterall為數字者以其文字比對；為陣列者視為多個關鍵字，任一關鍵字於任一欄命中即保留，其內之無效值略去，全部無效者視同未給
  * 5. 欄位值之文字預設為轉字串之結果(null與undefined視為空)；比對之欄位預設為列之全部鍵
+ * 6. 讀取欄位值或opt.getText拋錯者，該欄視為空文字，該列其餘欄與其他列照常比對
  *
  * 本函數不改動輸入之rows與其各列
  *
  * @param {Array} rows 輸入列物件陣列
  * @param {String|Number|Array} filterall 輸入關鍵字，或關鍵字陣列
  * @param {Object} [opt={}] 輸入設定物件，預設{}
- * @param {Array} [opt.keys=null] 輸入參與比對之欄位key陣列，其餘欄位不比對，取值規則同pickRowsByKeys；空陣列代表無欄位參與，故有關鍵字時回傳[]；不是陣列時比對列之全部鍵，預設null
+ * @param {Array} [opt.keys=null] 輸入參與比對之欄位key陣列，其餘欄位不比對，key為字面鍵名(含'.'者不解析為路徑)，取值規則同pickRowsByKeys；空陣列代表無欄位參與，故有關鍵字時回傳[]；不是陣列時比對列之全部鍵，預設null
  * @param {Function} [opt.getText=null] 輸入取得欄位文字之函數，傳入(value,key,row)，回傳比對用文字，供以畫面顯示之文字比對；預設null
+ * @param {Function} [opt.onError=null] 輸入讀取欄位值或opt.getText拋錯時之回呼函數，傳入(err,{key,row})，每次過濾至多呼叫1次(第一個拋錯之欄)，其自身拋錯不影響結果；預設null
  * @returns {Array} 回傳過濾後之陣列
  * @example
  *
@@ -91,20 +94,35 @@ function filterRowsByAll(rows, filterall, opt = {}) {
     let useKeys = isarr(keys)
     let useText = isfun(getText)
 
+    //callError, 只通知第一個拋錯之欄
+    let callError = createCallErrorOnce(get(opt, 'onError', null))
+
+    //getCellText, 取欄位文字, 拋錯者視為空文字
+    let getCellText = (row, key) => {
+        try {
+            let value = useKeys ? getRowValue(row, key) : row[key]
+            return toText(useText ? getText(value, key, row) : value)
+        }
+        catch (err) {
+            callError(err, { key, row })
+            return ''
+        }
+    }
+
     //isHit, 欄位文字含任一關鍵字
-    let isHit = (value, key, row) => {
-        let t = toText(useText ? getText(value, key, row) : value)
+    let isHit = (row, key) => {
+        let t = getCellText(row, key)
         return words.some((word) => t.includes(word))
     }
 
     return rows.filter((row) => {
         if (useKeys) {
-            return keys.some((key) => isHit(getRowValue(row, key), key, row))
+            return keys.some((key) => isHit(row, key))
         }
         if (row === null || row === undefined) {
             return false
         }
-        return Object.keys(row).some((key) => isHit(row[key], key, row))
+        return Object.keys(row).some((key) => isHit(row, key))
     })
 }
 
