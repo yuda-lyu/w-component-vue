@@ -95,7 +95,7 @@
 | `WImageLazy.vue` | `unit-imageError`(第二十七節)、`unit-invalidProps` |
 | `WImageViewer.vue`、`WSegmentsVertical.vue`(圖片無法載入)、`src/js/emitImageError.mjs` | `unit-imageError`(第二十七節);`WImageViewer.vue` 另跑 `e2e-keyboardActivation`,`WSegmentsVertical.vue` 另跑 `unit-invalidNumber` |
 | `src/js/hasListener.mjs` | `unit-hasListener`、`unit-imageError`、`e2e-explorerError` |
-| `src/AppZone*.vue`、`toolg/gExtractHtml.mjs` | `unit-exampleNames`(第一節 R-B6)、`unit-buildScripts` |
+| `src/AppZone*.vue`、`toolg/gExtractHtml.mjs` | `unit-exampleNames`(第一節 R-B6、R-B7)、`unit-buildScripts` |
 | `WListCheck.vue`、`WListRadio.vue`、`src/js/createEqualIndex.mjs` | `e2e-listCheckQuery`(第二十二節)、`unit-createEqualIndex`、`unit-itemInputs`(第二十六節) |
 | `WPickSurface.vue` | `e2e-multiPointer`(第二十四節)、`unit-invalidNumber`、`e2e-colorSelect`、`e2e-colorSelectFlat` |
 | `WGroupChipScrollCore.vue`、`WTextSelect.vue`、`WTextSuggest.vue`、`WImageCascading.vue` 之尺寸事件處理 | `e2e-resizeRace`(第二十五節)、`unit-groupChipScroll`、`e2e-groupChipScroll`、`e2e-imageCascading` |

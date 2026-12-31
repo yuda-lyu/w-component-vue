@@ -198,12 +198,13 @@
             <div class="bk">
                 <demolink
                     :kbname="'w-json-view'"
-                    :casename="'iconColor & keyColor & keyNumbersColor & numColor & strColor & bolColor & funColor'"
+                    :casename="'iconToggleColor & keyColor & keyNumbersColor & numColor & strColor & bolColor & funColor'"
                 ></demolink>
 
                 <w-json-view
                     style="box-sizing:border-box; width:350px; border:1px solid #ddd;"
                     :data="WJsonView.data1"
+                    :iconToggleColor="'#aaa'"
                     :keyColor="'#f6a'"
                     :keyNumbersColor="'#f26'"
                     :numColor="'#00f'"

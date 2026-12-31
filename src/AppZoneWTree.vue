@@ -472,6 +472,7 @@
                     :dgPreviewBorderWidth="3"
                     :dgPreviewBorderColor="'rgba(255,100,200,1)'"
                     :dgPreviewBackground="'rgba(255,100,200,0.2)'"
+                    :dgBelongBackgroundColor="'rgba(255,100,200,0.2)'"
                 ></w-tree>
 
             </div>
@@ -542,7 +543,7 @@
             <div class="bk" v-if="filterCaseCat==='operatable'">
                 <demolink
                     :kbname="'w-tree'"
-                    :casename="'operatable & operateBtnTooltip & operateItemTextForRename & operateItemTextForInsertBefore & perateItemTextForInsertChild & operateItemTextForInsertAfter & operateItemTextForDelete'"
+                    :casename="'operatable & operateBtnTooltip & operateItemTextForRename & operateItemTextForInsertBefore & operateItemTextForInsertChild & operateItemTextForInsertAfter & operateItemTextForDelete'"
                 ></demolink>
 
                 <div style="margin-bottom:5px; color:#f26; font-size:0.8rem;">* Disable show and hide nodes when using operatable</div>

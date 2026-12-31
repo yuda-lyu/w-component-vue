@@ -144,7 +144,7 @@
             <div class="bk">
                 <demolink
                     :kbname="'w-timeminute-range'"
-                    :casename="'iconColor & iconColorHover & iconColorFoucs'"
+                    :casename="'iconColor & iconColorHover & iconColorFocus'"
                 ></demolink>
 
                 <w-timeminute-range
@@ -490,7 +490,7 @@
             <div class="bk">
                 <demolink
                     :kbname="'w-timeminute-range'"
-                    :casename="'border & iconColor & iconColorHover & iconColorFoucs & borderColor & borderColorHover & borderColorFocus & backgroundColor & backgroundColorHover & backgroundColorFocus'"
+                    :casename="'border & iconColor & iconColorHover & iconColorFocus & borderColor & borderColorHover & borderColorFocus & backgroundColor & backgroundColorHover & backgroundColorFocus'"
                 ></demolink>
 
                 <w-timeminute-range

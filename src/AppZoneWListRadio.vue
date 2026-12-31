@@ -325,6 +325,7 @@
                         style="height:300px; width:250px;"
                         :items="WListRadio.itemsObj"
                         v-model="WListRadio.itemsObjCheck"
+                        :enableQuery="true"
                         :itemBackgroundColorActive="'#444'"
                         :itemCheckIconCheckedIconColorActive="'#FFE0B2'"
                         :itemCheckIconUncheckedIconColorActive="'#FFE0B2'"

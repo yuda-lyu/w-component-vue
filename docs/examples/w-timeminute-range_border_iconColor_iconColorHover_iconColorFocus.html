@@ -143,9 +143,16 @@
         <div class="bk">
             <div
                 class="item"
-            >iconColor &amp; iconColorHover &amp; iconColorFoucs</div>
+            >border &amp; iconColor &amp; iconColorHover &amp; iconColorFocus &amp; borderColor &amp; borderColorHover &amp; borderColorFocus &amp; backgroundColor &amp; backgroundColorHover &amp; backgroundColorFocus</div>
 
             <w-timeminute-range
+                :shadow="false"
+                :border-color="'cyan lighten-2'"
+                :border-color-hover="'cyan lighten-1'"
+                :border-color-focus="'cyan darken-1'"
+                :background-color="'white'"
+                :background-color-hover="'white'"
+                :background-color-focus="'cyan lighten-5'"
                 :icon-color="'cyan lighten-2'"
                 :icon-color-hover="'cyan lighten-1'"
                 :icon-color-focus="'cyan darken-1'"

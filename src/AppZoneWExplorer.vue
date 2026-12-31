@@ -522,7 +522,7 @@
             <div class="bk" v-if="filterCaseCat==='list'">
                 <demolink
                     :kbname="'w-explorer'"
-                    :casename="'listFolderIcon & listFileIcon & listIconSize'"
+                    :casename="'listFolderIcon & listFileIcon & listItemIconSize'"
                 ></demolink>
 
                 <w-explorer
@@ -530,6 +530,7 @@
                     :items="WExplorer.fps"
                     :listFolderIcon="'fas fa-folder-open'"
                     :listFileIcon="'fas fa-tablet-alt'"
+                    :listItemIconSize="18"
                 >
                 </w-explorer>
 
@@ -1324,6 +1325,7 @@
                     :dgPreviewBorderWidth="3"
                     :dgPreviewBorderColor="'rgba(255,100,200,1)'"
                     :dgPreviewBackground="'rgba(255,100,200,0.2)'"
+                    :dgBelongBackgroundColor="'rgba(255,100,200,0.2)'"
                     @click-operate-item="clickOperateItem"
                     @change-item="changeItem"
                 >
@@ -1403,7 +1405,7 @@
             <div class="bk" v-if="filterCaseCat==='operatable'">
                 <demolink
                     :kbname="'w-explorer'"
-                    :casename="'operatable & operateBtnTooltip & operateItemTextForRename & perateItemTextForInsertChild & operateItemTextForDelete'"
+                    :casename="'operatable & operateBtnTooltip & operateItemTextForRename & operateItemTextForInsertChild & operateItemTextForDelete'"
                 ></demolink>
 
                 <div style="margin-bottom:5px; color:#f26; font-size:0.8rem;">* Disable show and hide folders when using operatable</div>

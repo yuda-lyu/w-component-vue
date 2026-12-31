@@ -6,7 +6,7 @@
 
 | 檔 | 內容 | 節號 | 規則代號 |
 |---|---|---|---|
-| `rulebook_build_test.md` | 建置腳本之失敗與離開碼、計時器相關測試之事件同步、測試用瀏覽器之啟動 | 一、二、四 | R-B1～R-B6、R-EXIT、R-T1～R-T6、R-PW-* |
+| `rulebook_build_test.md` | 建置腳本之失敗與離開碼、計時器相關測試之事件同步、測試用瀏覽器之啟動 | 一、二、四 | R-B1～R-B7、R-EXIT、R-T1～R-T6、R-PW-* |
 | `rulebook_transition.md` | 有過場動畫之組件之 `state` 屬性;**3.4「改動範圍 → e2e 檔對照表」**(決定改動後須跑哪些測試檔) | 三 | R-S1～R-S8 |
 | `rulebook_async.md` | `WExplorer` 轉換失敗之 `error` 事件與刪除、改名、移動之路徑範圍、重疊切換或更新以最後一次為準、耗時轉換同時最多一個、移除後不再等待;圖片無法載入之 `error` 事件與載入圖片之站點表 | 五、九、二十七 | R-EXP-*、R-LW-*、R-IME-* |
 | `rulebook_data.md` | 日曆核心之日期處理、輸入框值檢測、prop 新舊值比對、表格類共用函數 | 六、七、八、十 | R-TD-*、R-IV-*、R-PU-*、R-TF-* |

@@ -144,7 +144,7 @@
             <div class="bk">
                 <demolink
                     :kbname="'w-timeday-range'"
-                    :casename="'iconColor & iconColorHover & iconColorFoucs'"
+                    :casename="'iconColor & iconColorHover & iconColorFocus'"
                 ></demolink>
 
                 <w-timeday-range
@@ -446,7 +446,7 @@
             <div class="bk">
                 <demolink
                     :kbname="'w-timeday-range'"
-                    :casename="'border & iconColor & iconColorHover & iconColorFoucs & borderColor & borderColorHover & borderColorFocus & backgroundColor & backgroundColorHover & backgroundColorFocus'"
+                    :casename="'border & iconColor & iconColorHover & iconColorFocus & borderColor & borderColorHover & borderColorFocus & backgroundColor & backgroundColorHover & backgroundColorFocus'"
                 ></demolink>
 
                 <w-timeday-range

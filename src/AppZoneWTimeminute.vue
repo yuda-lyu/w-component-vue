@@ -120,7 +120,7 @@
             <div class="bk">
                 <demolink
                     :kbname="'w-timeminute'"
-                    :casename="'iconColor & iconColorHover & iconColorFoucs'"
+                    :casename="'iconColor & iconColorHover & iconColorFocus'"
                 ></demolink>
 
                 <w-timeminute
@@ -427,7 +427,7 @@
             <div class="bk">
                 <demolink
                     :kbname="'w-timeminute'"
-                    :casename="'border & iconColor & iconColorHover & iconColorFoucs & borderColor & borderColorHover & borderColorFocus & backgroundColor & backgroundColorHover & backgroundColorFocus'"
+                    :casename="'border & iconColor & iconColorHover & iconColorFocus & borderColor & borderColorHover & borderColorFocus & backgroundColor & backgroundColorHover & backgroundColorFocus'"
                 ></demolink>
 
                 <w-timeminute

@@ -2,12 +2,12 @@ import fs from 'fs'
 import path from 'path'
 import assert from 'assert'
 import _ from 'lodash-es'
-import { compileTemplate } from 'vue/compiler-sfc'
+import { parse, compileScript, compileTemplate } from 'vue/compiler-sfc'
 import getExampleFn from '../toolg/getExampleFn.mjs'
 import { root, fdToolg, put, list, mkSbx as mkSbxIn, run, rmBase } from './tools/buildSandbox.mjs'
 
 
-//unit-exampleNames: 範例輸出檔名之契約(帳本「一、建置腳本」R-B4、R-B5), 與範例頁須可開啟(R-B6)
+//unit-exampleNames: 範例輸出檔名之契約(帳本「一、建置腳本」R-B4、R-B5), 範例頁須可開啟(R-B6), 與範例名稱須為元件實有者(R-B7)
 //  來源案例: 純讀src/AppZone*.vue, 以獨立於產製之regex取每個<demolink>之(kbname, casename), 經toolg/getExampleFn.mjs(產製與demolink共用之唯一公式)算檔名
 //  檔名比對不分大小寫: 建置於Windows執行, 檔案系統不分大小寫, 只差大小寫之兩檔名亦互相覆寫
 //  第11列案例: 以AppZoneWBadge.vue為底造合成輸入, 於test/_tmp/unit-exampleNames/<案>/沙箱以子行程執行gExtractHtml(沙箱共用層見test/tools/buildSandbox.mjs)
@@ -40,6 +40,91 @@ function findDups(items) {
     return _.filter(_.map(g, (v) => {
         return v.length > 1 ? v.map((it) => `${it.file}[${it.kbname} | ${it.casename}] -> ${getExampleFn(it.kbname, it.casename)}.html`).join(' ++ ') : null
     }), (v) => v !== null)
+}
+
+
+//walkEls, 走訪模板語法樹之全部元素, 含v-else分支與具名插槽
+function walkEls(el, fun) {
+    fun(el)
+    _.each(el.children, (c) => {
+        if (c.type === 1) {
+            walkEls(c, fun)
+        }
+    })
+    _.each(_.drop(el.ifConditions), (c) => walkEls(c.block, fun)) //首項為自己
+    _.each(el.scopedSlots, (c) => walkEls(c, fun))
+}
+
+
+//getNames, 取範例名稱內之識別字(小寫起首且含大寫者), 回傳[{ name, must }]
+//  must為false者不須於範例內給予: 括號內之說明(如iconFinish (no iconFinish)), 與以no、not起首之段(如no shadowActive)
+//  全小寫之單字兼作說明文字(如border、events), 不在此列
+function getNames(casename) {
+    let pick = (s) => (s.match(/[A-Za-z_$][\w$]*/g) || []).filter((v) => /^[a-z][\w$]*[A-Z]/.test(v))
+    return _.flatten(casename.split('&').map((seg) => {
+        let outer = /^\s*(no|not) /.test(seg) ? [] : pick(seg.replace(/\([^)]*\)/g, ' '))
+        return pick(seg).map((name) => ({ name, must: outer.indexOf(name) >= 0 }))
+    }))
+}
+
+
+//checkExampleNames, 檢查一個AppZone檔之全部範例, 回傳{ count, names, unknown, notGiven }
+//  zone為AppZone檔內容, comp為同名元件檔之內容, 無元件檔者(w-alert為函數)給opts: 其選項名
+function checkExampleNames(file, zone, comp, opts = null) {
+    let r = { count: 0, names: 0, unknown: [], notGiven: [] }
+
+    //bindings, 取自元件之語法樹: 屬性為'props', 方法與計算屬性為'options'
+    let bindings = opts ? _.fromPairs(opts.map((v) => [v, 'opt'])) : compileScript(parse({ source: comp, filename: file }), { id: file }).bindings
+
+    let d = parse({ source: zone, filename: file })
+    let { ast } = compileTemplate({ source: d.template.content, filename: file, transformAssetUrls: false })
+    walkEls(ast, (el) => {
+        if (el.tag !== 'demolink') {
+            return
+        }
+        r.count++
+        let kbname = el.attrsMap[':kbname'].slice(1, -1)
+        let casename = el.attrsMap[':casename'].slice(1, -1)
+
+        //bk, 該範例之外框
+        let bk = el
+        while (bk && bk.staticClass !== '"bk"') {
+            bk = bk.parent
+        }
+        assert.ok(bk, `${file}: demolink[${casename}] not in div.bk`)
+
+        //given, 外框內該元件所給之屬性名, 函數者取其呼叫處之文字
+        let given = []
+        let calls = ''
+        walkEls(bk, (e) => {
+            if (e.tag === kbname) {
+                given.push(..._.keys(e.attrsMap).map((k) => k.replace(/^(v-bind)?:/, '').replace(/\.sync$/, '')))
+            }
+            calls += _.values(e.attrsMap).join('\n')
+        })
+
+        _.each(getNames(casename), ({ name, must }) => {
+            r.names++
+            let kind = bindings[name]
+            let msg = `${file}: ${name} <- ${casename}`
+            if (kind === 'props') {
+                if (must && given.indexOf(name) < 0) {
+                    r.notGiven.push(msg)
+                }
+            }
+            else if (kind === 'opt') {
+                if (must && !new RegExp(`\\b${name}:`).test(calls)) {
+                    r.notGiven.push(msg)
+                }
+            }
+            else if (kind !== 'options' || !new RegExp(`\\.${name}\\(`).test(d.script.content)) {
+                //方法須於範例內實際呼叫, 計算屬性等內部名稱不得作為範例名稱
+                r.unknown.push(msg)
+            }
+        })
+    })
+
+    return r
 }
 
 
@@ -86,6 +171,62 @@ describe(NAME, function() {
                 return ok ? null : k
             }), (v) => v !== null)
             assert.deepStrictEqual(bad, [])
+        })
+
+    })
+
+
+    describe('範例名稱為元件實有之屬性或方法(R-B7)', function() {
+
+        //R-B7: 範例名稱即網址與畫面標題, 拼錯者使用端照抄即無效果, 名稱所列之屬性未給者看不出該屬性之作用
+
+        it('全部範例名稱內之識別字皆為該元件之屬性或有呼叫之方法, 且所列之屬性皆有給予', function() {
+            let count = 0
+            let names = 0
+            let unknown = []
+            let notGiven = []
+            for (let f of fs.readdirSync(fdSrc).filter((f) => f.indexOf('AppZone') >= 0)) {
+                let zone = fs.readFileSync(path.join(fdSrc, f), 'utf8')
+                let r = null
+                if (f === 'AppZoneWAlert.vue') {
+                    //w-alert為函數, 取wsemi之domAlert, 選項名以其說明所列者為準
+                    let c = fs.readFileSync(path.join(root, 'node_modules/wsemi/src/domAlert.mjs'), 'utf8')
+                    let opts = [...c.matchAll(/@param \{[^}]*\} \[opt\.(\w+)/g)].map((m) => m[1])
+                    assert.ok(opts.length > 0, 'domAlert: no options found')
+                    r = checkExampleNames(f, zone, null, opts)
+                }
+                else {
+                    r = checkExampleNames(f, zone, fs.readFileSync(path.join(fdSrc, 'components', f.replace('AppZone', '')), 'utf8'))
+                }
+                assert.strictEqual(r.count, scanExamples(zone).length, `${f}: count of examples`)
+                count += r.count
+                names += r.names
+                unknown.push(...r.unknown)
+                notGiven.push(...r.notGiven)
+            }
+            assert.ok(count > 1000 && names > 1000, `count=${count} names=${names}`)
+            assert.deepStrictEqual(unknown, [])
+            assert.deepStrictEqual(notGiven, [])
+        })
+
+        it('自測: 拼錯之名稱、內部名稱、未呼叫之方法、未給之屬性皆判得出, 說明文字與以no起首者不誤判', function() {
+            let comp = `<template><div></div></template><script>export default { props: { iconColor: {}, iconSize: {} }, computed: { useColor: function() { return 1 } }, methods: { toggleAll: function() {} } }</script>`
+            let mk = (casename, attrs, js = '') => `<template><div><div class="bk" v-if="a"><demolink :kbname="'w-x'" :casename="'${casename}'"></demolink><div v-if="b"></div><w-x v-else ${attrs}></w-x></div></div></template><script>export default { methods: { ck: function() { ${js} } } }</script>`
+            let run = (...args) => {
+                let r = checkExampleNames('AppZoneWX.vue', mk(...args), comp)
+                assert.strictEqual(r.count, 1)
+                return [r.unknown.length, r.notGiven.length]
+            }
+            assert.deepStrictEqual(run('border & iconColor', `:iconColor="'#f26'"`), [0, 0])
+            assert.deepStrictEqual(run('iconColor(sync)', `:iconColor.sync="c"`), [0, 0])
+            assert.deepStrictEqual(run('iconColro', `:iconColor="'#f26'"`), [1, 0])
+            assert.deepStrictEqual(run('useColor', `:iconColor="'#f26'"`), [1, 0])
+            assert.deepStrictEqual(run('toggleAll', '', 'this.$refs.x.toggleAll()'), [0, 0])
+            assert.deepStrictEqual(run('toggleAll', ''), [1, 0])
+            assert.deepStrictEqual(run('iconColor & iconSize', `:iconColor="'#f26'"`), [0, 1])
+            assert.deepStrictEqual(run('iconColor (no iconSize)', `:iconColor="'#f26'"`), [0, 0])
+            assert.deepStrictEqual(run('no iconColor', ''), [0, 0])
+            assert.deepStrictEqual(run('no iconColro', ''), [1, 0])
         })
 
     })
