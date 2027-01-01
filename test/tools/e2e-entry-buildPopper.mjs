@@ -7,7 +7,9 @@ import buildPopper from '@src/js/buildPopper.mjs'
 //    opt.declare: 'none'(預設, vo不宣告state)、'undefined'(宣告為undefined)、其他字串(宣告為該字串)
 //    opt.omit: 建構時從vo移除之鍵(檢查必填鍵用)
 //    opt.transitionTime: 過場時間ms, 預設200
+//    opt.bad: 'throw'或'reject', 對六種事件(placement-change、resize、show、hide、input、state)各先登記一個拋錯或回傳失敗Promise之監聽器, 再登記一個記錄用者
 //  記錄: window.signals(ev.on('state')收到之值與當下getState)、window.voSignals(vo.$emit('state')收到之值)、window.voWrites(vo.state之寫入序列)、window.emitted(vo.$emit之全部事件名)
+//  window.got: opt.bad給予時, 排在出錯者之後之監聽器所收到之次數, 鍵為事件名; window.rejections: 未處理之拒絕
 //  window.open()與window.close()經ev.updateValue切換顯示, 同步返回
 
 
@@ -15,6 +17,12 @@ window.signals = []
 window.voSignals = []
 window.voWrites = []
 window.emitted = []
+window.got = {}
+window.rejections = []
+window.addEventListener('unhandledrejection', (e) => {
+    window.rejections.push(String(e.reason && e.reason.message))
+    e.preventDefault()
+})
 
 window.tryBuild = function(opt = {}) {
     try {
@@ -112,6 +120,22 @@ window.mk = function(opt = {}) {
     }
 
     let ev = buildPopper(vo, () => trigger, () => content, keyShow, 'input')
+    window.got = {}
+    if (opt.bad) {
+        for (let name of ['placement-change', 'resize', 'show', 'hide', 'input', 'state']) {
+            window.got[name] = 0
+            ev.on(name, () => {
+                let err = new Error(`bad-${name}`)
+                if (opt.bad === 'reject') {
+                    return Promise.reject(err)
+                }
+                throw err
+            })
+            ev.on(name, () => {
+                window.got[name]++
+            })
+        }
+    }
     ev.on('state', (s) => {
         window.signals.push({ s, got: ev.getState() })
         if (opt.throwInListener) {

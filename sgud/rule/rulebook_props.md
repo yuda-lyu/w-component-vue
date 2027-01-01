@@ -20,7 +20,7 @@
 
 | 規則 | 內容 | 測試 |
 |---|---|---|
-| R-LST-REALIND | 元件以過濾、分組或捲動切片後之清單繪製者,原陣列之索引一律隨包裝物件帶出(`WListCheck` 之 `kitemOri`),或以項目之鍵查找;不得以繪製清單之序號取原陣列,亦不得以內容反查(內容重複者恆得第一筆) | `e2e-listCheckQuery`、`unit-invalidNumber`(刻度) |
+| R-LST-REALIND | 元件以過濾、分組或捲動切片後之清單繪製者,原陣列之索引一律隨包裝物件帶出(`WListCheck` 之 `kitemOri`),或以項目之鍵查找;不得以繪製清單之序號取原陣列,亦不得以內容反查(內容重複者恆得第一筆)。點擊事件之第二個參數同此,一律為 `items` 內之序號:`WListCheck`、`WListRadio`、`WListVertical`(`useItemsInd`;晚於 2.5.129,改前為過濾後之序號)、`WTextSuggestCore`、`WTextSuggest`、`WTextSelect`(`WDynamicList` 過濾時只改各列之顯示與否,序號恆取自全部列)。`WListVertical` 插槽之 `kitem` 為繪製清單之序號 | `e2e-listCheckQuery`、`e2e-listClickIndex`、`unit-invalidNumber`(刻度) |
 | R-LST-SAME | `WListCheck`、`WListRadio` 之勾選以項目內容為準:內容完全相同之項目視為同一項,單選與多選皆各筆一併顯示勾選,多選時再點任一筆即各筆一併取消;`input` 只含該內容一次,只有 `click` 之 `kitem` 分得出所點者。勾選之記錄一律以內容相同之第一筆代表(`itemsIndex`,由 `createEqualIndex` 建立;各列之第一筆由包裝物件之 `kitemFirst` 帶出),顯示(`getCheck`)、切換(`clickItem`)與 `input` 皆只認該筆 | `e2e-listCheckQuery`〈內容重複〉、`unit-itemInputs` |
 | R-LST-QUERY | 關鍵字過濾逐項判斷:物件取 `queryKeysPickForObjItem` 所指各鍵(預設 `text`),其餘(字串、數字字串)取項目本身;字串與物件可混用。混用時之顯示文字仍由首項是否為物件決定(原有行為) | `e2e-listCheckQuery`〈可過濾〉 |
 
@@ -30,7 +30,8 @@
 |---|---|---|
 | `WListCheck.vue` `clickItem`(`WListRadio` 轉傳) | `WDynamicList` 過濾後之列 | 有缺陷,已修:`click` 之 `item` 為所點者,`kitem` 為 `items` 內之序號,由包裝物件帶出 |
 | `WSegmentsVertical.vue` 相接刻度 | 以 `groupBy` 分組後之鍵 | 同型(鍵一律為字串),已修:取組內第一筆之原值,傳入格式函數者維持原型別 |
-| `WListVertical.vue`、`WTextSuggestCore.vue` | 過濾後之列 | 不以序號取原陣列,事件所帶之項目正確;事件之第二個參數為**繪製清單**之序號(原有行為,未載於屬性說明,未改) |
+| `WListVertical.vue` | 過濾後之列 | 事件所帶之項目正確;事件之第二個參數原為繪製清單之序號,2027-01-01 改為 `items` 內之序號(晚於 2.5.129) |
+| `WTextSuggestCore.vue` | `WDynamicList` 之全部列,過濾只改顯示與否 | 不適用:事件之第二個參數本為 `items` 內之序號(2027-01-01 以真瀏覽器驗得;前次盤點記為過濾後之序號,有誤) |
 | `WListExpand.vue` | `items` 本身 | 不適用:無過濾 |
 | `WTree.vue`、`WJsonView.vue` | 過濾後之列 | 不適用:以節點之鍵查找 |
 
@@ -158,7 +159,7 @@
 
 以相同方式拖曳(`domDragPointer`)之元件盤點:`WPickSurface` 原未判定,已補;`WSlider`、`WPanelDivideMulti`、`WDrawer` 之移動處理原已判定,以真瀏覽器案守住(`WSlider` 另補:提示窗隨之隱藏時一併釋放其定位器);`WPanelDivideHorizontal`、`WPanelDivideVertical` 與兩個 `Triple` 沒有關閉拖曳之屬性,不適用。
 
-## 二十五、尺寸事件之處理(2026-12-26;晚於 2.5.121)
+## 二十五、尺寸事件之處理(2026-12-26;晚於 2.5.121;2027-01-01 增 R-SIZE-RECHECK,晚於 2.5.129)
 
 `v-domresize` 之事件於量得後另以計時器送達。待送期間尺寸又變、而於下一幀偵測之前改回所報之值時,偵測器視為未變,不再發事件;處理時讀當下尺寸者即停在中間之值。
 
@@ -166,18 +167,34 @@
 |---|---|---|
 | R-SIZE-REPORTED | 只需被監聽元素自身之一個尺寸者,取事件所報之 `msg.snew`,不讀當下者:`WTextSelect`、`WTextSuggest` 之高(彈窗與元件之間距)、`WImageCascading` 之寬(圖片寬與欄數) | `e2e-resizeRace` |
 | R-SIZE-PAIR | 須同時比較兩個受監聽元素之尺寸者(`WGroupChipScrollCore` 之按鈕列寬與面板寬),兩者皆取當下者,不混用不同時點之值;與任一所報者不同時,於下一幀繪製後再判斷一次,重複排定者只有最後一次有效,已銷毀者不動作 | `e2e-resizeRace`、`unit-groupChipScroll` |
+| R-SIZE-RECHECK | 處理時另讀其他元素,或讀當下之尺寸者,於處理後呼叫 `src/js/recheckResize.mjs`(單一擁有者):送達時元素當下之尺寸與事件所報者不同,即於其恢復為所報者後再處理一次;仍在改變者逐幀再看,與前一次所見相同即停(由偵測器之下一個事件處理)。同一處理點有較新之事件,或元件已銷毀者,先前排定者作廢。再處理之函數須可重複執行;不得因此多送出事件(`buildPopper` 只再定位,不再送出 `resize`;`WDialog` 之 `resize` 只於所報之尺寸與前次不同時送出) | `e2e-resizeRace`、`unit-recheckResize` |
 | (`WDrawer`) | 判定須以當下寬度為準,見規則帳本二十一 R-DA-9 | `e2e-drawerAutoSwitch` |
 
 改前四個元件皆有此缺口(`e2e-resizeRace` 對改前版 10 案皆紅):圖片寬停在 142px(應為 292px);按鈕列放不下而捲軸之位置未讓出,或放得下而仍讓出;彈窗蓋住元件 20px。
 
-盤點:`src/components` 內 `@domresize` 37 處、24 個元件。
+其餘 12 個元件逐一實測(2027-01-01,晚於 2.5.129,回饋 #77),皆有可見之影響,已改為 R-SIZE-RECHECK。「隨即改回」與「於下一幀偵測前改回」兩種時序之讀值,無註明者兩種相同:
+
+| 元件 | 讀值 | 應為 | 改前 |
+|---|---|---|---|
+| `WBadge` | 為徽章預留後之寬 | 115 | 74 |
+| `WColorSelect` | 放不下時之彈窗高(視窗高 700) | 645 | 792,超出視窗而不可捲 |
+| `WDialog`(頁首) | 最右側按鈕超出彈窗右緣 | −12 | 188,按不到 |
+| `WDialog`(頁尾) | 頁尾超出彈窗底 | 0 | 46,被裁 |
+| `WListExpand`、`WListVertical` | 頁首與清單區之總高 | 300 | 447 |
+| `WListExpandItem` | 展開區之高 | 160 | 40 |
+| `WListHorizontal` | 底線之寬 | 102 | 55 |
+| `WPanelScale` | 外框之寬 | 100 | 30 |
+| `WPanelScrollyCore` | 隨內容之面板高;縱向捲軸之可捲長 | 150;900 | 50;300 |
+| `WTextareaCore` | 自動高 | 194 | 80(僅下一幀偵測前改回者) |
+| `WSlider` | 提示與把手之中心差 | 0 | 15 |
+| `WTooltip`、`WPopup`(`buildPopper`) | 彈窗與觸發區之中心差 | 0 | 100(僅下一幀偵測前改回者) |
+
+盤點:`rg -c "@domresize" src/components`,37 處、27 個元件(2027-01-01 重跑)。
 
 | 處理方式 | 元件 |
 |---|---|
-| 只取事件所報者 | `WDialog`(面板、內容)、`WExplorer`、`WListCheck`、`WPanelAvatar`、`WPanelBulge`、`WPanelDivideHorizontal`、`WPanelDivideVertical`、兩個 `Triple`、`WPanelDivideMulti`、`WPanelScrolly`、`WSlider`(面板)、`WTextSelect`、`WTextSuggest`、`WImageCascading` |
+| 只取事件所報者 | `WDialog`(內容)、`WExplorer`、`WListCheck`、`WPanelAvatar`、`WPanelBulge`、`WPanelDivideHorizontal`、`WPanelDivideVertical`、兩個 `Triple`、`WPanelDivideMulti`、`WPanelScrolly`、`WSlider`(面板)、`WTextSelect`、`WTextSuggest`、`WImageCascading` |
 | 讀當下者並再量 | `WDrawer`、`WGroupChipScrollCore` |
-| 另讀其他元素或當下之尺寸,未再量,**未實測** | `WBadge`、`WColorSelect`(`adjustMaxHeight`)、`WDialog`(頁首、頁尾)、`WListExpand`、`WListExpandItem`、`WListHorizontal`、`WListVertical`、`WPanelScale`、`WPanelScrollyCore`、`WTextareaCore`、`WSlider`(提示位置)、`WTooltip`(彈窗位置) |
-
-最末一類是否有可見之影響待查(回饋 #77)。
+| 另讀其他元素或當下之尺寸,以 `recheckResize` 再處理(盤點 `rg -n "recheckResize\(" src --glob "!*.umd.js"`:呼叫處 14,另 1 為函數本身;站點全集由 `unit-recheckResize` 守住) | `WBadge`、`WColorSelect`(`adjustMaxHeight`)、`WDialog`(面板、頁首)、`WListExpand`、`WListExpandItem`、`WListHorizontal`、`WListVertical`、`WPanelScale`、`WPanelScrollyCore`(面板、內容)、`WTextareaCore`、`WSlider`(提示位置);`WTooltip`、`WPopup` 經 `buildPopper` |
 
 已知限制:`WGroupChipScrollCore` 之尺寸若於相鄰兩幀內往返兩次(再量之後、於同一幀內又改變並改回),捲軸之預留 8px 停在舊值,至下一次尺寸改變即恢復。

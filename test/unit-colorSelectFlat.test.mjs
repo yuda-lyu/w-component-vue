@@ -372,8 +372,8 @@ describe(NAME, function() {
             ['hsl(120deg,50%,50%)', '#FFFFFF', '#FFFFFF'],
             ['rgb(0 0 0 / 50%)', '#FFFFFF', '#FFFFFF'],
             ['#12', '#121212', '#12'],
-            ['rgb(1,2)', '#010200', 'rgb(1,2)'],
-            ['rgb', '#000000', 'rgb'],
+            ['rgb(1,2)', '#FFFFFF', '#FFFFFF'],
+            ['rgb', '#FFFFFF', '#FFFFFF'],
             ['transparent', '#00000000', 'rgba(0,0,0,0)'],
         ]
 
@@ -383,7 +383,7 @@ describe(NAME, function() {
                 await openFlat(page, { value })
                 let r = await look(page)
                 assert.deepEqual([r.inputs.HEX, r.blocks[0]], [hex, r.blocks[1]])
-                if (['#12', 'rgb(1,2)', 'rgb'].includes(value)) {
+                if (value === '#12') {
                     assert.equal(await page.evaluate(() => window.colorsOf(0).block), r.blocks[0]) //可辨識而非CSS顏色者, 觸發區色塊與彈窗之原色塊同色
                 }
                 assert.equal(/NaN|undefined|null/.test(await page.evaluate(() => window.htmlPanel(0))), false)

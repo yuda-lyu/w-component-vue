@@ -459,6 +459,42 @@ Since versions after 2.5.119, `WPanelDivideMulti` takes any positive integer for
 </w-panel-divide-multi>
 ```
 
+## Disabled controls (`editable`)
+
+A control is editable unless its `editable` is a falsy value: `false`, `null`, `0` and `NaN` all disable it, in what it shows and in what it does, with the mouse and with the keyboard. When `editable` is not given, or is `undefined`, the control is editable.
+
+An empty string is the exception: Vue 2 turns it into `true` for a boolean prop, so `<w-text-int editable>`, `editable=""` and `:editable="''"` are all editable. If the value comes from data that may hold `''`, write `:editable="!!value"`.
+
+## Size events (`v-domresize`)
+
+`v-domresize` emits `domresize` when the size of an element changes. It is not registered by `Vue.use`; import it and register it yourself:
+
+```js
+import Vue from 'vue'
+import domResize from 'w-component-vue/src/js/domResize.mjs'
+
+Vue.directive('domresize', domResize())
+```
+
+```vue
+<div v-domresize="{ emitHide: true }" @domresize="onResize"></div>
+```
+
+```js
+onResize: function(msg) {
+    if (msg.from === 'hide') {
+        //hidden: msg.sold is the size before, msg.snew the size now
+        return
+    }
+    //shown or resized: msg.sold, msg.snew, msg.smode, msg.ele
+}
+```
+
+- By default nothing is emitted when the element is hidden. With `emitHide: true` (after 2.5.129), `domresize` is also emitted once when the width or the height becomes 0, for example by `display:none`, by a height of 0, or when the element is taken out of the page, as `keep-alive` does.
+- That event has `from: 'hide'`, `sold`, `snew` and `ele`, and no `smode`. No other event has `from: 'hide'`. It is the same with `event: 'resize'` and with the default, which also reports the resizing of the window.
+- It is emitted about 1ms after the change; an element that is shown again before that emits nothing for it. While the element stays hidden nothing more is emitted, and showing it again emits the usual size event.
+- A key that does not exist, such as `emithide`, is not used and writes one line with `console.warn`.
+
 ## Breaking changes
 
 ### Next release
@@ -589,6 +625,12 @@ Since versions after 2.5.119, `WPanelDivideMulti` takes any positive integer for
 - `pickRowsByKeys` (after 2.5.127): when reading a field throws, that field is `''` and the other fields and rows are given as usual. Before, the whole call threw. The new third argument `{ onError }` is a function that is called with `(err, { key, row })` for the first such field.
 - WExplorer (after 2.5.127), moving and renaming: the new `path` of an item never ends with `/`. Before, a folder given as `/a/` became `/b/`.
 - WGroupTags (after 2.5.127), `suggectItemFontSize`: it works now. Before, the value was ignored and the text was always 0.8rem.
+- WListVertical (after 2.5.129), the second argument of `click`: it is the index of the item in `items`, also while `query` is filtering. Before, it was the index among the items that were shown. Without `query` nothing changes. If you used it to look up the item in your own filtered list, use the first argument, the item itself, instead.
+- WInputCheckbox, WInputRadio, WTextInt, WTextIntCore, WShellEllipse and the components whose frame is a WShellEllipse, such as WText and WTextSelect (after 2.5.129), `editable` with `null`, `0` or `NaN`: clicks and keys do nothing and emit nothing, in the same way as `false`. Before, these values gave the disabled look, but clicks and keys still worked. See [Disabled controls](#disabled-controls-editable).
+- `buildPopper` (after 2.5.129, `w-component-vue/src/js/buildPopper.mjs`): when one of your listeners throws, or returns a promise that is rejected, the error is written with `console.error`, and the other listeners and the popup go on. Before, a listener of `show` that threw left the content of the popup transparent, and the listeners after it were not called.
+- WBadge, WColorSelect, WDialog, WListExpand, WListExpandItem, WListHorizontal, WListVertical, WPanelScale, WPanelScrolly, WPanelScrollyCore, WSlider, WTextarea, WTextareaCore, WTooltip, WPopup and the components built on them (after 2.5.129), a size that changes and, within about one frame, changes back and forth: the layout follows the last size. Before, it could stay at the size in between, for example a close button of WDialog outside the dialog. No change is required in your page.
+- WExplorer (after 2.5.129), the line written with `console.error` when you do not listen to `error`: a thrown value without a message, such as `null` or an empty string, gives `unknown error`. Before, it gave `null` or nothing. The `error` event is unchanged.
+- WColorSelect and the color props of all components (after 2.5.129, with `wsemi` 1.9.137), an incomplete color such as `rgb(1,2)` or `rgb`: it is treated like any other text that is not a color, so the panel starts at `#FFFFFF`, the text beside the color block is the value as given, and a color prop uses its default. Before, the missing numbers were read as 0. Give all the numbers, for example `rgb(1,2,0)`.
 
 ## Testing
 

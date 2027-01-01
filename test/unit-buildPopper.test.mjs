@@ -7,7 +7,8 @@ import { bundleEntry, removeBundle, launchBrowser, openPage } from './tools/e2e-
 //  buildPopper依賴popper.js與瀏覽器之過場事件, 故於真瀏覽器頁內以普通物件模擬vo(Vue組件實例)、真DOM與真popper.js驗證, 非組件層測試(組件層見e2e-transitionState)
 //  斷言: 1) state由buildPopper擁有: vo未宣告state不拋錯且不新增該鍵, 宣告為undefined或非語彙值時建構即校正為hidden,
 //        2) 取值getState與變更訊號('state'事件, ev.on與vo.$emit各發一次): 一次開啟與關閉依序opening、opened、hidden, 建構時不發出, 同值不重複,
-//        3) vo已宣告state時同步寫入, 4) 開啟中即關閉為opening、hidden且不再出現opened, 5) 監聽器拋錯不中斷過場追蹤, 6) 其餘必填鍵仍檢查
+//        3) vo已宣告state時同步寫入, 4) 開啟中即關閉為opening、hidden且不再出現opened, 5) 監聽器拋錯不中斷過場追蹤, 6) 其餘必填鍵仍檢查,
+//        7) 六種事件之監聽器拋錯或回傳之Promise被拒絕時, 其後之監聽器照收、內容照常顯示與收起、錯誤由console.error輸出且不成為未捕捉之錯誤
 //  以頁面內記錄之事件順序為同步點, 不以牆鐘上限斷言; 否定斷言(不再出現opened)才用觀察窗
 //  分辨力驗證用: 環境變數W_SRC_DIR可改由他處之src資料夾打包(變異副本), 預設工作區之src, 不改動工作區
 
@@ -222,6 +223,156 @@ describe(NAME, function() {
         await page.evaluate(() => window.open())
         await waitSignals(page, 5)
         assert.strictEqual(await page.evaluate(() => getComputedStyle(window.els.content).display), 'block')
+    })
+
+    //waitVisible, 內容已完成顯示: 內層內容之contentStyle於過場後清為空字串, 可接收滑鼠事件
+    let waitVisible = async (page) => {
+        await page.waitForFunction(() => window.ev.getState() === 'opened' && window.vo.contentStyle === '', null, { timeout: 5000 }).catch(() => {})
+        return await page.evaluate(() => {
+            let st = getComputedStyle(window.els.inner)
+            return { contentStyle: window.vo.contentStyle, opacity: st.opacity, pointerEvents: st.pointerEvents }
+        })
+    }
+
+    for (let [bad, title] of [['throw', '拋錯'], ['reject', '回傳之Promise被拒絕']]) {
+        it(`各事件之監聽器${title}: 其後之監聽器照收, 內容照常顯示、收起與再顯示, 錯誤由console.error輸出`, async function() {
+            let { page, logs, err } = await openCase({ declare: 'none', bad })
+            assert.strictEqual(err, null)
+            let SHOWN = { contentStyle: '', opacity: '1', pointerEvents: 'auto' }
+
+            //顯示: show、state、placement-change
+            await page.evaluate(() => window.open())
+            assert.deepStrictEqual(await waitVisible(page), SHOWN)
+            //resize: 顯示中重新定位
+            await page.evaluate(() => window.ev.updatePopper({ k: 1 }, 'test'))
+            //input: 由triggerEvent發出
+            await page.evaluate(() => window.ev.triggerEvent(true, 'test'))
+            //input: 顯示中轉為不可編輯時由evEditableOff發出, 同時收起而發出hide
+            await page.evaluate(() => {
+                window.vo.editable = false
+                window.ev.evEditableOff('test')
+            })
+            await page.waitForFunction(() => window.ev.getState() === 'hidden', null, { timeout: 5000 })
+            await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)))
+
+            //規格: 排在出錯者之後之監聽器照收, 一個監聽器之錯誤不影響其他監聽器
+            let got = await page.evaluate(() => window.got)
+            assert.ok(got['placement-change'] >= 1, JSON.stringify(got))
+            delete got['placement-change'] //次數依popper.js之更新次數而定
+            assert.deepStrictEqual(got, { resize: 1, show: 1, hide: 1, input: 2, state: 3 })
+
+            //規格: 錯誤不吞掉, 逐次以console.error輸出原錯誤
+            for (let [name, n] of Object.entries(got)) {
+                let ms = logs.error.filter((t) => t.includes(`bad-${name}`))
+                assert.strictEqual(ms.length, n, `${name}: ${JSON.stringify(logs.error)}`)
+            }
+            assert.ok(logs.error.some((t) => t.includes('bad-placement-change')))
+
+            //規格: 不成為未捕捉之錯誤或未處理之拒絕
+            assert.deepStrictEqual(logs.pageerror, [])
+            assert.deepStrictEqual(await page.evaluate(() => window.rejections), [])
+
+            //再顯示照常
+            await page.evaluate(() => {
+                window.vo.editable = true
+                window.open()
+            })
+            assert.deepStrictEqual(await waitVisible(page), SHOWN)
+        })
+    }
+
+    it('尺寸事件送達時尺寸暫為他值而其後恢復為所報者: 再看一次並再定位, resize事件仍只送出一次', async function() {
+        let { page, logs } = await openCase({ declare: 'none' })
+        await page.evaluate(() => window.open())
+        await waitVisible(page)
+        //ele以計次之物件代替, 得以確認確有再看; 再定位之結果見e2e-resizeRace之WTooltip
+        let r = await page.evaluate(async () => {
+            let n = 0
+            window.ev.on('resize', () => {
+                n++
+            })
+            let reads = 0
+            let width = 50
+            let ele = {
+                get offsetWidth() {
+                    reads++
+                    return width
+                },
+                offsetHeight: 20,
+            }
+            window.emitted.length = 0
+            window.ev.updatePopper({ ele, snew: { offsetWidth: 100, offsetHeight: 20 } }, 'test')
+            let first = reads
+            width = 100
+            for (let k = 0; k < 3; k++) {
+                await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 5)))
+            }
+            return { n, emitted: window.emitted.filter((v) => v === 'resize').length, first, reads }
+        })
+        assert.deepStrictEqual(r, { n: 1, emitted: 1, first: 1, reads: 2 })
+        assert.deepStrictEqual(logs.pageerror, [])
+    })
+
+    it('監聽器收到之內容: placement-change為方位, resize為傳入之事件物件, 顯示值之事件為其值', async function() {
+        let { page } = await openCase({ declare: 'none' })
+        let r = await page.evaluate(async () => {
+            let rs = {}
+            for (let name of ['placement-change', 'resize', 'input', 'state']) {
+                rs[name] = []
+                window.ev.on(name, (...args) => rs[name].push(args))
+            }
+            window.open()
+            await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 5)))
+            let msg = { k: 1 }
+            window.ev.updatePopper(msg, 'test')
+            window.ev.triggerEvent(true, 'test')
+            await new Promise((resolve) => setTimeout(resolve, 0))
+            window.vo.editable = false
+            window.ev.evEditableOff('test')
+            await new Promise((resolve) => setTimeout(resolve, 0))
+            return { placement: rs['placement-change'][0], resize: rs.resize.map((v) => v.length === 1 && v[0] === msg), input: rs.input, state: rs.state }
+        })
+        assert.deepStrictEqual(r, { placement: ['bottom-start'], resize: [true], input: [[true], [false]], state: [['opening'], ['hidden']] })
+    })
+
+    it('尺寸事件後重新定位: 送達當下定位一次; 送達時尺寸暫為他值者, 恢復為所報者後再定位一次', async function() {
+        let { page, logs } = await openCase({ declare: 'none' })
+        await page.evaluate(() => window.open())
+        await waitVisible(page)
+        let r = await page.evaluate(async () => {
+            let { trigger, content } = window.els
+            //diff, 彈窗左緣與觸發區左緣之差; 方位為bottom-start且無偏移, 已定位者為0
+            let diff = () => Math.round(content.getBoundingClientRect().left - trigger.getBoundingClientRect().left)
+            let rs = [diff()]
+            let width = 50
+            let ele = {
+                get offsetWidth() {
+                    return width
+                },
+                offsetHeight: 20,
+            }
+
+            //送達當下: 觸發區已移動, 定位於微任務內完成
+            trigger.style.marginLeft = '200px'
+            rs.push(diff())
+            window.ev.updatePopper({ ele, snew: { offsetWidth: 100, offsetHeight: 20 } }, 'test')
+            for (let k = 0; k < 10; k++) {
+                await Promise.resolve()
+            }
+            rs.push(diff())
+
+            //恢復為所報之尺寸, 觸發區隨之再移動, 於下一幀後再定位
+            trigger.style.marginLeft = '150px'
+            width = 100
+            rs.push(diff())
+            for (let k = 0; k < 3; k++) {
+                await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 5)))
+            }
+            rs.push(diff())
+            return rs
+        })
+        assert.deepStrictEqual(r, [0, -100, 0, 50, 0])
+        assert.deepStrictEqual(logs.pageerror, [])
     })
 
     it('必填鍵: state不在其列, 其餘必填鍵缺少時仍拋invalid vo.<key>', async function() {

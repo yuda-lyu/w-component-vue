@@ -434,6 +434,7 @@ import isbol from 'wsemi/src/isbol.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
 import ispm from 'wsemi/src/ispm.mjs'
+import getErrorMessage from 'wsemi/src/getErrorMessage.mjs'
 import replace from 'wsemi/src/replace.mjs'
 import strdelleft from 'wsemi/src/strdelleft.mjs'
 import arrSort from 'wsemi/src/arrSort.mjs'
@@ -1456,7 +1457,7 @@ export default {
 
                     //console.error, 父元件未接收error事件時才輸出一行, 避免錯誤被靜默吞掉
                     if (!hasListener(vo, 'error')) {
-                        console.error(`WExplorer: ${(err && err.message) ? err.message : err}`)
+                        console.error(`WExplorer: ${getErrorMessage(err) || 'unknown error'}`)
                     }
 
                 })

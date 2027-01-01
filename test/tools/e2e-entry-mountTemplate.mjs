@@ -16,8 +16,10 @@ import WListCheck from '@src/components/WListCheck.vue'
 import WListExpand from '@src/components/WListExpand.vue'
 import WListItem from '@src/components/WListItem.vue'
 import WListRadio from '@src/components/WListRadio.vue'
+import WListVertical from '@src/components/WListVertical.vue'
 import WPanelScrolly from '@src/components/WPanelScrolly.vue'
 import WSegmentsVertical from '@src/components/WSegmentsVertical.vue'
+import WShellEllipse from '@src/components/WShellEllipse.vue'
 import WTextInt from '@src/components/WTextInt.vue'
 import WTextSelect from '@src/components/WTextSelect.vue'
 import WTextSuggest from '@src/components/WTextSuggest.vue'
@@ -54,8 +56,10 @@ let comps = {
     WListExpand,
     WListItem,
     WListRadio,
+    WListVertical,
     WPanelScrolly,
     WSegmentsVertical,
+    WShellEllipse,
     WTextInt,
     WTextSelect,
     WTextSuggest,

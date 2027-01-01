@@ -1379,6 +1379,115 @@ describe(NAME, function() {
     })
 
 
+    describe('落定之逾時兜底', function() {
+
+        //openFallback, 使兩個穩定訊號皆無效, 並以替身代替抽屜本體進行中之過場, 開啟後走到兜底而起等候過場之3秒計時器;
+        //  held為false時替身之過場已結束, 為true時由window.finish()結束; window.waits記3秒計時器之起數與未清除者, fire()使其立即到期
+        let openFallback = async (held) => {
+            let page = await open(W, null)
+            await page.evaluate(() => {
+                window.mountCase({ value: false })
+            })
+            await settled(page, { state: 'hidden' })
+            await page.evaluate((held) => {
+                window.fallbacks = 0
+                let finished = new Promise((resolve) => {
+                    window.finish = resolve
+                })
+                if (!held) {
+                    window.finish()
+                }
+                let ori = Element.prototype.getAnimations
+                Element.prototype.getAnimations = function(...args) {
+                    if (args.length === 0 && window.states[window.states.length - 1] === 'opening') {
+                        window.fallbacks++
+                        return [{ transitionProperty: 'transform', finished }]
+                    }
+                    return ori.apply(this, args)
+                }
+                let d = window.getDrawer()
+                for (let key of ['drawerStable', 'drawerTransitionDone']) {
+                    d.$watch(key, () => {
+                        d[key] = false
+                    }, { sync: true })
+                }
+                window.waits = { made: 0, left: new Set(), fire: null }
+                let set = window.setTimeout
+                let clear = window.clearTimeout
+                window.setTimeout = (f, ms, ...args) => {
+                    let id = set(() => {
+                        window.waits.left.delete(id)
+                        f(...args)
+                    }, ms)
+                    if (ms === 3000) {
+                        window.waits.made++
+                        window.waits.left.add(id)
+                        window.waits.fire = () => {
+                            window.clearTimeout(id)
+                            f(...args)
+                        }
+                    }
+                    return id
+                }
+                window.clearTimeout = (id) => {
+                    window.waits.left.delete(id)
+                    clear(id)
+                }
+            }, held)
+            await setVm(page, { drawer: true })
+            return page
+        }
+
+        //getFallback, 目前之狀態與計時器
+        let getFallback = (page) => page.evaluate(() => ({ states: window.states.slice(-2), fallbacks: window.fallbacks, made: window.waits.made, left: window.waits.left.size }))
+
+        //waiting, 等3秒計時器已起, 再經兩幀後取值: 未等候過場者此時已落定
+        let waiting = async (page) => {
+            await page.waitForFunction(() => window.waits.made === 1, null, { timeout: WAIT_MS, polling: 'raf' })
+            await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+            return await getFallback(page)
+        }
+
+        it('兩個穩定訊號皆未到而過場已結束者: 落定為opened, 等候過場之3秒計時器隨即清除', async function() {
+            //修前: 紅(計時器留至3秒到期)
+            let page = await openFallback(false)
+            await reach(page, { state: 'opened' })
+            let r = await getFallback(page)
+            assert.deepEqual(r.states, ['opening', 'opened'])
+            assert.ok(r.fallbacks >= 1 && r.made === 1, `前提: 已走到兜底並起計時器 ${JSON.stringify(r)}`)
+            assert.equal(r.left, 0)
+            checkLogs()
+        })
+
+        it('兩個穩定訊號皆未到而過場仍在進行者: 等其結束才落定為opened, 計時器隨即清除', async function() {
+            //修前: 紅(計時器留至3秒到期)
+            let page = await openFallback(true)
+            let r = await waiting(page)
+            assert.equal(r.states[1], 'opening')
+            assert.equal(r.left, 1)
+            await page.evaluate(() => window.finish())
+            await reach(page, { state: 'opened' })
+            r = await getFallback(page)
+            assert.deepEqual(r.states, ['opening', 'opened'])
+            assert.equal(r.left, 0)
+            checkLogs()
+        })
+
+        it('兩個穩定訊號皆未到而過場逾3秒未結束者: 計時器到期即落定為opened', async function() {
+            //修前修後皆綠(行為不變)
+            let page = await openFallback(true)
+            let r = await waiting(page)
+            assert.equal(r.states[1], 'opening')
+            await page.evaluate(() => window.waits.fire())
+            await reach(page, { state: 'opened' })
+            r = await getFallback(page)
+            assert.deepEqual(r.states, ['opening', 'opened'])
+            checkLogs()
+        })
+
+    })
+
+
     describe('無效之屬性值', function() {
 
         for (let [name, v] of [['null', null], ['NaN', NaN], ['\'abc\'', 'abc']]) {

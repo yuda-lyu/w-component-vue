@@ -87,10 +87,10 @@ describe('unit-colorSelectValue', function() {
                     return ['red', '#3366CC', 'rgba(1, 2, 3, 0.5)'].includes(v)
                 },
             }
-            for (let c of ['red', '#3366CC', 'rgba(1, 2, 3, 0.5)', 'abc', 'FF8000', '#12345', '', null, undefined, 123, '{}']) {
+            for (let c of ['red', '#3366CC', 'rgba(1, 2, 3, 0.5)', 'abc', 'FF8000', '#12345', 'rgb(1,2)', 'rgb', '', null, undefined, 123, '{}']) {
                 assert.equal(toCssColor(c), c, String(c))
             }
-            assert.deepEqual(['#12', 'rgb(1,2)', 'rgb', 'hsv(210, 50%, 60%)', 'hsva(210, 50%, 60%, 0.5)'].map((c) => toCssColor(c)), ['rgba(18, 18, 18, 1)', 'rgba(1, 2, 0, 1)', 'rgba(0, 0, 0, 1)', 'rgba(77, 115, 153, 1)', 'rgba(77, 115, 153, 0.5)'])
+            assert.deepEqual(['#12', 'hsv(210, 50%, 60%)', 'hsva(210, 50%, 60%, 0.5)'].map((c) => toCssColor(c)), ['rgba(18, 18, 18, 1)', 'rgba(77, 115, 153, 1)', 'rgba(77, 115, 153, 0.5)'])
             assert.deepEqual([...new Set(asks)], ['color'])
             for (let v of [undefined, {}]) {
                 globalThis.CSS = v

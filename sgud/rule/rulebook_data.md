@@ -72,7 +72,7 @@
 | 其他(含 `''`、`'isfun'`、原型鍵) | 一律無效 | `null` | 需要指定驗證類型 |
 
 - **R-IV-VALID**:有效時 `value` 為**輸入值本身**(不取 `chkValue` 之轉換值;數字字串仍為字串,v-model 之值型別不變)、`errmsg` 為 `''`。
-- **R-IV-CUSTOM**(`type='custom'`):`funCustom` 非函數即拋錯;回傳須含 `err`(布林)、`errmsg`(`err` 為 true 時為非空字串)、`value`(數字或字串),不合即拋固定訊息;`funCustom` 拋錯原樣外拋;回傳原生 Promise(async)時掛空拒絕處理,不留未處理之拒絕。`type` 給函數(prop 宣告 String,僅沿用舊行為)時 `value = type(v)`、不判錯。
+- **R-IV-CUSTOM**(`type='custom'`):`funCustom` 非函數即拋錯;回傳須含 `err`(布林)、`errmsg`(`err` 為 true 時為非空字串)、`value`(數字或字串),不合即拋固定訊息;`funCustom` 拋錯原樣外拋;回傳原生 Promise(async)時以 wsemi `pm2resolve` 接住其拒絕,不留未處理之拒絕(2027-01-01 起;判定為 wsemi `ispm`,只有 `then` 之物件不呼叫其 `then`)。`type` 給函數(prop 宣告 String,僅沿用舊行為)時 `value = type(v)`、不判錯。
 - **與 wsemi `verifyValue` 之差異(刻意,README〈Breaking changes〉)**:數字類不收 ±Infinity(數值與字串)、`0x`/`0b`/`0o` 字串、溢位與下溢字串;整數類另不收超出安全整數與轉換遺失小數之字串;`'any'` 不收數值 ±Infinity(鍵入值為字串,不受影響)。無任何輸入由無效變有效。
 
 ### 7.3 規則 → 測試

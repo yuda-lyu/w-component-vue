@@ -46,6 +46,7 @@ import replace from 'wsemi/src/replace.mjs'
 import waitFun from 'wsemi/src/waitFun.mjs'
 import domIsRendered from 'wsemi/src/domIsRendered.mjs'
 import domResize from '../js/domResize.mjs'
+import recheckResize from '../js/recheckResize.mjs'
 import convertColor from '../js/convertColor.mjs'
 import { lenOr } from '../js/numOr.mjs'
 
@@ -224,6 +225,10 @@ export default {
             //寬度改變(含由隱藏恢復顯示, 寬度由0變為非0)時換行數可能改變, 須重算高度; 只有高度改變者為本身updateHeight之結果, 不重算
             if (msg.smode.width !== '') {
                 vo.updateHeight()
+
+                //recheckResize, 事件待送期間尺寸又變者, 於恢復為所報之尺寸後再處理一次
+                recheckResize(vo, 'root', msg, vo.updateHeight)
+
             }
 
         },

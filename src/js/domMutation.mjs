@@ -1,3 +1,4 @@
+import getErrorMessage from 'wsemi/src/getErrorMessage.mjs'
 import createDetectDirective from './createDetectDirective.mjs'
 
 
@@ -49,7 +50,7 @@ function create(el, cfg, emit) {
     }
     catch (err) {
         ob.disconnect()
-        console.warn(`[v-dommutation] MutationObserver設定無效而不偵測: ${err && err.message}`)
+        console.warn(`[v-dommutation] MutationObserver設定無效而不偵測: ${getErrorMessage(err)}`)
         return null
     }
 

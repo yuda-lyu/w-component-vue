@@ -168,6 +168,7 @@ function writeHtml(v) {
         mounted: v.mounted,
         computed: v.computed,
         methods: v.methods,
+        extra: v.extra,
         procHtml,
         fpHtml: `${fdTestHtml}${v.fn}.html`,
     }
@@ -184,7 +185,7 @@ function extractAppZone(fn) {
     // console.log('hh', hh)
 
     //parseVueCode
-    let { tmp, data, mounted, computed, methods } = parseVueCode(hh)
+    let { tmp, data, mounted, computed, methods, extra } = parseVueCode(hh, fn)
 
     //vue屬性轉kebab, 記得要在cheerio處理前, 否則attr都會被改成小寫
     tmp = kebabPropsVueTemp(tmp)
@@ -248,7 +249,7 @@ function extractAppZone(fn) {
         let fn = getExampleFn(kbname, casename)
 
         //push, 全部範例取完並檢查撞名後才寫出
-        rs.push({ src, name, kbname, casename, tmp, data, mounted, computed, methods, fn })
+        rs.push({ src, name, kbname, casename, tmp, data, mounted, computed, methods, extra, fn })
 
     })
 

@@ -5,6 +5,7 @@ import haskey from 'wsemi/src/haskey.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
 import isEle from 'wsemi/src/isEle.mjs'
 import evem from 'wsemi/src/evem.mjs'
+import evEmit from 'wsemi/src/evEmit.mjs'
 import domIsClientXYIn from 'wsemi/src/domIsClientXYIn.mjs'
 import { createPopper } from '@popperjs/core/lib/popper-lite.js' //不用安裝@popperjs/core, 因wsemi安裝tippy.js內有依賴@popperjs/core
 import flip from '@popperjs/core/lib/modifiers/flip.js'
@@ -14,6 +15,7 @@ import preventOverflow from '@popperjs/core/lib/modifiers/preventOverflow.js'
 import computeStyles from '@popperjs/core/lib/modifiers/computeStyles'
 import createTransitionState from './createTransitionState.mjs'
 import numOr from './numOr.mjs'
+import recheckResize from './recheckResize.mjs'
 
 
 //最後一次指標類型(mouse, pen, touch), 全部實例共用, 以引用計數掛載window捕獲階段監聽(由指標事件本身更新, 供無pointerType之滑鼠相容事件與捲動判斷參考)
@@ -151,7 +153,7 @@ let releaseEsc = (item) => {
  *   關閉無過場, 由opening或opened直接成為hidden, 不使用hiding
  * 取值: 回傳物件之getState()
  * 變更訊號: 值有變更時發出, 事件名為'state', 回傳物件之on('state', (state)=>{})接收, 另於vo.$emit('state', state)發出(同placement-change等事件之雙發慣例), 建構時之初值不發出(取值用getState), 同值不重複發出
- *   監聽器拋錯不影響狀態追蹤(回傳物件之監聽器拋錯會被攔下並console.error, vo.$emit之拋錯由Vue處理)
+ * 監聽器(全部事件, 含placement-change、resize、show、hide、evNameValue與state)拋錯, 或其回傳之Promise被拒絕時, 以console.error輸出該錯誤, 不影響其他監聽器, 亦不影響定位、狀態追蹤與內容之顯示; vo.$emit之處理函式拋錯或拒絕由Vue處理
  * vo已宣告state(含宣告為其他值)時, 本函數於建構時與每次變更同步寫入vo.state供其樣板綁定(建構時會校正宣告為非語彙之值), vo未宣告state時略過寫入且不拋錯; 寫入vo.state為單向輸出, 以getState()為準
  *
  * @param {Object} vo 輸入Vue組件實例, 須預先宣告之鍵詳上
@@ -166,6 +168,15 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
 
     //ev
     let ev = evem()
+
+    //emit, 經evEmit逐一呼叫ev之監聽器: 監聽器由使用端登記, 其拋錯或拒絕只以console.error輸出, 不得中斷其他監聽器與發出事件後之步驟(過場追蹤、定位器、contentStyle之計時器)
+    let emit = (name, ...args) => {
+        evEmit(ev, name, args, {
+            funError: (err) => {
+                console.error(err)
+            },
+        })
+    }
 
     //check, vo須預先宣告參數, state由本函數擁有, 不在此列
     let _keys = [
@@ -226,13 +237,7 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
         //emit
         if (changed) {
             vo.$emit('state', s)
-            try {
-                ev.emit('state', s)
-            }
-            catch (err) {
-                //監聽器拋錯不得中斷過場追蹤器, 否則停在過渡態且後續計時器不再排程
-                console.error(err)
-            }
+            emit('state', s)
         }
 
     }
@@ -654,7 +659,7 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
                         let pmt = get(state, 'placement', null)
                         if (pmt !== null) {
                             vo.$emit('placement-change', pmt)
-                            ev.emit('placement-change', pmt)
+                            emit('placement-change', pmt)
                         }
                     },
                 },
@@ -692,13 +697,19 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
     let updatePopper = (msg, from) => {
 
         //update
-        if (_vo.popperInstance) {
-            _vo.popperInstance.update()
+        let update = () => {
+            if (_vo.popperInstance) {
+                _vo.popperInstance.update()
+            }
         }
+        update()
+
+        //recheckResize, 事件待送期間尺寸又變者, 於恢復為所報之尺寸後再定位一次, 不另發出事件
+        recheckResize(vo, 'popper', msg, update)
 
         //emit
         vo.$emit('resize', msg)
-        ev.emit('resize', msg)
+        emit('resize', msg)
 
     }
 
@@ -731,7 +742,7 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
                 showPopper('displayPopper')
                 _vo.popperShow = true
                 vo.$emit('show')
-                ev.emit('show')
+                emit('show')
                 // console.log('emit show')
 
                 //contentStyle, 顯示才給予transition用以驅動動畫, 動畫期間使用pointer-events:none避免彈出區遮蔽驅動區導致觸發隱藏
@@ -754,7 +765,7 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
                 clearTouchHideTimer()
                 ts.stop('hidden')
                 vo.$emit('hide')
-                ev.emit('hide')
+                emit('hide')
                 // console.log('emit hide')
 
             }
@@ -799,7 +810,7 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
 
             //emit
             vo.$emit(evNameValue, value)
-            ev.emit(evNameValue, value)
+            emit(evNameValue, value)
 
         })
 
@@ -958,7 +969,7 @@ function buildPopper(vo, funGetDivTrigger, funGetDivContent, keyShow, evNameValu
         displayPopper(from)
         vo.$nextTick(() => {
             vo.$emit(evNameValue, false)
-            ev.emit(evNameValue, false)
+            emit(evNameValue, false)
         })
     }
 

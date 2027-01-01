@@ -29,7 +29,7 @@
 - **R-S8(輸入容忍)** `changeKeys` 對 `value` 為 `null` 容忍(`Array.isArray` 守門),不得因新增 `state` 使修前靜默容忍之輸入(`value=null`)新增 console 錯誤。
 - **R-S6(buildPopper 契約;2026-11-01 cv37 修訂,來源 Gitea #37)** `state` 由 `buildPopper` 擁有(值之歸屬,非向下相容補丁),呼叫端宣告與否皆可運作:
   - 初值與每次變更皆由 `buildPopper` 決定:建構時即為 `hidden`,之後只經過場追蹤器之 `setState`(`opening`、`opened`、`hidden`,語彙與時機同 R-S1～R-S3,不變)。
-  - 取值:回傳物件之 `ev.getState()`。變更訊號:`'state'` 事件,`ev.on('state', (s)=>{})` 與 `vo.$emit('state', s)` 雙發(同 `placement-change`、`resize`、`show`、`hide` 之慣例);建構時之初值不發、同值不重複發;`ev.on` 之監聽器拋錯由 `buildPopper` 攔下並 `console.error`,不得中斷過場追蹤器(`ev` 為 eventemitter3,監聽器拋錯會外拋,而 `setState` 在追蹤器 `begin`/`settle` 內呼叫,外拋會使 `state` 停在過渡態且後備計時器不排程)。
+  - 取值:回傳物件之 `ev.getState()`。變更訊號:`'state'` 事件,`ev.on('state', (s)=>{})` 與 `vo.$emit('state', s)` 雙發(同 `placement-change`、`resize`、`show`、`hide` 之慣例);建構時之初值不發、同值不重複發;`ev.on` 之監聽器拋錯由 `buildPopper` 攔下並 `console.error`,不得中斷過場追蹤器(`ev` 為 eventemitter3,監聽器拋錯會外拋,而 `setState` 在追蹤器 `begin`/`settle` 內呼叫,外拋會使 `state` 停在過渡態且後備計時器不排程)。晚於 2.5.129 起六種事件皆同,回傳之 Promise 被拒絕者亦然(規則帳本二十六 R-CTL-LISTEN)。
   - `vo` 已宣告 `state`(`haskey(vo, 'state')`)時,建構時與每次變更同步寫入 `vo.state` 供其樣板綁定(建構時校正宣告為 `undefined` 或非語彙值者為 `hidden`);未宣告時略過寫入、不拋錯、不新增該鍵。寫入為單向輸出,以 `getState()` 為準(外部改寫 `vo.state` 不影響之,下次變更時被覆寫)。
   - `_keys`(必填鍵)不含 `state`;其餘 11 鍵(`mode`、`mmkey`、`keyShow` 所指鍵、`triggerWidth`、`placement`、`placementDistX`、`placementDistY`、`transitionTime`、`isolated`、`editable`、`contentStyle`)缺少時仍拋 `invalid vo.<key>`。
   - 使用者:`WTooltip`(本套件唯一;仍宣告 `state` 供樣板 `:state` 綁定至 `.WPopperFix`);下游 w-vditor-vue 1.0.24 同(宣告 `state: 'hidden'` 並綁定,行為不變)。
@@ -62,7 +62,7 @@
 | `WDialog.vue` | `e2e-transitionState`、`e2e-hover`(WDialog 標題列儲存鈕)、`e2e-dialogKeyboard`(第十二節)、`e2e-dialogPressInside`(第十三節,點外側判定) |
 | `WDrawer.vue` | `e2e-drawerOverlap`(第九節)、`e2e-drawerPressInside`(第十三節,點外側判定)、`e2e-drawerFadePassThrough`(第十四節)、`e2e-drawerAutoSwitch`(第二十一節,依寬度自動切換) |
 | `WListExpandItem.vue`、`WGroupTags.vue`、`WGroupDragdrop.vue` | `e2e-transitionState` |
-| 偵測類指令(`domResize`、`domMutation`、`domStable`、`domVisible`、`createDetectDirective`) | `e2e-domDirectives`、`e2e-hiddenMeasure`、相關 `unit-*` |
+| 偵測類指令(`domResize`、`domMutation`、`domStable`、`domVisible`、`createDetectDirective`) | `unit-domResize`、`unit-domMutation`、`unit-createDetectDirective`、`unit-parseDetectValue`、`e2e-domDirectives`、`e2e-hiddenMeasure`、其餘相關 `unit-*` |
 | `test/tools/e2e-setup.mjs`(共用層;`openPage` 攔下非本機之 http(s) 請求並記入 `logs.external`) | `unit-openPage`、所有 `e2e-*` 與 `unit-createTransitionState`、`unit-buildPopper`、`unit-buildPopperTrigger`、`unit-popupKeyboardFocus`、`unit-workerFuncs`、`unit-timedayWeekday`、`unit-launchWiring`(啟動點改動時) |
 | `WButtonCircle.vue`、`WTreeIconToggle.vue` | `e2e-hover` |
 | `WExplorer.vue`(`convertItems` 之錯誤處理) | `e2e-explorerError` |
@@ -99,6 +99,9 @@
 | `WListCheck.vue`、`WListRadio.vue`、`src/js/createEqualIndex.mjs` | `e2e-listCheckQuery`(第二十二節)、`unit-createEqualIndex`、`unit-itemInputs`(第二十六節) |
 | `WPickSurface.vue` | `e2e-multiPointer`(第二十四節)、`unit-invalidNumber`、`e2e-colorSelect`、`e2e-colorSelectFlat` |
 | `WGroupChipScrollCore.vue`、`WTextSelect.vue`、`WTextSuggest.vue`、`WImageCascading.vue` 之尺寸事件處理 | `e2e-resizeRace`(第二十五節)、`unit-groupChipScroll`、`e2e-groupChipScroll`、`e2e-imageCascading` |
+| `src/js/recheckResize.mjs` 與其呼叫處(`WBadge.vue`、`WColorSelect.vue`、`WDialog.vue`、`WListExpand.vue`、`WListExpandItem.vue`、`WListHorizontal.vue`、`WListVertical.vue`、`WPanelScale.vue`、`WPanelScrollyCore.vue`、`WSlider.vue`、`WTextareaCore.vue`、`buildPopper.mjs`) | `unit-recheckResize`、`e2e-resizeRace`(第二十五節),與各元件於本表其他列所列者 |
+| `WListVertical.vue`、`WTextSuggestCore.vue`(點擊事件之序號) | `e2e-listClickIndex`(第二十二節) |
+| 以 `editable` 判定可否編輯之元件 | `unit-editableFalsy`(第二十六節 R-CTL-EDITABLE) |
 | `test/tools/holdTransition.mjs`(把頁面停在過場途中) | `e2e-drawerFadePassThrough`、`e2e-transitionState` |
 | `WProgressBar.vue`、`WProgressCircle.vue`、`WSlider.vue`、`WColorPickAlpha.vue`、`WPickSurface.vue`、`WPanelDivideHorizontal.vue`、`WPanelDivideVertical.vue`、兩個 `Triple`、`WSegmentsVertical.vue` | `unit-invalidNumber`(含改前版有效值夾具;分割面板四檔與 `WSegmentsVertical` 無其他測試)(第二十節) |
 | `WListHorizontal.vue` | `unit-listHorizontal`(第二十節) |
@@ -107,7 +110,7 @@
 | `src/AppZoneWPanelDivideMulti.vue` | `unit-exampleNames` |
 | `src/AppZoneWDrawer.vue`、`src/AppZoneWImageLazy.vue` | `unit-exampleNames` |
 | `src/js/isPropUnchanged.mjs`(尚無元件呼叫,無須跑 e2e) | `unit-isPropUnchanged` |
-| `src/js/cvCellText.mjs`、`pickRowsByKeys.mjs`、`autoComparator.mjs`、`filterRowsByAll.mjs`、`getRowValue.mjs`、`createCallErrorOnce.mjs`(尚無元件呼叫,無須跑 e2e) | 各自同名之 `unit-cvCellText`、`unit-pickRowsByKeys`、`unit-autoComparator`、`unit-filterRowsByAll`(`getRowValue.mjs`、`createCallErrorOnce.mjs` 為 `unit-pickRowsByKeys` 與 `unit-filterRowsByAll` 兩檔) |
+| `src/js/cvCellText.mjs`、`pickRowsByKeys.mjs`、`autoComparator.mjs`、`filterRowsByAll.mjs`、`getRowValue.mjs`、`createCallErrorOnce.mjs`(尚無元件呼叫,無須跑 e2e) | 各自同名之 `unit-cvCellText`、`unit-pickRowsByKeys`、`unit-autoComparator`、`unit-filterRowsByAll`(`getRowValue.mjs`、`createCallErrorOnce.mjs` 為 `unit-pickRowsByKeys` 與 `unit-filterRowsByAll` 兩檔,`createCallErrorOnce.mjs` 另有 `unit-createCallErrorOnce`) |
 
 ### 3.5 已知限制(文件化)
 

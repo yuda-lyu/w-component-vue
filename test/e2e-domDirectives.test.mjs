@@ -277,6 +277,68 @@ describe(NAME, function() {
             })
         }
 
+        it('emitHide為true時, 由可見變為寬或高為0亦觸發一次, from為hide; 未給者不觸發; 恢復顯示時照常觸發尺寸事件', async function() {
+            await mount('resize-emit-hide')
+            let tags = ['a', 'b', 'c', 'd']
+            let of = (ls, t) => ls.filter((s) => s.startsWith(`${t}:`)).map((s) => s.slice(2))
+            let lines = await waitLog((ls) => tags.every((t) => of(ls, t).length === 1))
+            //c只轉發元素尺寸事件, 其from不存在
+            let first = { a: 'dom', b: 'dom', c: 'none', d: 'dom' }
+            for (let t of tags) {
+                assert.strict.deepStrictEqual(of(lines, t), [`${first[t]}:0x0>100x20:smode:ele`], t)
+            }
+
+            //隱藏: 只有給emitHide者各收到一次, 內容為隱藏前後之尺寸與元素
+            await click('顯示隱藏')
+            await waitLog((ls) => of(ls, 'b').length === 2 && of(ls, 'c').length === 2)
+            lines = await quiet()
+            assert.strict.deepStrictEqual(tags.map((t) => of(lines, t).length), [1, 2, 2, 1])
+            assert.strict.deepStrictEqual(of(lines, 'b')[1], 'hide:100x20>0x0:nosmode:ele')
+            assert.strict.deepStrictEqual(of(lines, 'c')[1], 'hide:100x20>0x0:nosmode:ele')
+
+            //隱藏期間改變視窗不觸發
+            await page.setViewportSize({ width: 700, height: 500 })
+            lines = await quiet()
+            assert.strict.deepStrictEqual(tags.map((t) => of(lines, t).length), [1, 2, 2, 1])
+
+            //恢復顯示: 四者皆為尺寸事件
+            await click('顯示隱藏')
+            await waitLog((ls) => of(ls, 'a').length === 2 && of(ls, 'b').length === 3 && of(ls, 'c').length === 3 && of(ls, 'd').length === 2)
+            lines = await quiet()
+            for (let t of tags) {
+                let es = of(lines, t)
+                assert.ok(es[es.length - 1].startsWith(`${first[t]}:`) && es[es.length - 1].endsWith('>100x20:smode:ele'), `${t}: ${JSON.stringify(es)}`)
+            }
+
+            //只有高變為0者亦觸發
+            await click('改高')
+            await waitLog((ls) => of(ls, 'b').length === 4 && of(ls, 'c').length === 4)
+            lines = await quiet()
+            assert.strict.deepStrictEqual(tags.map((t) => of(lines, t).length), [2, 4, 4, 2])
+            assert.strict.deepStrictEqual([of(lines, 'b')[3], of(lines, 'c')[3]], ['hide:100x20>100x0:nosmode:ele', 'hide:100x20>100x0:nosmode:ele'])
+
+            //鍵名大小寫不符者不採用並警告
+            let ws = warnsOf('[v-domresize]')
+            assert.strict.deepStrictEqual(ws.length, 1)
+            assert.ok(ws[0].includes('設定鍵emithide不適用而不採用') && ws[0].includes('emitHide'), ws[0])
+            assert.strict.deepStrictEqual(logs.pageerror, [])
+        })
+
+        it('keep-alive停用: 給emitHide者觸發一次from為hide之事件, 未給者不觸發; 再啟用時皆觸發尺寸事件', async function() {
+            await mount('resize-emit-hide-keepalive')
+            await waitLog((ls) => ls.length === 2)
+            await click('切換')
+            await waitLog((ls) => ls.length === 3)
+            let lines = await quiet()
+            assert.strict.deepStrictEqual(lines, ['a:dom:0>100', 'b:dom:0>100', 'b:hide:100>0'])
+            await click('切換')
+            await waitLog((ls) => ls.length === 5)
+            lines = await quiet()
+            assert.strict.deepStrictEqual(lines.slice(3).map((s) => s.slice(0, 5)), ['a:dom', 'b:dom'])
+            assert.ok(lines.slice(3).every((s) => s.endsWith('>100')), JSON.stringify(lines))
+            assert.strict.deepStrictEqual(logs.pageerror, [])
+        })
+
         it('無效之指令值與未知設定鍵警告, 並以預設設定照常觸發', async function() {
             await mount('resize-invalid-value')
             await waitLog((ls) => count('h:dom:0>100')(ls) === 2)
@@ -493,6 +555,20 @@ describe(NAME, function() {
             assert.ok(lines.includes('d:drop1'), JSON.stringify(lines))
             assert.strict.deepStrictEqual(lines.slice(n), [])
         })
+
+        for (let evName of ['start', 'move', 'enter', 'leave', 'drop']) {
+            for (let [key, err] of [['__throwOn', 'errH:v-on handler:dboom'], ['__rejectOn', 'errH:v-on handler (Promise/async):dreject']]) {
+                it(`${evName}之處理函式${key === '__throwOn' ? '拋錯' : '回傳之Promise被拒絕'}: 交Vue錯誤處理, 其後之事件照常送達`, async function() {
+                    await mount('drag', { setup: key === '__throwOn' ? `window.__throwOn = '${evName}'` : `window.__rejectOn = '${evName}'` })
+                    await dragItem('item3') //經過item2, 故enter與leave皆發生
+                    let lines = await waitLog((ls) => ls.includes(err) && ls.includes('d:drop2'))
+                    assert.ok(lines.includes(err), JSON.stringify(lines))
+                    assert.strict.deepStrictEqual(['d:start0', 'd:enter1', 'd:leave1', 'd:enter2', 'd:drop2'].filter((s) => !lines.includes(s) && !lines.some((x) => x.startsWith(s.replace(/\d$/, '')) && s === 'd:start0')), [], JSON.stringify(lines))
+                    assert.strict.deepStrictEqual(lines.filter((s) => s.startsWith('unhandled:')), [])
+                    assert.strict.deepStrictEqual(logs.pageerror, [])
+                })
+            }
+        }
 
         it('拖曳中宿主重繪使指令重建, 拖曳延續且放開時收到drop', async function() {
             await mount('drag-rerender')

@@ -487,7 +487,7 @@ export default {
 
             let vo = this
 
-            if (vo.editable === false) {
+            if (!vo.editable) {
                 return
             }
 

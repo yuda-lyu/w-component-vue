@@ -207,6 +207,24 @@ describe(NAME, function() {
 
     })
 
+    describe('使用端之funSortTree拋錯, 父元件未監聽error', function() {
+
+        //spec: 拋出之值不是Error者亦輸出一行可讀之訊息, 不拋出未處理之例外
+        for (let [thrown, text] of [['Error', 'sort-failed'], ['string', 'sort-string'], ['null', 'unknown error'], ['nullProto', '{}']]) {
+            it(`拋出${thrown}: 輸出1行console.error(${text}), 無pageerror`, async function() {
+                let { page, logs } = await openCase({ items: ITEMS_OK, listen: false, sortThrow: thrown })
+                let t0 = Date.now()
+                while (explorerErrors(logs).length < 1 && logs.pageerror.length < 1 && Date.now() - t0 < 10000) {
+                    await page.waitForTimeout(50)
+                }
+                await flush(page)
+                assert.deepStrictEqual(logs.pageerror, [])
+                assert.deepStrictEqual(explorerErrors(logs), [`WExplorer: ${text}`])
+            })
+        }
+
+    })
+
     describe('資料更新', function() {
 
         //spec: 渲染後items變為無效時發射error事件, 畫面維持上一次成功轉換之結果; 之後items改回有效即恢復渲染, 不再有新的error事件

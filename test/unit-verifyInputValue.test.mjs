@@ -266,6 +266,27 @@ describe('verifyInputValue', function() {
             assert.deepStrictEqual(got, [])
         })
 
+        it('回傳之物件讀取then即拋錯: 不影響結果, 不外拋', async function() {
+            let got = []
+            let onUnhandled = (reason) => got.push(reason)
+            process.on('unhandledRejection', onUnhandled)
+            try {
+                let o = { value: '1', err: false, errmsg: '' }
+                Object.defineProperty(o, 'then', {
+                    get: () => {
+                        throw new Error('then-getter')
+                    },
+                })
+                assert.deepStrictEqual(custom('1', () => o), { value: '1', err: false, errmsg: '' })
+                await new Promise((resolve) => setImmediate(resolve))
+                await new Promise((resolve) => setImmediate(resolve))
+            }
+            finally {
+                process.off('unhandledRejection', onUnhandled)
+            }
+            assert.deepStrictEqual(got, [])
+        })
+
         it('回傳之物件另有then屬性(非原生Promise): 不呼叫then', function() {
             let called = 0
             let r = custom('1', () => ({

@@ -98,6 +98,7 @@ import cdbl from 'wsemi/src/cdbl.mjs'
 import replace from 'wsemi/src/replace.mjs'
 import domDragPointer from 'wsemi/src/domDragPointer.mjs'
 import domResize from '../js/domResize.mjs'
+import recheckResize from '../js/recheckResize.mjs'
 import convertColor from '../js/convertColor.mjs'
 import numOr from '../js/numOr.mjs'
 import { createPopper } from '@popperjs/core/lib/popper-lite.js' //不用安裝@popperjs/core, 因wsemi安裝tippy.js內有依賴@popperjs/core
@@ -724,6 +725,11 @@ export default {
             if (vo.popperInstance) {
                 vo.popperInstance.update()
             }
+
+            //recheckResize, 事件待送期間尺寸又變者, 於恢復為所報之尺寸後再處理一次
+            recheckResize(vo, 'popper', msg, () => {
+                vo.updatePopper()
+            })
 
             // //emit
             // vo.$emit('resize', msg)

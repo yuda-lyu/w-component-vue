@@ -100,6 +100,7 @@ import isarr from 'wsemi/src/isarr.mjs'
 import isEle from 'wsemi/src/isEle.mjs'
 import isobj from 'wsemi/src/isobj.mjs'
 import domResize from '../js/domResize.mjs'
+import recheckResize from '../js/recheckResize.mjs'
 import WPanelScrolly from './WPanelScrolly.vue'
 import WListExpandItem from './WListExpandItem.vue'
 
@@ -297,6 +298,11 @@ export default {
             if (listHeight > 0 && vo.listHeight !== listHeight) {
                 vo.listHeight = listHeight
             }
+
+            //recheckResize, 事件待送期間尺寸又變者, 於恢復為所報之尺寸後再處理一次
+            recheckResize(vo, 'root', msg, () => {
+                vo.resize(msg)
+            })
 
         },
 

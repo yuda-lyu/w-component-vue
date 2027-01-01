@@ -344,6 +344,50 @@ let cases = {
         },
     },
 
+    'resize-emit-hide': {
+        //a未給emitHide, b給true, c另給event為resize, d之鍵名大小寫不符; 四者一併隱藏與顯示, 「改高」只使高度變為0
+        template: `<div><button @click="on=!on">顯示隱藏</button><button @click="ht=ht?0:20">改高</button>
+            <div :style="on?'':'display:none;'">
+                <div v-domresize @domresize="h('a',$event)" :style="sty"></div>
+                <div v-domresize="{emitHide:true}" @domresize="h('b',$event)" :style="sty"></div>
+                <div v-domresize="{event:'resize',emitHide:true}" @domresize="h('c',$event)" :style="sty"></div>
+                <div v-domresize="{emithide:true}" @domresize="h('d',$event)" :style="sty"></div>
+            </div>
+        </div>`,
+        data: () => ({ on: true, ht: 20 }),
+        computed: {
+            sty() {
+                return `width:100px; height:${this.ht}px; background:#ccc;`
+            },
+        },
+        methods: {
+            h(tag, msg) {
+                let s = (v) => `${v.offsetWidth}x${v.offsetHeight}`
+                log(`${tag}:${msg.from || 'none'}:${s(msg.sold)}>${s(msg.snew)}:${msg.smode ? 'smode' : 'nosmode'}:${msg.ele && msg.ele.nodeType === 1 ? 'ele' : 'noele'}`)
+            },
+        },
+    },
+
+    'resize-emit-hide-keepalive': {
+        //keep-alive內之元件, a未給emitHide, b給true; 「切換」停用與再啟用
+        template: `<div><button @click="on=!on">切換</button><keep-alive><c2 v-if="on" @size="(s) => log(s)"></c2></keep-alive></div>`,
+        components: {
+            c2: {
+                directives: { domresize: domResize() },
+                template: `<div><div v-domresize @domresize="h('a',$event)" style="${st100}"></div><div v-domresize="{emitHide:true}" @domresize="h('b',$event)" style="${st100}"></div></div>`,
+                methods: {
+                    h(tag, msg) {
+                        this.$emit('size', `${tag}:${w(msg)}`)
+                    },
+                },
+            },
+        },
+        data: () => ({ on: true }),
+        methods: {
+            log,
+        },
+    },
+
     //---- v-domvisible ----
 
     'visible-scroll': {
@@ -518,7 +562,7 @@ let cases = {
     //---- v-domdragdrop ----
 
     'drag': {
-        //三個同群組項目; 處理函式於window.__throwOn指定之事件拋錯; 「停用第3項」使item3之指令值為null(停用之項目不得再收到拖放事件)
+        //三個同群組項目; 處理函式於window.__throwOn指定之事件拋錯, 於window.__rejectOn指定之事件回傳失敗之Promise; 「停用第3項」使item3之指令值為null(停用之項目不得再收到拖放事件)
         template: `<div><button @click="off3=true">停用第3項</button>
             <div v-for="i in 3" :key="i" v-domdragdrop="(i===3 && off3)?null:{group:'g1'}" :dragindex="i-1" @domdragdrop="hd" style="width:200px; height:40px; margin:0 0 10px 0; background:#ddd;"><div style="width:100%; height:100%;">item{{i}}</div></div>
         </div>`,
@@ -530,6 +574,9 @@ let cases = {
                 }
                 if (msg.evName === this.throwOn) {
                     throw new Error('dboom')
+                }
+                if (msg.evName === window.__rejectOn) {
+                    return Promise.reject(new Error('dreject'))
                 }
             },
         },

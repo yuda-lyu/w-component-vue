@@ -94,6 +94,7 @@
 ### 2.2 規則
 
 - **R-T1(P1、P2)** 以延時同步者改等被測物之事件或可觀察條件,斷言語意(事件內容、最終狀態),不斷言「X 毫秒內恰 N 次」。`unit-domResize`:等 `emit` 事件(`emit` 於派發給指令之前同步通知,續行於其後之 microtask,故續行時指令已轉發完畢);量測與是否判定為變化(`check` 事件)為 `fireRO` 內同步完成,「未發出」直接以 `check` 之 `changed:false` 斷言。
+- **R-T7(隱藏之通知;2027-01-01,晚於 2.5.129)** `v-domresize` 之 `emitHide`(預設 `false`,行為同前)給 `true` 時,元素由可見變為寬或高為 0 者另觸發一次 `@domresize`,`event` 為兩種值皆同;其 `from` 為 `'hide'`,帶 `sold`、`snew`、`ele` 而無 `smode`,處理函式以 `msg.from === 'hide'` 判別。由 wsemi `domDetect` 之 `hide` 事件轉發,不自行判斷;`emitHide` 列於 `keys`,鍵名打錯者照既有慣例警告而不採用。
 - **R-T2(P3、P4)** `v-domresize` 之 `onTrace` 為選用之對外 API(JSDoc 已述):未給時行為同前;回調之拋錯與回傳值(含 rejection)一律忽略且**完全靜默**(不影響偵測、不產生任何 console 輸出;wsemi `getTrace` 為單一擁有者,2026-10-29 主控裁示,規格 P4):`createDetectDirective` 之選用參數 `quietKeys`(預設空,其他指令不變)列出之函數設定鍵,其拋錯不依「函數設定拋錯時每綁定每鍵 `console.error` 一次」之通則提示,仍交回偵測器(由 `getTrace` 忽略),`domResize` 傳 `quietKeys: ['onTrace']`;同 `getSize`、`getBase` 一律呼叫最新指令值中之同名函數;有無 `onTrace` 之改變(由無到有、由有到無)重建偵測器(`getTrace` 於建立時決定有無回調)。五種回調(未傳、紀錄器、拋錯、回傳 rejection、非函數)結果須相同、無未處理之 rejection 且無 console 輸出(error、warn、log、info、debug);事件凍結、`this` 為 undefined。其餘三個偵測類指令(`v-dommutation`、`v-domstable`、`v-domvisible`)不轉交 `onTrace`:可擴充,未做(無測試需要)。
 - **R-T3** 占用類測試(`unit-buildScripts` 之 `lock`)之就緒不等 `sleep(500)`:Windows 子行程以 `sub` 為工作目錄(行程建立時即占用),啟動後輸出標記,父行程見到標記才算就緒(`lk.ready`);其他平台同步完成。暫時性占用案不以計時器與清空腳本之啟動時間賽跑:清空腳本(非同步子行程)載入 `watch-fs.mjs` 包覆 `fs.rmSync` 等刪除類函數,首次因占用(EBUSY、EPERM、ENOTEMPTY、EACCES)而失敗時同步輸出標記 `FS-BUSY`,父行程見到標記才釋放占用,其後之重試須成功,並斷言確有經過占用(`o.busy`)。
 - **R-T4** 「呼叫後不殘留 worker」(R-B3)不等 `waitForTimeout(300)`:以 `page.on('worker')` 收集呼叫所建立之 worker 與其 `close` 事件,全部 `close` 後才斷言 `page.workers()` 為 0;防懸置上限(30 秒)用真實計時器,逾時即判殘留。
@@ -112,6 +113,7 @@
 |---|---|---|
 | R-T1 | `test/unit-domResize.test.mjs` | `domResize` 11 案(轉發 dom 事件與方向、視窗事件不帶方向 3 案、容許誤差內之軸、`toleranceBounce`、視窗尺寸、解除後不轉發、無處理器僅警告、`event: 'resize'`、停用後啟用、`refreshKey`) |
 | R-T2 | 同上 | `domResize onTrace` 3 案(轉交與凍結／無接收者／事件內容、五種回調形態〔含拋錯案斷言無 console 輸出〕、最新 `onTrace` 不重建與有無之改變重建) |
+| R-T7 | `test/unit-domResize.test.mjs`、`test/e2e-domDirectives.test.mjs` | 兩種 `event` 各觸發一次與內容、未給與鍵名打錯者不觸發、恢復顯示後照常觸發尺寸事件、只有高變為 0 者 |
 | R-T2(`quietKeys`) | `test/unit-createDetectDirective.test.mjs` | 列於 `quietKeys` 之鍵拋錯不提示但仍交回、其他函數設定鍵照舊每鍵提示一次 |
 | R-T3 | `test/unit-buildScripts.test.mjs` | 第 4 列 `toolg/cleanFolder.mjs` 持續占用、暫時占用;第 11 列 test-html 占用 |
 | R-T4 | `test/unit-workerFuncs.test.mjs` | 每案「呼叫後無殘留 worker」 |

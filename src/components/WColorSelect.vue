@@ -267,6 +267,7 @@ import { resolveColors } from '../js/colorSelectColors.mjs'
 import { isColor, parseValue, toValue, toCssColor } from '../js/colorSelectValue.mjs'
 import numOr from '../js/numOr.mjs'
 import domResize from '../js/domResize.mjs'
+import recheckResize from '../js/recheckResize.mjs'
 import trackPress from '../js/trackPress.mjs'
 import WPopup from './WPopup.vue'
 import WColorSelectPanel from './WColorSelectPanel.vue'
@@ -987,6 +988,9 @@ export default {
 
             //adjustMaxHeight
             vo.adjustMaxHeight()
+
+            //recheckResize, 事件待送期間尺寸又變者, 於恢復為所報之尺寸後再處理一次
+            recheckResize(vo, 'content', msg, vo.adjustMaxHeight)
 
         },
 

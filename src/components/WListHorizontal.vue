@@ -113,6 +113,7 @@ import every from 'lodash-es/every.js'
 import isEqual from 'lodash-es/isEqual.js'
 import isobj from 'wsemi/src/isobj.mjs'
 import domResize from '../js/domResize.mjs'
+import recheckResize from '../js/recheckResize.mjs'
 import convertColor from '../js/convertColor.mjs'
 import touchDeep from '../js/touchDeep.mjs'
 import WListItem from './WListItem.vue'
@@ -366,6 +367,9 @@ export default {
 
             //updateBorderBottom
             vo.updateBorderBottom()
+
+            //recheckResize, 事件待送期間尺寸又變者, 於恢復為所報之尺寸後再處理一次
+            recheckResize(vo, 'root', msg, vo.updateBorderBottom)
 
         },
 

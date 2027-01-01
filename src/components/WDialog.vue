@@ -306,6 +306,7 @@ import replace from 'wsemi/src/replace.mjs'
 import domIsClientXYIn from 'wsemi/src/domIsClientXYIn.mjs'
 import convertColor from '../js/convertColor.mjs'
 import domResize from '../js/domResize.mjs'
+import recheckResize from '../js/recheckResize.mjs'
 import domZIndex from '../js/domZIndex.mjs'
 import numOr from '../js/numOr.mjs'
 import createTransitionState from '../js/createTransitionState.mjs'
@@ -869,6 +870,11 @@ export default {
             //triggerResize
             vo.triggerResize('resizePanel')
 
+            //recheckResize, 事件待送期間尺寸又變者, 於恢復為所報之尺寸後再處理一次
+            recheckResize(vo, 'panel', msg, () => {
+                vo.resizePanel(msg)
+            })
+
         },
 
         resizeHead: function(msg) {
@@ -878,6 +884,11 @@ export default {
 
             //updateTitleWidth
             vo.updateTitleWidth('resizeHead')
+
+            //recheckResize, 事件待送期間尺寸又變者, 於恢復為所報之尺寸後再處理一次
+            recheckResize(vo, 'head', msg, () => {
+                vo.updateTitleWidth('resizeHead')
+            })
 
         },
 

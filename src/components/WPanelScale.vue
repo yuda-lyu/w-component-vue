@@ -30,6 +30,7 @@
 import get from 'lodash-es/get.js'
 import isEle from 'wsemi/src/isEle.mjs'
 import domResize from '../js/domResize.mjs'
+import recheckResize from '../js/recheckResize.mjs'
 import domMutation from '../js/domMutation.mjs'
 
 
@@ -75,6 +76,9 @@ export default {
 
             //fitSize
             vo.fitSize()
+
+            //recheckResize, 事件待送期間尺寸又變者, 於恢復為所報之尺寸後再處理一次
+            recheckResize(vo, 'tar', msg, vo.fitSize)
 
         },
 

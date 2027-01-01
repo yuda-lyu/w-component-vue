@@ -1,5 +1,5 @@
 import isfun from 'wsemi/src/isfun.mjs'
-import ispm from 'wsemi/src/ispm.mjs'
+import pm2resolve from 'wsemi/src/pm2resolve.mjs'
 
 
 /**
@@ -24,13 +24,7 @@ function createCallErrorOnce(onError) {
             return
         }
         able = false
-        try {
-            let r = onError(err, msg)
-            if (ispm(r)) {
-                r.catch(() => {})
-            }
-        }
-        catch (e) {}
+        pm2resolve(onError)(err, msg) //同步呼叫, 其拋錯與拒絕皆轉為resolve
     }
 }
 

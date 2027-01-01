@@ -86,6 +86,7 @@ import genID from 'wsemi/src/genID.mjs'
 import domIsRendered from 'wsemi/src/domIsRendered.mjs'
 import domRipple from '../js/domRipple.mjs'
 import domResize from '../js/domResize.mjs'
+import recheckResize from '../js/recheckResize.mjs'
 import convertColor from '../js/convertColor.mjs'
 import parseSpace from '../js/parseSpace.mjs'
 import createTransitionState from '../js/createTransitionState.mjs'
@@ -522,6 +523,11 @@ export default {
             if (vo.active) {
                 vo.setHeightContent()
             }
+
+            //recheckResize, 事件待送期間尺寸又變者, 於恢復為所報之尺寸後再處理一次
+            recheckResize(vo, 'content', msg, () => {
+                vo.resizeContent(msg)
+            })
 
         },
 

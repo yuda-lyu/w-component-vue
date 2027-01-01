@@ -130,6 +130,7 @@ import domIsClientXYIn from 'wsemi/src/domIsClientXYIn.mjs'
 import domGetWindowSize from 'wsemi/src/domGetWindowSize.mjs'
 import domDragBarAndScroll from 'wsemi/src/domDragBarAndScroll.mjs'
 import waitFun from 'wsemi/src/waitFun.mjs'
+import pmTimeout from 'wsemi/src/pmTimeout.mjs'
 import domResize from '../js/domResize.mjs'
 import domStable from '../js/domStable.mjs'
 import convertColor from '../js/convertColor.mjs'
@@ -1181,10 +1182,8 @@ export default {
                     }
                     catch (err) {}
                     if (anims.length > 0) {
-                        await Promise.race([
-                            Promise.allSettled(anims.map((a) => a.finished)),
-                            new Promise((resolve) => setTimeout(resolve, 3000)),
-                        ])
+                        await pmTimeout(Promise.allSettled(anims.map((a) => a.finished)), 3000)
+                            .catch(() => {})
                     }
 
                     //settle

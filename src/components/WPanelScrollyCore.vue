@@ -127,6 +127,7 @@ import genID from 'wsemi/src/genID.mjs'
 import debounce from 'wsemi/src/debounce.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 import domResize from '../js/domResize.mjs'
+import recheckResize from '../js/recheckResize.mjs'
 import domMutation from '../js/domMutation.mjs'
 import domVisible from '../js/domVisible.mjs'
 import supportsOverflowClip from '../js/supportsOverflowClip.mjs'
@@ -628,6 +629,9 @@ export default {
             //emit
             vo.triggerEvent('resize', { ...msg, from: 'shell' })
 
+            //recheckResize, 事件待送期間尺寸又變者, 於恢復為所報之尺寸後再處理一次
+            recheckResize(vo, 'shell', msg, vo.updateContentSize)
+
         },
 
         resizeContent: function(msg) {
@@ -640,6 +644,11 @@ export default {
 
             //updateRatio
             vo.updateRatio()
+
+            //recheckResize, 事件待送期間尺寸又變者, 於恢復為所報之尺寸後再處理一次
+            recheckResize(vo, 'content', msg, () => {
+                vo.resizeContent(msg)
+            })
 
         },
 

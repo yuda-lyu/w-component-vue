@@ -36,6 +36,7 @@ import get from 'lodash-es/get.js'
 import replace from 'wsemi/src/replace.mjs'
 import convertColor from '../js/convertColor.mjs'
 import domResize from '../js/domResize.mjs'
+import recheckResize from '../js/recheckResize.mjs'
 
 
 /**
@@ -188,6 +189,9 @@ export default {
 
             //updatePadding, 徽章尺寸改變時僅更新留白, 對外之resize事件仍由根元素發出
             vo.updatePadding()
+
+            //recheckResize, 事件待送期間尺寸又變者, 於恢復為所報之尺寸後再處理一次
+            recheckResize(vo, 'badge', msg, vo.updatePadding)
 
         },
 

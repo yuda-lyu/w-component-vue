@@ -177,7 +177,11 @@
       }, 1000);
     },
     computed: {},
-    methods: {}
+    methods: {},
+    beforeDestroy: function() {
+      let vo = this;
+      clearInterval(vo.t);
+    }
   });
     </script>
 </body>

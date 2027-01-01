@@ -1,6 +1,6 @@
 # 規則帳本:項目與現值之處理、大清單之耗時、控制項之小規則
 
-本檔為選項類、清單類與樹狀元件對「項目」與「現值」之處理(文字、重複、主鍵、非陣列之現值)、項目數增加時之耗時規則,以及 `showPanel`、整數上限、點擊漣漪、背景圖網址等控制項之規則。索引見 `rulebook.md`。
+本檔為選項類、清單類與樹狀元件對「項目」與「現值」之處理(文字、重複、主鍵、非陣列之現值)、項目數增加時之耗時規則,以及 `showPanel`、整數上限、點擊漣漪、背景圖網址、`editable` 之判定、監聽函數之隔離等控制項之規則。索引見 `rulebook.md`。
 
 ## 二十六、項目與現值、大清單之耗時、控制項之小規則(2026-12-29;晚於 2.5.125)
 
@@ -36,7 +36,11 @@
 | R-CTL-SHOW | 有 `showPanel` 之元件(`WTextSelect`、`WTextSuggest`、`WTextSuggestCore`;盤點 `rg -n "showPanel: \{" src/components`)於該屬性改變時開合,掛載時即為 `true` 者開啟;`editable` 為 `false` 者不顯示。只在與目前狀態不同時寫入,多個元件共用同一份 `.sync` 不得循環 | `unit-controlBehavior`〈showPanel〉 |
 | R-CTL-INTMAX | `WTextInt` 之加減結果以 `Number.MAX_SAFE_INTEGER` 為上限;已在上限再加者值不變、不發事件、不報錯 | `unit-controlBehavior`〈WTextInt之上限〉 |
 | R-CTL-RIPPLE | 點擊漣漪(`src/js/domRipple.mjs`)恆掛監聽,於點擊當下才讀設定;設定改變時只換設定,不重掛監聽。未給設定或顏色者不顯示。同一次點擊使設定改變者(如按下後轉為載入中),仍依點擊當下之設定 | `unit-controlBehavior`〈點擊漣漪〉 |
+| R-CTL-EDITABLE | 元件內判定可否編輯一律為 `!vo.editable`,不以單一值比較(`=== false`),使模板所顯示之停用外觀與事件之判定一致:`false`、`null`、`0`、`NaN` 皆為不可編輯,滑鼠與鍵盤操作不發事件(晚於 2.5.129)。未給或 `undefined` 為預設之可編輯;`editable` 與 `editable=""` 及 `:editable="''"` 由 Vue 2 轉為 `true`,為可編輯。由項目之鍵決定者(`getEditable`)不在此列 | `unit-editableFalsy` |
+| R-CTL-LISTEN | 使用端可登記監聽之事件物件(`buildPopper` 之回傳值),一律以 wsemi `evEmit` 發出:某監聽器拋錯或其 Promise 被拒絕者,以 `console.error` 輸出該錯誤,其他監聽器與發出之後之步驟照常執行(晚於 2.5.129;改前 `show` 之監聽器拋錯時,彈窗內容停在透明而看不見)。指令之事件由 Vue 之監聽器呼叫,錯誤交 Vue | `unit-buildPopper`〈各事件之監聽器〉、`e2e-domDirectives`〈拖放〉 |
 | R-CTL-URL | 以屬性之網址組 CSS `url()` 者,一律經 `src/js/cssUrl.mjs`:以雙引號包住,引號、反斜線、換行、分號以 CSS 跳脫,網址只作為網址,不影響其他樣式 | `unit-itemHelpers`〈cssUrl〉、`unit-controlBehavior`〈WSegmentsVertical之背景圖〉 |
 
+- R-CTL-EDITABLE 站點:`rg -n "editable (===|!==|==|!=) " src --glob "!*.umd.js"` 應為空(單一值比較);讀取處 `rg -n "!(vo|this)\.editable\b" src/components`。
+- R-CTL-LISTEN 站點:`rg -n "\.emit\(" src --glob "!*.umd.js"`。應為 6 筆:`createDetectDirective.mjs` 1、`domDragDrop.mjs` 5,皆為 `createVnodeEmitter`,逐一呼叫處理函式,錯誤與拒絕交 Vue 之錯誤處理。`buildPopper.mjs` 之 7 處發出(狀態、位置改變、尺寸、顯示、隱藏、顯示值 2)皆經其內之 `emit`(`evEmit`),不直接呼叫事件物件之 `emit`。
 - R-CTL-URL 站點:`rg -n "url\(" src/components src/js`。以屬性之網址組成者僅 `WSegmentsVertical`(`segmentBackgroundImage`、`funSegmentBackgroundImage`);`WColorPickAlpha`、`WColorPickStripe`、`WColorSelectFlatCore` 為元件內之固定圖,不經此函數。
 - R-CTL-RIPPLE 站點:`rg -n "v-domripple" src/components`,皆經同一指令,無另行實作者。

@@ -192,7 +192,7 @@ export default {
             let r
 
             //check
-            if (vo.editable === false) {
+            if (!vo.editable) {
                 return
             }
 

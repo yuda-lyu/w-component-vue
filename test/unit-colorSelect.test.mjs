@@ -886,6 +886,8 @@ describe(NAME, function() {
             [null, WHITE, '', NONE],
             ['', WHITE, '', NONE],
             ['abc', WHITE, 'abc', NONE],
+            ['rgb(1,2)', WHITE, 'rgb(1,2)', NONE],
+            ['rgb', WHITE, 'rgb', NONE],
             [123, WHITE, '123', NONE],
             [{}, WHITE, '{}', NONE],
             [{ r: 1, g: 2, b: 3, a: 1 }, WHITE, null, NONE],
@@ -927,8 +929,6 @@ describe(NAME, function() {
         //解析較寬鬆者: 非合法CSS而仍可解析, 各色塊顯示其解析結果, 文字與送出者仍為原字串
         for (let [value, rgba] of [
             ['#12', ['18', '18', '18', '1']],
-            ['rgb(1,2)', ['1', '2', '0', '1']],
-            ['rgb', ['0', '0', '0', '1']],
             ['hsv(210, 50%, 60%)', ['77', '115', '153', '1']],
             ['hsva(210, 50%, 60%, 0.5)', ['77', '115', '153', '0.5']],
         ]) {

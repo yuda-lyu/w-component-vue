@@ -112,6 +112,7 @@
 import get from 'lodash-es/get.js'
 import size from 'lodash-es/size.js'
 import every from 'lodash-es/every.js'
+import map from 'lodash-es/map.js'
 import isEqual from 'lodash-es/isEqual.js'
 import cloneDeep from 'lodash-es/cloneDeep.js'
 import isEle from 'wsemi/src/isEle.mjs'
@@ -123,6 +124,7 @@ import ispm from 'wsemi/src/ispm.mjs'
 import sep from 'wsemi/src/sep.mjs'
 import cstr from 'wsemi/src/cstr.mjs'
 import domResize from '../js/domResize.mjs'
+import recheckResize from '../js/recheckResize.mjs'
 import WPanelScrolly from './WPanelScrolly.vue'
 import WListItem from './WListItem.vue'
 
@@ -130,7 +132,7 @@ import WListItem from './WListItem.vue'
 /**
  * @vue-prop {Array} [items=[]] 輸入項目的字串陣列或物件陣列，預設[]
  * @vue-prop {Boolean} [enableActive=true] 輸入項目是否使用點擊成為活耀狀態布林值，預設true
- * @vue-prop {String} [query=''] 輸入過濾關鍵字字串，預設''
+ * @vue-prop {String} [query=''] 輸入過濾關鍵字字串，過濾後點擊項目時，click事件之第二個參數仍為該項目於items內之序號，預設''
  * @vue-prop {String|Object} [itemActive=null] 輸入活耀項目字串或物件，預設null
  * @vue-prop {String} [keyText='text'] 輸入項目為物件時，存放顯示文字之欄位字串，預設'text'
  * @vue-prop {String} [keyIcon='icon'] 輸入項目為物件時，存放圖標之欄位字串，預設'icon'
@@ -277,6 +279,7 @@ export default {
 
             queryTrans: '',
             useItems: [],
+            useItemsInd: [], //useItems各項目於items內之序號
             itemActiveTrans: null,
 
         }
@@ -354,6 +357,11 @@ export default {
                 vo.listHeight = listHeight
             }
 
+            //recheckResize, 事件待送期間尺寸又變者, 於恢復為所報之尺寸後再處理一次
+            recheckResize(vo, 'root', msg, () => {
+                vo.resize(msg)
+            })
+
         },
 
         getIcon: function(item) {
@@ -399,8 +407,9 @@ export default {
 
             async function core() {
 
-                //useItems
+                //useItems, useItemsInd為useItems各項目於items內之序號
                 let useItems = []
+                let useItemsInd = []
 
                 //check
                 if (isestr(vo.queryTrans)) {
@@ -460,6 +469,7 @@ export default {
                         //check
                         if (b) {
                             useItems.push(cloneDeep(v))
+                            useItemsInd.push(i)
                         }
 
                     }
@@ -469,11 +479,13 @@ export default {
 
                     //cloneDeep
                     useItems = cloneDeep(vo.items)
+                    useItemsInd = map(useItems, (v, k) => k)
 
                 }
 
                 //save
                 vo.useItems = useItems
+                vo.useItemsInd = useItemsInd
 
             }
 
@@ -510,8 +522,8 @@ export default {
             }
             // console.log('msg', msg)
 
-            //emit
-            vo.$emit('click', msg, kitem)
+            //emit, 第二個參數為該項目於items內之序號, 過濾後亦同
+            vo.$emit('click', msg, vo.useItemsInd[kitem])
 
             //emit
             vo.$emit('update:itemActive', msg)

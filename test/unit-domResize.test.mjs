@@ -305,6 +305,52 @@ describe(`domResize`, function() {
         assert.strict.deepStrictEqual(ws, ['[v-domresize] domresize="domresize"為靜態屬性, 應為@domresize'])
     })
 
+    for (let event of ['resize', 'resizeWithWindow']) {
+
+        it(`should forward one hide event marked by from when emitHide is true and the size becomes 0 (event ${event})`, async function() {
+            let env = mkEnv()
+            let el = new Ele(300, 40)
+            let b = mkBinding(env, el, { event, emitHide: true })
+            env.fireRO(el)
+            await b.waitRec(1)
+            el.size(0, 0)
+            env.fireRO(el)
+            await b.waitRec(2)
+            //隱藏期間再量測不重複觸發
+            env.fireRO(el)
+            env.resizeWindow()
+            el.size(300, 40)
+            env.fireRO(el)
+            await b.waitRec(3)
+            assert.strict.deepStrictEqual(b.rec.map((m) => m.from === 'hide'), [false, true, false])
+            let m = b.rec[1]
+            assert.strict.deepStrictEqual([m.sold.offsetWidth, m.sold.offsetHeight, m.snew.offsetWidth, m.snew.offsetHeight], [300, 40, 0, 0])
+            assert.ok(m.ele === el)
+            assert.strict.deepStrictEqual(Object.keys(m).sort(), ['ele', 'from', 'snew', 'sold'])
+            b.d.unbind(el)
+        })
+
+        it(`should forward nothing when the size becomes 0 and emitHide is not true (event ${event})`, async function() {
+            for (let emitHide of [undefined, false, 'true', 1]) {
+                let env = mkEnv()
+                let el = new Ele(300, 40)
+                let b = mkBinding(env, el, emitHide === undefined ? { event } : { event, emitHide })
+                env.fireRO(el)
+                await b.waitRec(1)
+                el.size(0, 0)
+                env.fireRO(el)
+                await new Promise((resolve) => setTimeout(resolve, 30)) //否定斷言之觀察窗, hide延後1ms發出
+                //再顯示之事件到達時, 其前之事件必已送出
+                el.size(300, 40)
+                env.fireRO(el)
+                await b.waitRec(2)
+                assert.strict.deepStrictEqual(b.rec.map((m) => m.from === 'hide'), [false, false], String(emitHide))
+                b.d.unbind(el)
+            }
+        })
+
+    }
+
     it(`should not forward window events when event is resize`, async function() {
         let env = mkEnv()
         let el = new Ele(300, 40)

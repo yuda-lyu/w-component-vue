@@ -5,6 +5,7 @@ import isstr from 'wsemi/src/isstr.mjs'
 import isestr from 'wsemi/src/isestr.mjs'
 import isnum from 'wsemi/src/isnum.mjs'
 import isfun from 'wsemi/src/isfun.mjs'
+import pm2resolve from 'wsemi/src/pm2resolve.mjs'
 
 
 //verifyInputValue: 輸入框(WTextCore、WTextIntCore)之值檢測, 本套件之type詞彙與錯誤訊息之單一擁有者(規則帳本七)
@@ -32,24 +33,13 @@ let rules = new Map([
 ])
 
 
-//markHandled, v為原生Promise時掛上空之拒絕處理; 其他值呼叫Promise.prototype.then即拋TypeError, 忽略
-function markHandled(v) {
-    try {
-        Promise.prototype.then.call(v, undefined, () => {})
-    }
-    catch (err) {
-        //v非原生Promise
-    }
-}
-
-
 //verifyByCustom, 由使用端之funCustom判定, 回傳須含err(布林)、errmsg(err為true時須為非空字串)、value(數字或字串)
 function verifyByCustom(value, funCustom) {
     if (!isfun(funCustom)) {
         throw new Error(`invalid opt.funCustom: must be a function when type is 'custom'`)
     }
     let r = funCustom(value)
-    markHandled(r) //async函數回傳之Promise無err鍵而由下一行拋固定訊息, 其拒絕一併忽略
+    pm2resolve(() => r)() //async函數回傳之Promise無err鍵而由下一行拋固定訊息, 其拒絕於此接住而不成為未處理之拒絕
     if (!isbol(get(r, 'err'))) { //未回傳(undefined)、null等亦由此拋固定訊息
         throw new Error(`invalid return.err: must be a boolean when type is 'custom'`)
     }

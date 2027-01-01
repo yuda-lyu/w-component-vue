@@ -18,6 +18,7 @@
 | `rulebook_props.md` | `WImageCascading` 之載入與排列、清單元件於過濾後之索引;全套件以屬性為來源之數值之讀取方式與站點表(516 個數值屬性之分類表見下二列);`WTree.setData` 與 `WJsonView` 之列號寬;拾取面 `WPickSurface` 之定值;尺寸事件之處理(取事件所報者或當下者)與站點表 | 二十二、二十三、二十四、二十五 | R-IMC-*、R-LST-*、R-NUM-ALL、R-NUM-TIMER、R-NUM-LEN、R-NUM-ONCE、R-TREE-SETDATA、R-JSON-LINENO、R-PICK-*、R-SLD-RELEASE、R-SIZE-* |
 | `rulebook_props_table_a.md` | 516 個數值屬性之分類表:甲、乙、不適用三類之定義與個數,`WBadge`～`WPanelDivideHorizontalTriple` 各屬性之預設、類別與處置 | 二十三之 23.6(前半) | — |
 | `rulebook_props_table_b.md` | 516 個數值屬性之分類表續:`WPanelDivideMulti`～`WTreeIconToggle` 各屬性之預設、類別與處置(分類之定義見 `rulebook_props_table_a.md`) | 二十三之 23.6(後半) | — |
-| `rulebook_items.md` | 項目之顯示文字、非陣列之現值、重複項目之 key、主鍵對照、`WTree` 還原勾選何時可送出、大清單之耗時;`showPanel`、整數上限、點擊漣漪、背景圖網址 | 二十六 | R-ITM-*、R-COST-*、R-CTL-* |
+| `rulebook_items.md` | 項目之顯示文字、非陣列之現值、重複項目之 key、主鍵對照、`WTree` 還原勾選何時可送出、大清單之耗時;`showPanel`、整數上限、點擊漣漪、背景圖網址、`editable` 之判定、監聽函數之隔離 | 二十六 | R-ITM-*、R-COST-*、R-CTL-* |
+| `rulebook_sync.md` | 以 `.sync` 回寫父層之元件:重產後送出之手法、多個實例共用同一份數據時之循環防護(`WTree` 之 `selections`)、與現行程式之出入 | 〈雙向綁定組件的「重產 + emit」與多組件共用數據的循環防護〉(標題不帶節號) | — |
 
 新增規則寫入所屬分檔;新增節時於上表加列。
