@@ -8,7 +8,10 @@ import WDrawer from '@src/components/WDrawer.vue'
 //  cfg.rootStyle: WDrawer根元素之樣式, 預設寬高皆100%(容器寬為視窗寬, 高500)
 //  cfg.layout: 'plain'(預設)、'nested'(置於另一WDrawer之內容區, 高取自外層slot之height, 首次渲染為0)、'keepalive'(置於keep-alive之分頁, 以vm.show切換啟用與停用)
 //  容器: #frame(寬為視窗寬, 不由Vue管理, 測試可直接改其寬)內為#host(高500)
+//  cfg.valueAtFirstSize: 父層於第一次resize事件內將v-model改為之值(模擬使用端第一次得知寬度即依之開關), undefined為不改
+//  cfg.rawValue: 有此鍵時v-model之初始值直接取之(供給非布林值), 不依cfg.value
 //  cfg.show: false時先隱藏(plain、nested為display:none, keepalive為尚未建立)
+//  window.vm.exist: 改為false時以v-if移除WDrawer
 //  window.vm: 根實例, vm.drawer、vm.afloat為父層之綁定值, vm.show、vm.props可於執行中改變
 //  window.evs: WDrawer發出之input、update:afloat事件(依序), 'input:<值>'與'afloat:<值>'; window.sizes: 每次resize事件之內容; window.states: 根節點state屬性之全部經過值
 //  window.evsBeforeMounted: 父層mounted時已收到之事件數; window.atOpened: 每次state成為opened當下, 抽屜本體自身進行中之transform過場數
@@ -34,6 +37,7 @@ let tgt = (height) => `
     <WDrawer
         id="tgt"
         ref="tgt"
+        v-if="$root.exist"
         :style="${height === null ? '$root.cfg.rootStyle || \'width:100%; height:100%;\'' : `'width:100%; height:' + ${height} + 'px;'`}"
         :value="$root.drawer"
         @input="$root.onInput"
@@ -92,7 +96,7 @@ window.mountCase = function(cfg) {
             window.states.push(s)
             act()
             if (s === 'opened') {
-                window.atOpened.push(window.getDrawer().$refs.divDrawer.getAnimations().filter((a) => a.transitionProperty === 'transform').length)
+                window.atOpened.push(window.getDrawer().$refs.divDrawer.getAnimations({ subtree: false }).filter((a) => a.transitionProperty === 'transform').length)
             }
         }
     }
@@ -111,7 +115,8 @@ window.mountCase = function(cfg) {
         components: { WDrawer, PageDrawer, PageOther },
         data: {
             cfg,
-            drawer: cfg.value !== false,
+            drawer: 'rawValue' in cfg ? cfg.rawValue : cfg.value !== false,
+            exist: true,
             afloat: cfg.afloat === true,
             show: cfg.show !== false,
             props: cfg.props || {},
@@ -146,6 +151,9 @@ window.mountCase = function(cfg) {
                     win: `${msg.snew.windowWidth}x${msg.snew.windowHeight}`,
                 })
                 act()
+                if (cfg.valueAtFirstSize !== undefined && window.sizes.length === 1) {
+                    this.drawer = cfg.valueAtFirstSize
+                }
             },
         },
         mounted: function() {
@@ -243,13 +251,25 @@ window.raceTwice = async function(w0, w1) {
 }
 
 
+//holdSize, 自此扣住尺寸偵測器延後發出之事件(其餘計時器照常), 使掛載階段停在第一次尺寸事件之前而可於其間以真滑鼠操作; window.held為已扣住者, window.releaseSize()送達並恢復
+window.holdSize = function() {
+    let ori = window.setTimeout
+    window.held = []
+    window.setTimeout = (f, ms, ...args) => ms === 1 && /\bpost\(/.test(String(f)) ? window.held.push(f) : ori.call(window, f, ms, ...args)
+    window.releaseSize = () => {
+        window.setTimeout = ori
+        window.held.splice(0).forEach((f) => f())
+    }
+}
+
+
 //getDrawer, 待測之WDrawer實例(只供讀取狀態與注入「訊號未到」之情形, 不用於操作)
 window.getDrawer = function() {
     return document.querySelector('#tgt').__vue__
 }
 
 
-//geom, 使用者所見之版面: 內容區寬與左緣、抽屜左右緣、半透明層之不透明度(無該層為null)、抽屜是否看得見
+//geom, 使用者所見之版面: 內容區寬與左緣、抽屜左右緣、半透明層之不透明度(無該層為null)、抽屜有無投影、抽屜是否看得見
 window.geom = function() {
     let r1 = document.querySelector('#content').getBoundingClientRect()
     let r2 = document.querySelector('#drawer').getBoundingClientRect()
@@ -260,6 +280,7 @@ window.geom = function() {
         drawerLeft: Math.round(r2.left),
         drawerRight: Math.round(r2.right),
         overlay: layers.length === 3 ? Number(getComputedStyle(layers[1]).opacity) : null,
+        shadow: getComputedStyle(window.getDrawer().$refs.divDrawer).boxShadow !== 'none',
         drawerSeen: document.querySelector('#drawer').checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && r2.height > 0 && r2.right > 0 && r2.left < window.innerWidth,
     }
 }
@@ -273,6 +294,25 @@ window.startFrames = function() {
         let c = document.querySelector('#content')
         if (c && c.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && c.getBoundingClientRect().height > 0) {
             window.frames.push({ ...window.geom(), state: document.querySelector('#tgt').getAttribute('state') })
+        }
+    }
+    let loop = () => {
+        ch.port2.postMessage(1)
+        requestAnimationFrame(loop)
+    }
+    requestAnimationFrame(loop)
+}
+
+
+//startLayers, 自此每個繪製幀記錄浮動時各層之相異值於window.layers: 抽屜本體有無投影、半透明層之不透明度、拖曳寬度分隔線之不透明度; 只計抽屜可見之幀
+window.startLayers = function() {
+    window.layers = new Set()
+    let ch = new MessageChannel()
+    ch.port1.onmessage = () => {
+        let e = document.querySelector('#tgt')
+        let refs = e && e.__vue__ ? e.__vue__.$refs : null
+        if (refs && refs.divDrawer && window.geom().drawerRight > 0) {
+            window.layers.add([getComputedStyle(refs.divDrawer).boxShadow !== 'none', window.geom().overlay, getComputedStyle(refs.divBar).opacity].join(','))
         }
     }
     let loop = () => {

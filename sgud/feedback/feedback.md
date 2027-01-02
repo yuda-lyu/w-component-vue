@@ -123,3 +123,9 @@
 | 2027-01-02 | 處置 | 承接 #106 | 採納:由 wsemi 於送出時以當下尺寸為比較基準,列入其下一版;發布後移除本套件 14 處 `recheckResize` 之再處理。 | 規則帳本二十五 R-SIZE-RECHECK |
 | 2027-01-02 | 處置 | 承接 #107 | 採納:列入下一輪,內容區於頁尾變高時讓出高度,以真瀏覽器重現後修正。 | `src/components/WDialog.vue` |
 | 2027-01-02 | 處置 | 承接 #108 | 採納:wsemi 之 `color` 提供 `isColor` 後改用(與 #106 同一次)。 | `src/js/colorSelectValue.mjs` |
+| 2027-01-02 | 自有套件 | w-component-vue(`WTree`) | #109 掛載時給 `defaultDisplayLevel` 者,偶有一幀為全部展開,其後才依層數收合:列先交給清單顯示,收合於其後另行套用。收合之箭頭已直接到位(規則 R-S9),此幀為原有行為,未改。擬:先算出各列之顯隱,再連同列一次交給清單。 | `src/components/WTree.vue` `setRows` 與 `defaultToggleItems` 之間;逐幀取樣 |
+| 2027-01-02 | 自有套件 | w-component-vue(`WDrawer`) | #110 `afloatByFix` 為 `true` 者之掛載階段於掛載後兩次 `requestAnimationFrame` 即結束,不等尺寸事件;呼叫端於第一次尺寸事件內收合者,抽屜已顯示,且事件較晚時照常滑出(規則帳本 21.4)。擬:根元素於掛載時寬高皆大於 0 者改等第一次尺寸事件,只有高為 0 者維持現行時點。 | `src/components/WDrawer.vue` `mounted` 之 `endMounting` |
+| 2027-01-02 | 處置 | 承接 #110 | 採納,已改(晚於 2.5.130):`afloatByFix` 為 `true` 者亦等第一次有效之尺寸事件,只有根元素當下量不到寬或高者才於掛載後結束;掛載時、執行中改為 `true` 時與每次開關時用同一判定。 | `src/components/WDrawer.vue` `endMountingNoSize`;規則帳本二十一 R-DA-6;`e2e-drawerInitial` |
+| 2027-01-02 | 全域技能 | role-coder-for-ui §4 | #111 建議補一條:掛載時即為開啟或作用中之元件,逐幀取樣第一個可見幀與靜止後,一部分元素直接到位而另一部分過場者為缺陷;整體一致過場者屬設計。以 `transitionrun` 事件判有無過場,不受取樣疏密影響。另:改為初始即以終值渲染者,無效之樣式值沒有前一個值可沿用,改後須以無效值逐一比對改前之終態。 | 本輪 5 個元件為此類;`overlayOpacity` 為 `null` 時半透明層由透明成為不透明,既有測試與新增之逐幀測試皆為綠,由屬性值逐一比對得知 |
+| 2027-01-02 | 全域技能 | role-coder-for-test `references/pre-red-baseline.md`、`references/mutation.md` | #112 建議補一條:以別名或環境變數把原始碼換成改前、變異之副本,而打包工具開了檔案快取者,快取鍵須含原始碼資料夾,否則沿用前一個資料夾之解析結果,各次都在測同一份。採信前先確認改前為紅;不同變異之失敗案與通過數完全相同者即為此徵兆。 | 本輪自加 webpack 檔案快取時發生,改前與 4 種變異得到同一結果,改快取鍵後各自不同 |
+| 2027-01-02 | 處置 | 承接 #111、#112 | 皆採納,已寫入該兩技能(role-coder-for-ui §4 第 26 點、role-coder-for-test `references/pre-red-baseline.md` §5)。 | 設定庫 |

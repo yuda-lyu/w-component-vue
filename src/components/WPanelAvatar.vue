@@ -9,6 +9,7 @@
                 :style="`transition:all 0.3s; padding:0px ${useAvatarOuterPadding}px ${useAvatarOuterPadding}px ${useAvatarOuterPadding}px;`"
             >
                 <div
+                    ref="divAvatar"
                     :class="`${avatarShadow?'shadow-header':''}`"
                     :style="`transition:all 0.3s; border:${avatarBorderWidth}px solid ${useAvatarBorderColor}; border-radius:${avatarBorderRadius}px; background:${useAvatarBackgroundColor};`"
                     v-domresize
@@ -35,7 +36,7 @@
 
         </div>
 
-        <div :style="`transition:all 0.3s; padding-top:${avatarHeight/2-useShiftVFromAvaterCenter}px;`"></div>
+        <div :style="`transition:${noTrans?'none':'all 0.3s'}; padding-top:${avatarHeight/2-useShiftVFromAvaterCenter}px;`"></div>
 
         <div
             avatarWidth
@@ -45,7 +46,7 @@
 
             <div style="display:flex;">
 
-                <div :style="`transition:all 0.3s; min-width:${useAvatarOuterPadding+avatarWidth+useSpaceHBetweenAvatarAndHeader}px; min-height:${useAvatarOuterPadding+(avatarHeight/2+useShiftVFromAvaterCenter)+useSpaceVBetweenHeaderAndContent}px;`"></div>
+                <div :style="`transition:${noTrans?'none':'all 0.3s'}; min-width:${useAvatarOuterPadding+avatarWidth+useSpaceHBetweenAvatarAndHeader}px; min-height:${useAvatarOuterPadding+(avatarHeight/2+useShiftVFromAvaterCenter)+useSpaceVBetweenHeaderAndContent}px;`"></div>
 
                 <div :style="`transition:all 0.3s; width:100%; padding:${headerPadding}px; display:flex; align-items:${useHeaderVerticalAlign}; justify-content:flex-end;`">
 
@@ -78,8 +79,10 @@
 
 <script>
 import { mdiForest } from '@mdi/js'
+import get from 'lodash-es/get.js'
 import convertColor from '../js/convertColor.mjs'
 import domResize from '../js/domResize.mjs'
+import endMountTrans from '../js/endMountTrans.mjs'
 import WIcon from './WIcon.vue'
 import numOr from '../js/numOr.mjs'
 
@@ -230,10 +233,17 @@ export default {
 
             avatarWidth: 0,
             avatarHeight: 0,
+            noTrans: true, //依頭像尺寸所留之空間是否不過場, 掛載階段(至endMountTrans為止)直接到位
 
             // headerHeight: 0,
 
         }
+    },
+    mounted: function() {
+        let vo = this
+        //掛載當下即有尺寸者先量一次, 使第一次繪製時內容即在其位置; 隱藏者於顯示後由resizeAvatar量得
+        vo.avatarWidth = get(vo, '$refs.divAvatar.offsetWidth', 0)
+        vo.avatarHeight = get(vo, '$refs.divAvatar.offsetHeight', 0)
     },
     computed: {
 
@@ -340,6 +350,9 @@ export default {
             //update
             vo.avatarWidth = msg.snew.offsetWidth
             vo.avatarHeight = msg.snew.offsetHeight
+
+            //endMountTrans, 內容已到位, 其後頭像尺寸改變才過場
+            endMountTrans(vo)
 
         },
 

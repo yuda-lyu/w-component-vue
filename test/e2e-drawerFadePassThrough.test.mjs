@@ -69,6 +69,7 @@ describe(NAME, function() {
         await page.evaluate(() => window.startRec())
         await page.evaluate((c) => window.mountCase(c), { initValue: true, afloat: true, rich: true, ...cfg })
         await waitState(page, waitFor)
+        await page.waitForFunction(() => window.isMounted(), null, { timeout: WAIT_MS, polling: 'raf' }) //掛載階段之開關不過場, 須待其結束才操作
         await page.evaluate(() => {
             window.evs = []
             let st = () => document.querySelector('#host [state]').getAttribute('state')
@@ -148,7 +149,7 @@ describe(NAME, function() {
         await waitState(page, 'hidden')
         await page.waitForTimeout(SETTLE_MS)
         let r = await page.evaluate(() => ({ seq: window.getRec(), inputs: window.inputs.slice(), value: window.vm.drawer }))
-        assert.deepStrictEqual(r.seq, ['hidden', 'opening', 'opened', 'hiding', 'hidden'], `state序列=${JSON.stringify(r.seq)}`)
+        assert.deepStrictEqual(r.seq, ['opened', 'hiding', 'hidden'], `state序列=${JSON.stringify(r.seq)}`)
         assert.deepStrictEqual(r.inputs, inputs, `input=${JSON.stringify(r.inputs)}`)
         assert.strictEqual(r.value, false)
     }
@@ -302,6 +303,37 @@ describe(NAME, function() {
             let downs = await getEvs(page, 'pointerdown')
             assert.ok(downs.length === 1 && downs[0].inDrawer && downs[0].state === 'hiding', `pointerdown=${JSON.stringify(downs)}`)
             await reopenThenScriptClick(page)
+            checkLogs()
+        })
+
+    })
+
+    describe('關閉過場中銷毀(修前亦須為綠)', function() {
+
+        it('過場尚未結束即銷毀: 當下即解除對抽屜本體之過場事件監聽', async function() {
+            //過場停在途中, 故落定時之解除尚未發生, 只有銷毀會解除
+            let page = await mount()
+            await page.evaluate(() => {
+                let el = window.vm.$children[0].$refs.divDrawer
+                let [add, remove] = [el.addEventListener, el.removeEventListener]
+                window.watching = []
+                el.addEventListener = function(ty, fn, ...opt) {
+                    window.watching.push({ ty, fn })
+                    return add.call(this, ty, fn, ...opt)
+                }
+                el.removeEventListener = function(ty, fn, ...opt) {
+                    window.watching = window.watching.filter((o) => !(o.ty === ty && o.fn === fn))
+                    return remove.call(this, ty, fn, ...opt)
+                }
+            })
+            await holdDuring(page, 'hiding', () => setValue(page, false))
+            let r = await page.evaluate(() => {
+                let list = () => window.watching.map((o) => o.ty).sort()
+                let before = list()
+                window.vm.$destroy()
+                return { before, after: list() }
+            })
+            assert.deepStrictEqual(r, { before: ['transitioncancel', 'transitionend'], after: [] })
             checkLogs()
         })
 

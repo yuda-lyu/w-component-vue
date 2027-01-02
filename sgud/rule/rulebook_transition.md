@@ -27,6 +27,16 @@
 - **R-S5(不納入)** WDialog 強制模式(`isModal`)點擊外部之振動提示動畫(兩段式 100ms+100ms 暫態)不納入 `state`;WDialog 全螢幕時因視窗尺寸改變致面板跟著過場(`changeSize` 字串不變,不進 `resizing`)不納入;WListExpandItem 展開後內容尺寸改變經 `resizeContent`→`setHeightContent` 重設高度之過場不納入(巢狀展開之外層屬此);WTooltip/WPopup 之 `.WPopperFix` 位置由 popper.js 在內容尺寸改變時重算(`updatePopper`)之位移不納入(非過場)。
 - **R-S7(無過場可等時落定偏晚)** `transitionTime` 趨近 0、祖先 `display:none` 內之 WListExpandItem、末端新增之標籤(僅 Vue 進場計時器 501ms)等無 CSS 過場可等者,過渡態停留至逾時後備(約 `nominalMs + 300ms`,最長至 `capMs`)才落定,不是卡死;下游對過渡態斷言有時限者須知悉。
 - **R-S8(輸入容忍)** `changeKeys` 對 `value` 為 `null` 容忍(`Array.isArray` 守門),不得因新增 `state` 使修前靜默容忍之輸入(`value=null`)新增 console 錯誤。
+- **R-S9(掛載時直接到位;晚於 2.5.130)** 掛載時即為開啟、作用中或收合者,不得一部分直接到位而另一部分過場。須量得尺寸才能定位之元素,掛載階段內停用過場(資料 `noTrans` 初始為 `true`),於第一次尺寸事件處理後呼叫 `src/js/endMountTrans.mjs`(單一擁有者)結束:兩次 `requestAnimationFrame` 後才解除,解除前先讀一次版面(兩次之間之改變已套用而尚未繪製,不先讀則自舊值過場)。掛載當下即有尺寸者須於第一次繪製之前先定位,使第一個可見幀即在其位置(`WPanelAvatar`、`WPanelBulge` 於 `mounted` 先量一次,以有預設值之取值函數讀 `$refs`:初始渲染拋錯者沒有該元素;`WListHorizontal` 由作用項之監看定位);隱藏中掛載者於顯示後之第一次尺寸事件定位,其前之幀為未定位者,不過場。其後之改變照常過場。整體一致過場者(`WDialog`、`WConfirm` 之遮罩與面板,`WPopup`、`WTooltip` 等浮層之整體淡入,圖片載入後之淡入)屬設計,不在此限。站點(盤點 `rg -n "endMountTrans\(" src`:呼叫處 4,另 1 為函數本身):
+
+| 組件 | 直接到位者 |
+|---|---|
+| `WDrawer` | 撐開區、抽屜本體、半透明層、投影、分隔線(結束時點與 `state` 見 `rulebook_components.md` R-DA-6) |
+| `WListHorizontal` | 作用項目之底線;掛載時無項目者,至第一次有項目時 |
+| `WPanelAvatar` | 依頭像尺寸所留之空間(內容區之上緣、標題左側) |
+| `WPanelBulge` | 依標題區高度上移之內容區 |
+| `WTree`(不經 `endMountTrans`) | 第一次依 `defaultDisplayLevel` 收合之顯隱圖標:節點先以展開繪製而後收合,故於第一次收合時改變圖標之 `key` 使其重建;其後更換資料者沿用既有圖標(重建會失去焦點),照常轉動 |
+
 - **R-S6(buildPopper 契約;2026-11-01 cv37 修訂,來源 Gitea #37)** `state` 由 `buildPopper` 擁有(值之歸屬,非向下相容補丁),呼叫端宣告與否皆可運作:
   - 初值與每次變更皆由 `buildPopper` 決定:建構時即為 `hidden`,之後只經過場追蹤器之 `setState`(`opening`、`opened`、`hidden`,語彙與時機同 R-S1～R-S3,不變)。
   - 取值:回傳物件之 `ev.getState()`。變更訊號:`'state'` 事件,`ev.on('state', (s)=>{})` 與 `vo.$emit('state', s)` 雙發(同 `placement-change`、`resize`、`show`、`hide` 之慣例);建構時之初值不發、同值不重複發;`ev.on` 之監聽器拋錯由 `buildPopper` 攔下並 `console.error`,不得中斷過場追蹤器(`ev` 為 eventemitter3,監聽器拋錯會外拋,而 `setState` 在追蹤器 `begin`/`settle` 內呼叫,外拋會使 `state` 停在過渡態且後備計時器不排程)。晚於 2.5.129 起六種事件皆同,回傳之 Promise 被拒絕者亦然(規則帳本二十六 R-CTL-LISTEN)。
@@ -48,11 +58,14 @@
 - 有效性證明(2026-10-31 cv29 實測):修前(HEAD 之 src;當時測試為 43 案之版本,之後僅加 2 案)0 綠、31 紅(單元測試因缺 `createTransitionState` 而 `before all` 失敗計 1,e2e 30 案全紅);變異 M1～M17 各至少 1 案轉紅(M1 移除逾時後備 9、M2 提早設終態 34、M3 事件到達不查進行中之過場 4、M4 後備不查進行中之過場 2、M5 不限定自身事件 1、M6 `hold` 無作用 3、M7 無 `resizing` 3、M8 浮層不經 `opening` 6、M9 無 `moving` 12、M10 展開終態寫錯 2、M11 無 `collapsing` 2、M12 WDialog 不經 `opening` 5、M13 不監聽 `transitioncancel` 1、M14 不剔除離開 DOM 之占位 1、M15 `changeKeys` 不容忍 null 1、M16 WDialog 關閉不設 `hidden` 1、M17 浮層隱藏不設 `hidden` 4)。變異腳本與副本為暫存(`./tmp/cv29/variants.mjs`,結案已清);要重做時以 `W_SRC_DIR` 指向改動過的 src 副本。未能分辨者:WDialog `mounted` 內之 `ts.attach()`(缺它時初始即顯示者由後備落定,結果同,僅慢)。
 - 有效性證明(2026-11-01 cv37 實測,R-S6):`unit-buildPopper` 15 案;修前(HEAD 之 src)1 綠、14 紅(唯一綠者為「建構時不發訊號」,修前本就不發,其分辨力由 M8 證);變異 M1～M15 各至少 1 案轉紅(M1 `_keys` 加回 `state` 7、M2 建構時不寫初值 5、M3 不發 `ev.emit` 9、M4 不發 `vo.$emit` 3、M5 `getState` 恆回 `hidden` 3、M6 移除 `haskey` 守門 1、M7 移除 `ev.emit` 外層 try/catch 1、M8 恆視為有變更 4、M9 先發訊號後才更新內部值 2、M10 建構時不校正非語彙值 4、M11 無 `getState` 13、M12 `_keys` 移除 `contentStyle` 1、M13 關閉寫成 `hiding` 7、M14 終態寫成 `open` 7、M15 僅宣告 `state` 時發訊號 5)。變異腳本與副本為暫存(`./tmp/cv37/runVariants.mjs`,結案已清);要重做時以 `W_SRC_DIR` 指向改動過的 src 副本。
 
+- R-S9:`unit-mountTrans`(`endMountTrans` 之解除時點、只結束一次、沒有 `requestAnimationFrame` 之環境;`WListHorizontal`、`WPanelAvatar`、`WPanelBulge` 逐幀取樣之掛載、隱藏中掛載、掛載後之改變,及掛載時之確切位置;`WTree` 第一次收合不轉動、其後點擊與由單一節點換成多層者照常轉動、更換資料沿用圖標),`WDrawer` 為 `e2e-drawerInitial`.
+
 ### 3.4 改動範圍 → e2e 檔對照表
 
 | 改動範圍 | 須跑之測試檔 |
 |---|---|
 | `src/js/createTransitionState.mjs` | `unit-createTransitionState`、`e2e-transitionState` |
+| `src/js/endMountTrans.mjs`、`WListHorizontal.vue`、`WPanelAvatar.vue`、`WPanelBulge.vue`、`WTree.vue`(顯隱圖標之 `key`) | `unit-mountTrans`(掛載時直接到位,R-S9);`endMountTrans.mjs` 另跑 `e2e-drawerInitial`,`WListHorizontal.vue` 另跑 `unit-listHorizontal` |
 | `src/js/buildPopper.mjs`、`WTooltip.vue`、`WPopup.vue` | `unit-buildPopper`、`unit-buildPopperTrigger`、`e2e-transitionState`、`e2e-hover`(WButtonCircle 提示框)、`e2e-tooltipTouch`、`e2e-tooltipKeyboard`(第十一節;觸發層之 `triggerTabindex`、事件綁定、Esc、觸控、外框)、`e2e-dialogKeyboard`(`Esc` 註冊表與 WDialog 共用)、`e2e-multiPointer`(第十三節;多指標之點外側判定)、`e2e-colorSelect`、`unit-propsDeclaration`(屬性宣告) |
 | `src/js/popupKeyboardFocus.mjs`、`WPopup.vue`(鍵盤開啟之焦點) | `unit-popupKeyboardFocus`、`e2e-popupKeyboardFocus`、`e2e-dialogKeyboard`(對話框焦點處理同檔)、`e2e-tooltipKeyboard`(第十二節) |
 | `src/js/evKeydownActivate.mjs`、`WCheckbox.vue`、`WImageCascading.vue`、`WImageViewer.vue`、`WButtonCircle.vue`、`WShellEllipse.vue`、`WTreeIconCheckbox.vue`、`WTreeIconToggle.vue`、`WTextSuggestCore.vue`(啟動鍵與焦點輪廓) | `unit-evKeydownActivate`、`e2e-keyboardActivation`、`e2e-buttonChipKeyboard`(共用啟動鍵模組;第十二節);`WImageCascading.vue` 另跑 `e2e-imageCascading` |
@@ -60,7 +73,7 @@
 | `WGroupChipCheck.vue`、`WGroupChipRadio.vue`、`WGroupIconCheck.vue`、`WGroupIconRadio.vue`(相接排列之版面;焦點輪廓疊序 R-KB-STACK) | `e2e-buttonChipKeyboard` |
 | 以 WTooltip、WPopup 為底之元件的 `triggerTabindex` 傳入(`WButtonCircle.vue`、`WButtonChip.vue`、`WTextSuggestCore.vue`)與 `WShellEllipse.vue` 之停駐點 | `e2e-tooltipKeyboard`(各組件 Tab 停駐點表與真 Tab 序)、`e2e-hover`、`e2e-tooltipTouch`(WButtonCircle 觸控) |
 | `WDialog.vue` | `e2e-transitionState`、`e2e-hover`(WDialog 標題列儲存鈕)、`e2e-dialogKeyboard`(第十二節)、`e2e-dialogPressInside`(第十三節,點外側判定) |
-| `WDrawer.vue` | `e2e-drawerOverlap`(第九節)、`e2e-drawerPressInside`(第十三節,點外側判定)、`e2e-drawerFadePassThrough`(第十四節)、`e2e-drawerAutoSwitch`(第二十一節,依寬度自動切換) |
+| `WDrawer.vue` | `e2e-drawerOverlap`(第九節)、`e2e-drawerPressInside`(第十三節,點外側判定)、`e2e-drawerFadePassThrough`(第十四節)、`e2e-drawerAutoSwitch`(第二十一節,依寬度自動切換)、`e2e-drawerInitial`、`unit-drawerNoWindow`(第二十一節,掛載階段不過場) |
 | `WListExpandItem.vue`、`WGroupTags.vue`、`WGroupDragdrop.vue` | `e2e-transitionState` |
 | 偵測類指令(`domResize`、`domMutation`、`domStable`、`domVisible`、`createDetectDirective`) | `unit-domResize`、`unit-domMutation`、`unit-createDetectDirective`、`unit-parseDetectValue`、`e2e-domDirectives`、`e2e-hiddenMeasure`、其餘相關 `unit-*` |
 | `test/tools/e2e-setup.mjs`(共用層;`openPage` 攔下非本機之 http(s) 請求並記入 `logs.external`) | `unit-openPage`、所有 `e2e-*` 與 `unit-createTransitionState`、`unit-buildPopper`、`unit-buildPopperTrigger`、`unit-popupKeyboardFocus`、`unit-workerFuncs`、`unit-timedayWeekday`、`unit-launchWiring`(啟動點改動時) |

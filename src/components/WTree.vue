@@ -68,6 +68,7 @@
                             <!-- 若有顯隱圖標才會有min-height效果 -->
                             <div :style="`min-height:${useItemHeightMin}px; display:flex; align-items:center; justify-content:center;`" v-if="hasChildren(props.index)">
                                 <WTreeIconToggle
+                                    :key="toggleKey"
                                     :dir="`${props.row.unfolding?'bottom':'right'}`"
                                     :iconSize="useIconSize"
                                     :iconColor="iconToggleColor"
@@ -969,6 +970,7 @@ export default {
             filterPending: false, //latest-wins待重跑旗標(修B)
 
             defaultDisplayLevelTrans: null,
+            toggleKey: 0, //顯隱圖標之key, 第一次依defaultDisplayLevel收合時改變
 
             dgGroupKey: null,
             // drag: null,
@@ -2144,6 +2146,11 @@ export default {
                                 vo.toggleItemsCore(items, k, false) //非指定層數則隱藏
                             }
                         })
+
+                        //toggleKey, 節點先以展開繪製而後才收合, 第一次顯示時須重建顯隱圖標使其直接為收合之朝向而不轉動; 其後更換資料者沿用既有圖標照常轉動
+                        if (vo.toggleKey === 0 && size(items) > 0) {
+                            vo.toggleKey = 1
+                        }
 
                     }
                 }

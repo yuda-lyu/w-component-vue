@@ -8,7 +8,7 @@
         <div style="position:relative; display:flex; align-items:center; white-space:nowrap;">
 
             <div
-                :style="`transition:all 0.3s; position:absolute; z-index:1; bottom:0px; left:${borderBottomLeft}px; padding-left:${borderBottomWidth}px; border-bottom:${borderBottomSize}px solid ${effBorderBottomColor};`"
+                :style="`transition:${noTrans?'none':'all 0.3s'}; position:absolute; z-index:1; bottom:0px; left:${borderBottomLeft}px; padding-left:${borderBottomWidth}px; border-bottom:${borderBottomSize}px solid ${effBorderBottomColor};`"
                 v-if="borderBottom"
             >
             </div>
@@ -114,6 +114,7 @@ import isEqual from 'lodash-es/isEqual.js'
 import isobj from 'wsemi/src/isobj.mjs'
 import domResize from '../js/domResize.mjs'
 import recheckResize from '../js/recheckResize.mjs'
+import endMountTrans from '../js/endMountTrans.mjs'
 import convertColor from '../js/convertColor.mjs'
 import touchDeep from '../js/touchDeep.mjs'
 import WListItem from './WListItem.vue'
@@ -281,6 +282,7 @@ export default {
 
             borderBottomLeft: 0,
             borderBottomWidth: 0,
+            noTrans: true, //底線是否不過場, 掛載階段(至endMountTrans為止)直接定位於作用項目
 
             itemActiveTrans: null,
 
@@ -370,6 +372,9 @@ export default {
 
             //recheckResize, 事件待送期間尺寸又變者, 於恢復為所報之尺寸後再處理一次
             recheckResize(vo, 'root', msg, vo.updateBorderBottom)
+
+            //endMountTrans, 底線已定位, 其後之移動才過場
+            endMountTrans(vo)
 
         },
 

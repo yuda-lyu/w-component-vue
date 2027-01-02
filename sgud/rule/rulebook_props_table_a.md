@@ -11,7 +11,7 @@
 | 類 | 定義 | 個數 |
 |---|---|---|
 | 甲 | 用於運算、比較、計次、陣列長度、計時,或傳給不只組成 CSS 之函數 | 276,全數已套用(本輪 147,前輪或原有 129);未套用 0 |
-| 乙 | 只組成單一 CSS 值或圖示尺寸 | 229(已套用 38;未套用 191,已知限制,見 23.5) |
+| 乙 | 只組成單一 CSS 值或圖示尺寸 | 229(已套用 39;未套用 190,已知限制,見 23.5) |
 | 不適用 | 顯示或輸入之內容,不是設定 | 11 |
 
 轉傳而兩端宣告預設不同者,甲類 0 個(不同者無效時會取到子元件之預設)。甲類各屬性之無效值與執行中改變,由 `unit-invalidProps`(`PARAMS`,以及須開彈窗、拖曳、打字才看得到者之各案)、`unit-invalidNumber`(比例、`value` 與其上下限)守住;另有兩處:`WImageCascading.numParallel` 在 `e2e-imageCascading`,`WTooltip` 之觸控毫秒在 `unit-buildPopperTrigger`(只驗部分無效值,換算與 `transitionTime` 為同一函數)。
@@ -99,7 +99,7 @@
 | `WDrawer` | `drawerWidth` | `200` | 甲 | 已套用(本輪):無效者取 `200` |
 | `WDrawer` | `drawerWidthMin` | `null` | 甲 | 已套用(前輪或原有):無效者取 `0` |
 | `WDrawer` | `drawerWidthMax` | `null` | 甲 | 已套用(前輪或原有):無效者取 `vo.getPanelEffWidth(` |
-| `WDrawer` | `overlayOpacity` | `0.45` | 乙 | 未套用:透明度 |
+| `WDrawer` | `overlayOpacity` | `0.45` | 乙 | 已套用(2027-01-02):無效者取 `0.45` |
 | `WDrawer` | `drawerZIndex` | `1000` | 甲 | 已套用(本輪):無效者取 `1000` |
 | `WDrawer` | `drawerBarSize` | `2` | 甲 | 已套用(本輪):無效者取 `2` |
 | `WDrawer` | `drawerBarBorderSize` | `3` | 甲 | 已套用(本輪):無效者取 `3` |

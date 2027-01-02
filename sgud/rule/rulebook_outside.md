@@ -69,7 +69,7 @@
 
 | 規則 | 測試檔 | 案 |
 |---|---|---|
-| R-FADE-1～R-FADE-3 | `test/e2e-drawerFadePassThrough.test.mjs`(測試頁沿用 `test/tools/e2e-entry-drawerOverlap.mjs`) | 滑鼠點擊、拖曳、觸控、父層關閉、`from-right`、程式派發 `click`(hiding、同一工作內兩次、hidden 後)、重開、記錄清除兩案、守門(opened、opening、抽屜本體、外層 `pointer-events:none`);非浮動:兩方向點擊、拖曳、觸控、抽屜本體、已開啟照舊 |
+| R-FADE-1～R-FADE-3 | `test/e2e-drawerFadePassThrough.test.mjs`(測試頁沿用 `test/tools/e2e-entry-drawerOverlap.mjs`) | 滑鼠點擊、拖曳、觸控、父層關閉、`from-right`、程式派發 `click`(hiding、同一工作內兩次、hidden 後)、重開、記錄清除兩案、過場尚未結束即銷毀時解除過場監聽、守門(opened、opening、抽屜本體、外層 `pointer-events:none`);非浮動:兩方向點擊、拖曳、觸控、抽屜本體、已開啟照舊 |
 
 ### 14.4 變更紀錄
 

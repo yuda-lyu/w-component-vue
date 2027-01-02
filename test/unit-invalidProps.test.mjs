@@ -120,6 +120,7 @@ let PARAMS = [
     ['WDialog', {}, 'headerHeight', 56, 80],
     ['WDrawer', { value: true }, 'drawerWidth', 200, 120, still],
     ['WDrawer', { value: true }, 'drawerZIndex', 1000, 1100],
+    ['WDrawer', { value: true, afloat: true }, 'overlayOpacity', 0.45, 0.3],
     ['WDrawer', { value: true, dragDrawerWidth: true }, 'drawerBarSize', 2, 7],
     ['WDrawer', { value: true, dragDrawerWidth: true }, 'drawerBarBorderSize', 3, 5],
     ['WExplorer', { items: FILES }, 'treeWidth', 250, 180],

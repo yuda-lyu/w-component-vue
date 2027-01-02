@@ -61,7 +61,7 @@ describe(NAME, function() {
         curLogs = logs
         await page.evaluate(() => window.startRec())
         await page.evaluate((c) => window.mountCase(c), { initValue: true, afloat: true, rich: true, ...cfg })
-        await page.waitForFunction(() => window.getRec()[window.getRec().length - 1] === 'opened', null, { timeout: WAIT_MS, polling: 'raf' })
+        await page.waitForFunction(() => window.getRec()[window.getRec().length - 1] === 'opened' && window.isMounted(), null, { timeout: WAIT_MS, polling: 'raf' })
         await page.evaluate(() => {
             window.clicks = []
             window.addEventListener('click', (ev) => {
@@ -130,7 +130,7 @@ describe(NAME, function() {
 
     //assertStillOpen, 放開後觀察窗內未關閉: state序列止於opened(無hiding)、抽屜在可視範圍、未發input
     let assertStillOpen = (r, what) => {
-        assert.deepStrictEqual(r.seq, ['hidden', 'opening', 'opened'], `${what}: state序列=${JSON.stringify(r.seq)}, input=${JSON.stringify(r.inputs)}`)
+        assert.deepStrictEqual(r.seq, ['opened'], `${what}: state序列=${JSON.stringify(r.seq)}, input=${JSON.stringify(r.inputs)}`)
         assert.strictEqual(r.state, 'opened')
         assert.strictEqual(r.drawerValue, true)
         assert.strictEqual(r.drawerInView, true, '抽屜仍在可視範圍')
@@ -142,7 +142,7 @@ describe(NAME, function() {
         await page.waitForFunction(() => window.getRec()[window.getRec().length - 1] === 'hidden', null, { timeout: WAIT_MS, polling: 'raf' })
         await page.waitForTimeout(OBSERVE_MS)
         let r = await probe(page)
-        assert.deepStrictEqual(r.seq, ['hidden', 'opening', 'opened', 'hiding', 'hidden'], `${what}: state序列=${JSON.stringify(r.seq)}`)
+        assert.deepStrictEqual(r.seq, ['opened', 'hiding', 'hidden'], `${what}: state序列=${JSON.stringify(r.seq)}`)
         assert.strictEqual(r.drawerValue, false)
         assert.strictEqual(r.drawerInView, false)
         assert.deepStrictEqual(r.inputs, [false], `${what}: 只發一次input(false)`)

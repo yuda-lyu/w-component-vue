@@ -69,6 +69,11 @@ describe(NAME, function() {
         }, mid, { timeout: WAIT_MS, polling: 'raf' })
     }
 
+    //waitLast, 等目前state為s; mounted為true時另等掛載階段結束(其間之開關不經過場)
+    let waitLast = async (page, s, mounted = false) => {
+        await page.waitForFunction(([x, b]) => window.getRec()[window.getRec().length - 1] === x && (!b || window.isMounted()), [s, mounted], { timeout: WAIT_MS, polling: 'raf' })
+    }
+
     //observe, 終態後之否定斷言觀察窗
     let observe = async (page) => {
         await page.waitForTimeout(OBSERVE_MS)
@@ -100,8 +105,8 @@ describe(NAME, function() {
             await waitSettled(page, 'hiding')
             await observe(page)
             let r = await probe(page)
-            //state序列: 只有後來之關閉(hiding), 不得出現遲到之開啟(opening、opened)
-            assert.deepStrictEqual(r.seq, ['hidden', 'hiding', 'hidden'], `state序列=${JSON.stringify(r.seq)}, 終態=${r.state}, 抽屜在可視範圍=${r.drawerInView}, 內容區未被遮罩蓋住=${r.contentReachable}`)
+            //state序列: 掛載時即為opened, 其後只有關閉(hiding), 不得出現遲到之開啟
+            assert.deepStrictEqual(r.seq, ['opened', 'hiding', 'hidden'], `state序列=${JSON.stringify(r.seq)}, 終態=${r.state}, 抽屜在可視範圍=${r.drawerInView}, 內容區未被遮罩蓋住=${r.contentReachable}`)
             assert.strictEqual(r.state, 'hidden')
             assert.strictEqual(r.drawerValue, false)
             assert.strictEqual(r.drawerInView, false, '抽屜不在可視範圍')
@@ -116,7 +121,7 @@ describe(NAME, function() {
             await waitSettled(page, 'hiding')
             await observe(page)
             let r = await probe(page)
-            assert.deepStrictEqual(r.seq, ['hidden', 'hiding', 'hidden'], `state序列=${JSON.stringify(r.seq)}, 終態=${r.state}, 抽屜在可視範圍=${r.drawerInView}`)
+            assert.deepStrictEqual(r.seq, ['opened', 'hiding', 'hidden'], `state序列=${JSON.stringify(r.seq)}, 終態=${r.state}, 抽屜在可視範圍=${r.drawerInView}`)
             assert.strictEqual(r.state, 'hidden')
             assert.strictEqual(r.drawerValue, false)
             assert.strictEqual(r.drawerInView, false, '抽屜不在可視範圍')
@@ -127,10 +132,11 @@ describe(NAME, function() {
         it('反向: 掛載value=false(浮動)後於$nextTick內改為true: 落定為opened, 抽屜在可視範圍, 有浮動遮罩', async function() {
             //建議檔〈驗證建議〉: 反向, value=false掛載後隨即改為true, 等待後斷言為開啟(掛載時valueTrans與value相同而無待決切換, 此案修前亦為綠, 為修正後仍以最後一次為準之守門)
             let page = await mount({ initValue: false, afloat: true, afterMount: true })
-            await waitSettled(page, 'opening')
+            await waitLast(page, 'opened')
             await observe(page)
             let r = await probe(page)
-            assert.deepStrictEqual(r.seq, ['hidden', 'opening', 'opened'], `state序列=${JSON.stringify(r.seq)}`)
+            //掛載階段之開啟不過場, 不經opening(R-DA-6)
+            assert.deepStrictEqual(r.seq, ['hidden', 'opened'], `state序列=${JSON.stringify(r.seq)}`)
             assert.strictEqual(r.state, 'opened')
             assert.strictEqual(r.drawerValue, true)
             assert.strictEqual(r.drawerInView, true, '抽屜在可視範圍')
@@ -146,12 +152,12 @@ describe(NAME, function() {
             await page.evaluate(() => {
                 window.vm.drawer = true
             })
-            await waitSettled(page, 'opening')
+            await waitLast(page, 'opened')
             await observe(page)
             let r = await probe(page)
             assert.strictEqual(r.state, 'opened', `state序列=${JSON.stringify(r.seq)}`)
             assert.strictEqual(r.seq[r.seq.length - 1], 'opened', `state序列=${JSON.stringify(r.seq)}`)
-            assert.strictEqual(r.seq.filter((s) => s === 'opened').length, 1, `opened只出現一次, state序列=${JSON.stringify(r.seq)}`)
+            assert.deepStrictEqual(r.seq.filter((s) => s === 'opened' || s === 'hiding'), ['opened', 'hiding', 'opened'], `掛載時之opened之後只再開啟一次, state序列=${JSON.stringify(r.seq)}`)
             assert.strictEqual(r.drawerValue, true)
             assert.strictEqual(r.drawerInView, true)
             assert.strictEqual(r.contentReachable, false)
@@ -165,6 +171,7 @@ describe(NAME, function() {
         it('真按鈕開啟: hidden→opening→opened; 點遮罩關閉: opened→hiding→hidden, 只發一次input(false)', async function() {
             //toggleValue之呼叫端: changeValue(父層改value)、ckToggle(點遮罩關閉)
             let page = await mount({ initValue: false, afloat: true })
+            await waitLast(page, 'hidden', true)
             await page.locator('#btnToggle').click()
             await waitSettled(page, 'opening')
             let r1 = await probe(page)
@@ -188,13 +195,13 @@ describe(NAME, function() {
         it('autoSwitchToHide: 已開啟且視窗變窄至switchWidth之下, 自動隱藏並發一次input(false)', async function() {
             //toggleValue之呼叫端: resizePanel之autoSwitchToHide(自行呼叫toggleValue後再發input, 父層改value後changeValue又呼叫一次)
             let page = await mount({ initValue: true, afloat: false, autoSwitchToHide: true })
-            await waitSettled(page, 'opening')
+            await waitLast(page, 'opened', true)
             await page.waitForFunction(() => window.vm.$children[0].panelWidth === 1000, null, { timeout: WAIT_MS, polling: 'raf' })
             await page.setViewportSize({ width: 300, height: 700 })
             await waitSettled(page, 'hiding')
             await observe(page)
             let r = await probe(page)
-            assert.deepStrictEqual(r.seq, ['hidden', 'opening', 'opened', 'hiding', 'hidden'])
+            assert.deepStrictEqual(r.seq, ['opened', 'hiding', 'hidden'])
             assert.strictEqual(r.drawerValue, false)
             assert.strictEqual(r.drawerInView, false)
             assert.deepStrictEqual(r.inputs, [false], '自動隱藏只發一次input(false)')
@@ -204,7 +211,7 @@ describe(NAME, function() {
         it('autoSwitchToShow: 已隱藏且視窗變寬至switchWidth以上, 自動顯示並發一次input(true)', async function() {
             //toggleValue之呼叫端: resizePanel之autoSwitchToShow
             let page = await mount({ initValue: false, afloat: false, autoSwitchToShow: true }, { width: 300, height: 700 })
-            await page.waitForFunction(() => window.vm.$children[0].panelWidth === 300, null, { timeout: WAIT_MS, polling: 'raf' })
+            await page.waitForFunction(() => window.vm.$children[0].panelWidth === 300 && window.isMounted(), null, { timeout: WAIT_MS, polling: 'raf' })
             await page.setViewportSize({ width: 1000, height: 700 })
             await waitSettled(page, 'opening')
             await observe(page)
@@ -216,12 +223,13 @@ describe(NAME, function() {
             checkLogs()
         })
 
-        it('初始value=true且無後續改動: hidden→opening→opened, 抽屜在可視範圍(掛載時待決之切換不被放棄)', async function() {
+        it('初始value=true且無後續改動: state始終為opened, 抽屜在可視範圍', async function() {
+            //修前: 紅(經hidden、opening才為opened). R-DA-6
             let page = await mount({ initValue: true, afloat: true })
-            await waitSettled(page, 'opening')
+            await waitLast(page, 'opened', true)
             await observe(page)
             let r = await probe(page)
-            assert.deepStrictEqual(r.seq, ['hidden', 'opening', 'opened'])
+            assert.deepStrictEqual(r.seq, ['opened'])
             assert.strictEqual(r.drawerValue, true)
             assert.strictEqual(r.drawerInView, true)
             assert.strictEqual(r.contentReachable, false)

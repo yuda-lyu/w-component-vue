@@ -5,6 +5,7 @@
             :style="`transition:all 0.3s; ${usePadding} z-index:2;`"
         >
             <div
+                ref="divHeader"
                 :class="{'shadow-header':headerShadow}"
                 :style="`transition:all 0.3s; display:inline-block; background:${useHeaderBackgroundColor}; border-radius:${headerBorderRadius}px;`"
                 v-domresize
@@ -20,7 +21,7 @@
             </div>
         </div>
 
-        <div :style="`transition:all 0.3s; margin-top:-${headerHeight/2}px; z-index:1;`">
+        <div :style="`transition:${noTrans?'none':'all 0.3s'}; margin-top:-${headerHeight/2}px; z-index:1;`">
 
             <div
                 :class="{'shadow':contentShadow}"
@@ -29,7 +30,7 @@
 
                 <div :style="`transition:all 0.3s; padding:${useContentPadding};`">
 
-                    <div :style="`transition:all 0.3s; height:${headerHeight/2}px;`"></div>
+                    <div :style="`transition:${noTrans?'none':'all 0.3s'}; height:${headerHeight/2}px;`"></div>
 
                     <slot></slot>
 
@@ -43,10 +44,12 @@
 </template>
 
 <script>
+import get from 'lodash-es/get.js'
 import convertColor from '../js/convertColor.mjs'
 import parseSpace from '../js/parseSpace.mjs'
 import { lenOr } from '../js/numOr.mjs'
 import domResize from '../js/domResize.mjs'
+import endMountTrans from '../js/endMountTrans.mjs'
 
 
 /**
@@ -115,7 +118,13 @@ export default {
     data: function() {
         return {
             headerHeight: 0,
+            noTrans: true, //內容區上移至標題區半高處是否不過場, 掛載階段(至endMountTrans為止)直接到位
         }
+    },
+    mounted: function() {
+        let vo = this
+        //掛載當下即有尺寸者先量一次, 使第一次繪製時內容區即在其位置; 隱藏者於顯示後由updateHeaderHeight量得
+        vo.headerHeight = get(vo, '$refs.divHeader.offsetHeight', 0)
     },
     computed: {
 
@@ -175,6 +184,9 @@ export default {
 
             //update
             vo.headerHeight = msg.snew.offsetHeight
+
+            //endMountTrans, 內容區已到位, 其後標題區高度改變才過場
+            endMountTrans(vo)
 
             //emit
             vo.$emit('resize', msg)

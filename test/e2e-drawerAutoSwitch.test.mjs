@@ -99,7 +99,7 @@ describe(NAME, function() {
         return page
     }
 
-    //mountThenBlock, 掛載後於「開始開啟」(約250ms後)之前對sel所指之元素套用style, 並阻塞至其到時, 使「開始開啟」早於該改變之尺寸事件
+    //mountThenBlock, 掛載後60ms對sel所指之元素套用style, 並阻塞主執行緒400ms, 使該改變之尺寸事件晚到
     let mountThenBlock = async (page, cfg, sel, style) => {
         await page.evaluate(([c, se, st]) => {
             window.mountCase(c)
@@ -345,11 +345,11 @@ describe(NAME, function() {
 
         for (let bindAfloat of [true, false]) {
             it(`四者皆開以窄寬掛載: 先收合而露出內容, 使用者點內容區之鈕開啟為浮動, 變寬後回復佔版(${bindAfloat ? '回寫' : '不回寫'}afloat)`, async function() {
-                //修前: 紅. R-DA-1, R-DA-3; 掛載時即可見而收合者state不經opening(README)
+                //修前: 紅. R-DA-1, R-DA-3; 掛載時即開啟而過窄者state自opened收合(README)
                 let page = await open(N, { props: ALL, bindAfloat })
                 let r1 = await settled(page, { n: 1, state: 'hidden' })
                 assert.deepEqual(r1.evs, ['input:false'])
-                assert.deepEqual(r1.states, ['hidden', 'hiding', 'hidden'], '不出現opening、opened')
+                assert.deepEqual(r1.states, ['opened', 'hiding', 'hidden'], '不出現opening')
                 isClosed(r1, N)
                 await userOpen(page)
                 let r2 = await probe(page)
@@ -381,13 +381,13 @@ describe(NAME, function() {
             checkLogs()
         })
 
-        it('掛載後於開始開啟之前一刻才首次可見: 先依初次判定而收合, 不開啟', async function() {
+        it('隱藏中掛載, 其後於主執行緒忙碌時才首次可見: 依初次判定而收合', async function() {
             //修前: 紅. R-DA-1, R-DA-4(從未量得者先依初次判定)
             let page = await open(N, null)
             await mountThenBlock(page, { show: false, props: { ...HIDE, ...FLOAT } }, '#host', { display: '' })
             let r = await settled(page, { n: 1, state: 'hidden' })
             assert.deepEqual(r.evs, ['input:false'])
-            assert.deepEqual(r.states, ['hidden', 'hiding', 'hidden'])
+            assert.deepEqual(r.states, ['opened', 'hiding', 'hidden'])
             isClosed(r, N)
             checkLogs()
         })
@@ -470,7 +470,7 @@ describe(NAME, function() {
     })
 
 
-    describe('尺寸事件待送期間寬度又變, 其後改回所報之寬度(偵測器不再發事件)', function() {
+    describe('尺寸事件待送期間寬度又變, 其後改回所報之寬度(偵測器另發一次事件)', function() {
 
         for (let [back, when] of [['task', '於送達後隨即'], ['frame', '於下一幀繪製前']]) {
             for (let [name, props] of [['Float與Fix', FLOAT_FIX], ['Hide', HIDE]]) {
@@ -481,7 +481,7 @@ describe(NAME, function() {
                     let q = await page.evaluate(([w0, w1, b]) => window.raceWidth(w0, w1, b), [W, N, back])
                     assert.deepEqual(q, { width: W, sizes: [`${N}x500`] }, '前提: 事件所報為窄而送達當下為寬')
                     let r = await settled(page, { n: 1 })
-                    assert.equal(await page.evaluate((n) => window.sizes.length - n, 2), 0, '前提: 改回後無其他尺寸事件')
+                    assert.deepEqual(await page.evaluate((n) => window.sizes.slice(n).map((v) => v.snew), 2), [`${N}x500`], '前提: 改回後偵測器另發一次, 所報仍為窄')
                     if (name === 'Hide') {
                         assert.deepEqual(r.evs, ['input:false'])
                         isClosed(r, N)
@@ -926,8 +926,8 @@ describe(NAME, function() {
             checkLogs()
         })
 
-        it('掛載時即開啟者於開始開啟之前一刻變窄: 依變窄判定而收合', async function() {
-            //修前: 綠. R-DA-4(等待開啟之期間視為已開啟, 其間之變窄不得因開啟時已記下新寬度而漏判)
+        it('掛載時即開啟者於掛載後隨即變窄: 依變窄判定而收合', async function() {
+            //修前: 綠. R-DA-4(掛載時即開啟者已記下掛載當下之寬度, 其後之變窄不得漏判)
             let page = await open(W, null)
             await mountThenBlock(page, { props: HIDE }, '#frame', { width: `${N}px` })
             let r = await settled(page, { n: 1, state: 'hidden' })
@@ -1272,63 +1272,38 @@ describe(NAME, function() {
         ]
         for (let c of slides) {
             for (let k = 1; k <= REPEAT; k++) {
-                it(`${c.name}: 抽屜本體仍滑入${REPEAT > 1 ? `(第${k}次)` : ''}`, async function() {
-                    //修前: 綠. R-DA-6(掛載時開啟之滑入照舊)
+                it(`${c.name}: 抽屜本體直接到位, 沒有滑入途中之幀${REPEAT > 1 ? `(第${k}次)` : ''}`, async function() {
+                    //修前: 紅(本體滑入). R-DA-6(掛載階段之開啟不過場)
                     let page = await open(c.width, c.cfg, { frames: true })
                     let r = await settled(page, { state: 'opened', win: c.width })
                     let rights = (await page.evaluate(() => window.frames)).map((f) => f.drawerRight)
                     assert.equal(r.drawerRight, c.right)
-                    assert.ok(rights.some((x) => x > 0 && x < c.right), `抽屜右緣須有滑入途中之幀: ${JSON.stringify([...new Set(rights)])}`)
+                    assert.deepEqual([...new Set(rights)], [c.right], '抽屜右緣於每一可見幀皆為終值')
+                    assert.equal(r.states.includes('opening'), false, `states=${JSON.stringify(r.states)}`)
                     checkLogs()
                 })
             }
         }
 
-        //高負載下之兩種先後, 以注入重現而不靠時間差: 解除暫停過場晚於設定滑入終點(requestAnimationFrame之回呼延後); 設定滑入終點時尚未繪製過(該計時改於同一輪微任務內執行)
-        let orders = [
-            {
-                name: '解除暫停過場晚於設定滑入終點',
-                inject: () => {
-                    let ori = window.requestAnimationFrame.bind(window)
-                    window.requestAnimationFrame = (f) => ori(() => setTimeout(() => f(performance.now()), 100))
-                },
-            },
-            {
-                name: '設定滑入終點時尚未繪製過',
-                inject: () => {
-                    let ori = window.setTimeout.bind(window)
-                    window.injected = 0
-                    window.setTimeout = (f, ms, ...args) => {
-                        if (/effAni4Translate/.test(String(f))) {
-                            window.injected++
-                            return window.vm.$nextTick(f)
-                        }
-                        return ori(f, ms, ...args)
-                    }
-                },
-            },
-        ]
-        for (let c of orders) {
-            it(`以寬版掛載Show(value=false)而${c.name}: 抽屜本體仍滑入`, async function() {
-                //修前: 前者綠(無暫停過場), 後者紅(無起點而不滑入). R-DA-6(初次由autoSwitchToShow開啟者抽屜本體照常滑入)
-                let page = await open(W, null)
-                await page.evaluate(c.inject)
-                await page.evaluate((cfg) => {
-                    window.startFrames()
-                    window.mountCase(cfg)
-                }, { value: false, props: SHOW })
-                let r = await settled(page, { n: 1, state: 'opened', win: W })
-                assert.deepEqual(r.evs, ['input:true'])
-                assert.notEqual(await page.evaluate(() => window.injected), 0, '前提: 注入已生效')
-                let rights = (await page.evaluate(() => window.frames)).map((f) => f.drawerRight)
-                assert.equal(r.drawerRight, 400)
-                assert.ok(rights.some((x) => x > 0 && x < 400), `抽屜右緣須有滑入途中之幀: ${JSON.stringify([...new Set(rights)])}`)
-                checkLogs()
-            })
-        }
+        it('以寬版掛載Show(value=false)而解除暫停過場延後(高負載): 抽屜本體直接到位', async function() {
+            //修前: 紅(本體滑入). R-DA-6; 以注入重現而不靠時間差: requestAnimationFrame之回呼延後100ms
+            let page = await open(W, null)
+            await page.evaluate((cfg) => {
+                let ori = window.requestAnimationFrame.bind(window)
+                window.startFrames()
+                window.requestAnimationFrame = (f) => ori(() => setTimeout(() => f(performance.now()), 100))
+                window.mountCase(cfg)
+            }, { value: false, props: SHOW })
+            let r = await settled(page, { n: 1, state: 'opened', win: W })
+            assert.deepEqual(r.evs, ['input:true'])
+            let rights = (await page.evaluate(() => window.frames)).map((f) => f.drawerRight)
+            assert.ok(rights.length > 0, '須有可見幀')
+            assert.deepEqual([...new Set(rights)], [400])
+            checkLogs()
+        })
 
-        it('以寬版掛載Show(value=false): state成為opened當下抽屜本體已滑入完成, 沒有進行中之過場', async function() {
-            //修前: 綠. R-DA-6(暫停過場只使收合視為過場已結束, 開啟者仍待滑入完成才落定)
+        it('以寬版掛載Show(value=false): state成為opened當下抽屜本體沒有進行中之過場', async function() {
+            //修前: 綠. R-DA-6(state為opened時抽屜本體必已到位)
             let page = await open(W, { value: false, props: SHOW })
             let r = await settled(page, { n: 1, state: 'opened' })
             assert.deepEqual(r.evs, ['input:true'])
@@ -1371,7 +1346,7 @@ describe(NAME, function() {
                 d.drawerStable = false
             })
             let r = await settled(page, { n: 1, state: 'hidden' })
-            assert.deepEqual(r.states, ['hidden', 'hiding', 'hidden'])
+            assert.deepEqual(r.states, ['opened', 'hiding', 'hidden'])
             assert.equal(await page.evaluate(() => window.fallbacks), 0, '不得走到逾時兜底')
             checkLogs()
         })

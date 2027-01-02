@@ -42,6 +42,12 @@ window.getRec = function() {
     return rec.events.map((e) => e.state)
 }
 
+//isMounted, 掛載階段(開關不過場, 規則帳本R-DA-6)是否已結束: 已收到第一次尺寸事件且暫停過場已解除; 供測試於其後才操作, 否則緊接掛載之開關不經過場
+window.isMounted = function() {
+    let d = window.vm.$children[0]
+    return d.panelWidth > 0 && !d.noTrans
+}
+
 window.mountCase = function(cfg) {
     let el = document.createElement('div')
     document.body.appendChild(el)

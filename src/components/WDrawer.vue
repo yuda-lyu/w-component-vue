@@ -70,21 +70,21 @@
                     <div
                         ref="divDrawer"
                         :class="`ts ${useDrawerClassShadow}`"
-                        :style="`${useNoTransDrawerStyle} width:${useDrawerWidthTrans}px; height:100%; transform:translateX(${useDrawerTranslateX}%); ${useDrawerPointerStyle}`"
+                        :style="`${useNoTransStyle} width:${useDrawerWidthTrans}px; height:100%; transform:translateX(${useDrawerTranslateX}%); ${useDrawerPointerStyle}`"
                         v-domstable
                         @domstable="getStableDrawer"
                     >
 
                         <div
                             class="ts"
-                            :style="`${useNoTransDrawerStyle} position:relative; width:${useDrawerWidthTrans}px; height:100%; display:flex;`"
+                            :style="`${useNoTransStyle} position:relative; width:${useDrawerWidthTrans}px; height:100%; display:flex;`"
                         >
 
                             <div :style="`padding-left:${useDrawerBarSize/2}px;`" v-if="dragDrawerWidth && !isAtLeft"></div>
 
                             <div
                                 class="ts"
-                                :style="`${useNoTransDrawerStyle} width:${useEffDrawerWidthTrans}px;`"
+                                :style="`${useNoTransStyle} width:${useEffDrawerWidthTrans}px;`"
                             >
 
                                 <slot
@@ -133,19 +133,20 @@ import waitFun from 'wsemi/src/waitFun.mjs'
 import pmTimeout from 'wsemi/src/pmTimeout.mjs'
 import domResize from '../js/domResize.mjs'
 import domStable from '../js/domStable.mjs'
+import endMountTrans from '../js/endMountTrans.mjs'
 import convertColor from '../js/convertColor.mjs'
 import numOr from '../js/numOr.mjs'
 
 
 /**
- * @vue-prop {Boolean} [value=false] 輸入是否顯示布林值，預設false
+ * @vue-prop {Boolean} [value=false] 輸入是否顯示布林值，掛載時即為true者直接以已開啟顯示而無滑入與淡入過場，其後改變時才有過場，預設false
  * @vue-prop {String} [mode='from-left'] 輸入抽屜顯示位置字串，可使用'from-left'與'from-right'，預設'from-left'
  * @vue-prop {Number} [drawerWidth=200] 輸入抽屜寬度數字，單位為px，預設200
  * @vue-prop {Number} [drawerWidthMin=null] 輸入使用拖曳抽屜寬度分隔條(dragDrawerWidth=true)時，拖曳抽屜寬度分隔條最小值數字，預設null
  * @vue-prop {Number} [drawerWidthMax=null] 輸入使用拖曳抽屜寬度分隔條(dragDrawerWidth=true)時，拖曳抽屜寬度分隔條最大值數字，預設null
  * @vue-prop {Boolean} [afloat=false] 輸入是否為浮動顯示布林值，設為true時浮在內容區上故不壓縮內容區寬度，搭配autoSwitchToFloat或autoSwitchToFix時會由組件改寫，建議使用.sync綁定，預設false
  * @vue-prop {Boolean} [afloatByFix=false] 輸入浮動顯示時是否使用fixed布林值，若為true使用'fixed'反之使用'absolute'，預設false
- * @vue-prop {Number} [overlayOpacity=0.45] 輸入浮動顯示時抽屜外側陰影層之透明度數字，預設0.45
+ * @vue-prop {Number} [overlayOpacity=0.45] 輸入浮動顯示時抽屜外側陰影層之透明度數字，非有效數字視同未給，數字字串轉為數字，預設0.45
  * @vue-prop {String} [overlayColor='grey darken-2'] 輸入浮動顯示時抽屜外側陰影層背景顏色字串，預設'grey darken-2'
  * @vue-prop {Number} [drawerZIndex=1000] 輸入浮動顯示時抽屜使用z-index數字，預設1000
  * @vue-prop {Boolean} [dragDrawerWidth=false] 輸入是否使用拖曳抽屜寬度分隔條布林值，預設false
@@ -247,6 +248,10 @@ export default {
         },
     },
     data: function() {
+
+        //opened, 掛載時即開啟者初始渲染即為已開啟(無過場, 同WListExpandItem), 否則撐開區第1幀已到位而抽屜本體才滑入, 兩者不同步
+        let opened = !!this.value
+
         return {
 
             panelWidth: 0,
@@ -255,9 +260,9 @@ export default {
 
             das: null,
 
-            state: 'hidden', //hidden, hiding, opened, opening
+            state: opened ? 'opened' : 'hidden', //hidden, hiding, opened, opening
 
-            valueTrans: false,
+            valueTrans: this.value,
 
             dragging: false,
             downInDrawer: false,
@@ -266,30 +271,30 @@ export default {
             afloatTrans: false,
 
             widthReady: false, //是否已量得過有效寬度(即已做過初次判定)
-            noTrans: false, //是否暫停過場, 供初次判定造成之版面改變立即到位
+            noTrans: true, //是否不過場, 掛載階段(至endMounting為止)之版面改變皆立即到位
 
             drawerStable: true,
             drawerTransitionDone: false, //divDrawer自身transform過場是否已結束(transitionend或transitioncancel), 為落定state之主要訊號
             hdDrawerTransition: null, //divDrawer過場事件監聽之handler, 供移除
 
             timerAni1Basic: null,
-            showAni1Basic: false,
-            effAni1Basic: false,
+            showAni1Basic: opened,
+            effAni1Basic: opened,
 
             timerAni2Detect: null,
-            showAni2Detect: false,
+            showAni2Detect: opened,
             // effAni2Detect: false,
 
             timerAni3Shadow: null,
-            showAni3Shadow: false,
+            showAni3Shadow: opened,
             // effAni3Shadow: false,
 
             timerAni4Translate: null,
             // showAni4Translate: false,
-            effAni4Translate: false,
+            effAni4Translate: opened,
 
             timerAni5DragDrawerBar: null,
-            showAni5DragDrawerBar: false,
+            showAni5DragDrawerBar: opened,
 
             timerAni6State: null,
             tagStateNow: '',
@@ -318,6 +323,15 @@ export default {
         //save
         vo.das = das
 
+        //endMountingNoSize
+        vo.endMountingNoSize()
+
+        //抽屜寬以組件寬為限, 初始渲染時$el尚未存在而未限制, 於第一次繪製前重算; 高為0者亦須重算(其後給高時先繪製而尺寸事件後到), 寬為0者(隱藏)留待尺寸事件
+        let w = vo.getPanelEffWidth()
+        if (w > 0 && w < vo.useDrawerWidthTrans) {
+            vo.tagPanelEffWidth = genID()
+        }
+
         //初次判定, v-domresize之事件經setTimeout發出而晚於第一次繪製, 故於此先量一次使第一幀即為判定後之版面; 用$nextTick待父層之mounted完成; 量不到者(高為0或隱藏)由resizePanel於量得時判定
         vo.$nextTick(vo.switchByWidth)
 
@@ -335,6 +349,19 @@ export default {
         //unwatch
         vo.unwatchDrawerTransition()
         vo.unwatchRecheckWidth()
+
+    },
+    watch: {
+
+        afloatByFix: function() {
+            // console.log('watch afloatByFix')
+
+            let vo = this
+
+            //endMountingNoSize, 掛載後才改為true者同mounted
+            vo.endMountingNoSize()
+
+        },
 
     },
     computed: {
@@ -476,7 +503,7 @@ export default {
             if (!this.afloatTrans) {
                 return 0
             }
-            return this.effAni1Basic ? this.overlayOpacity : 0
+            return this.effAni1Basic ? numOr(this.overlayOpacity, 0.45) : 0
         },
 
         useDrawerTranslateX: function() {
@@ -525,20 +552,14 @@ export default {
 
         useNoTransStyle: function() {
             let vo = this
-            //拖曳寬度bar時關閉寬度transition, 避免bar位置瞬間更新而抽屜邊緣慢動畫追趕造成的視覺錯位; 初次判定造成之版面改變(noTrans)亦不過場
+            //拖曳寬度bar時關閉寬度transition, 避免bar位置瞬間更新而抽屜邊緣慢動畫追趕造成的視覺錯位; 掛載階段之版面改變(noTrans, 見endMounting)亦不過場
             return vo.dragging || vo.noTrans ? 'transition:none;' : ''
         },
 
         useNoTransOverlayStyle: function() {
             let vo = this
-            //初次判定時已開啟者半透明層立即到位; 開啟過場中(opening)者照常淡入
-            return vo.noTrans && vo.state !== 'opening' ? 'transition:none;' : ''
-        },
-
-        useNoTransDrawerStyle: function() {
-            let vo = this
-            //抽屜本體除拖曳寬度外, 與半透明層同: 初次判定時已開啟或收合者立即到位, 開啟過場中者照常滑入
-            return vo.dragging ? 'transition:none;' : vo.useNoTransOverlayStyle
+            //掛載階段之開啟與收合, 半透明層立即到位
+            return vo.noTrans ? 'transition:none;' : ''
         },
 
         useUnmeasuredStyle: function() {
@@ -578,6 +599,11 @@ export default {
             }
             // console.log('vo.panelWidth', vo.panelWidth)
             // console.log('vo.panelHeight', vo.panelHeight)
+
+            //endMounting, 呼叫端常於第一次得知寬度時依其開關(如窄寬時收合), 仍屬掛載階段故不過場
+            if (vo.getWidthNow() !== null) {
+                vo.endMounting()
+            }
 
             //switchByWidth
             vo.switchByWidth()
@@ -655,6 +681,11 @@ export default {
                         vo.tagPanelEffWidth = genID()
                     }
 
+                    //endMounting, 第一次尺寸事件(panelWidth大於0即已收到)送達當下寬或高暫為0者, 復原後偵測器不再發事件, 故於此結束
+                    if (w !== null && vo.panelWidth > 0) {
+                        vo.endMounting()
+                    }
+
                     //與前次寬度不同才重新判定
                     if (w !== null && w !== get(vo, '___widthPre___.w', null)) {
                         vo.switchByWidth()
@@ -720,11 +751,6 @@ export default {
             let bHide = toNarrow && vo.autoSwitchToHide === true && vo.valueTrans
             let bShow = toWide && vo.autoSwitchToShow === true && !vo.valueTrans && (vo.autoSwitchToHide !== true || vo.___hideFromAuto___ === true)
             let bFloat = toNarrow && !bHide && vo.valueTrans && vo.canSwitchToFloat() //同一次判定已隱藏者不再浮動, 待下次開啟時判定
-
-            //初次判定造成之版面改變不過場
-            if (!pre && (bHide || bShow || bFloat)) {
-                vo.pauseTrans()
-            }
 
             //autoSwitchToHide
             if (bHide) {
@@ -834,19 +860,27 @@ export default {
 
         },
 
-        pauseTrans: function() {
-            // console.log('methods pauseTrans')
+        endMounting: function() {
+            // console.log('methods endMounting')
 
             let vo = this
 
-            //noTrans, 待改動已套用並繪製後才解除: toggleValue於await之後才改狀態, 且呼叫端回寫value後才改撐開區寬, 皆於微任務內完成, 故第1次requestAnimationFrame時已套用, 第2次時已以不過場之樣式繪製過1幀
-            vo.noTrans = true
-            let raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (f) => setTimeout(f, 16)
-            raf(() => {
-                raf(() => {
-                    vo.noTrans = false
-                })
-            })
+            //掛載階段: 自掛載起至第一次有效之尺寸事件(不會有尺寸事件者見endMountingNoSize), 其間之開啟與收合不分由呼叫端或組件皆立即到位, 其後才有過場; 只結束一次
+            //toggleValue於await之後才改狀態, 且呼叫端回寫value後才改撐開區寬, 皆於微任務內完成, 故endMountTrans之第1次requestAnimationFrame時已套用
+            endMountTrans(vo)
+
+        },
+
+        endMountingNoSize: function() {
+            // console.log('methods endMountingNoSize')
+
+            let vo = this
+
+            //afloatByFix為true者根元素之寬或高可為0(只作浮層)而抽屜仍可見, 此時不會有尺寸事件, 故於此結束掛載階段; 量得到者同其餘抽屜, 由resizePanel於第一次尺寸事件結束
+            let hasSize = get(vo, '$el.offsetWidth') > 0 && get(vo, '$el.offsetHeight') > 0
+            if (vo.afloatByFix && !hasSize) {
+                vo.endMounting()
+            }
 
         },
 
@@ -935,7 +969,7 @@ export default {
 
             let vo = this
 
-            //此次切換之代號, 於await之前取得並記於實例(刻意不宣告於data使其為非響應式, 與___afloatFromAuto___同), 供await之後比對; 首次渲染時$el尚未存在須等待, 期間較晚之切換(如掛載後隨即改value)已先完成, 較早之切換後到不得覆寫
+            //此次切換之代號, 於await之前取得並記於實例(刻意不宣告於data使其為非響應式, 與___afloatFromAuto___同), 供await之後比對; await期間較晚之切換已先完成者, 較早之切換後到不得覆寫
             let tagToggle = genID()
             vo.___tagToggleNow___ = tagToggle
 
@@ -946,9 +980,6 @@ export default {
             if (value) {
                 vo.___hideFromAuto___ = false
             }
-
-            //isMounting, 掛載時即開啟者須等待$el
-            let isMounting = vo.$el === undefined
 
             //wait $el
             await waitFun(() => {
@@ -963,8 +994,8 @@ export default {
             //開啟時依目前寬度判定浮動或佔版
             if (value) {
 
-                //從未量得者, 與掛載時即開啟而於等待$el期間寬度已改變者(其尺寸事件尚未到), 先依寬度判定; 因此隱藏者已另行切換, 本次放棄
-                if (isMounting || !vo.___widthPre___) {
+                //從未量得者, 先依寬度判定; 因此隱藏者已另行切換, 本次放棄
+                if (!vo.___widthPre___) {
                     vo.switchByWidth()
                     if (vo.___tagToggleNow___ !== tagToggle) {
                         return
@@ -990,15 +1021,37 @@ export default {
             //監聽divDrawer自身transform過場之結束, 作為落定state之主要訊號; directive為邊緣觸發, 高負載下可能整段位移皆未取樣到而不再回呼, 若只依賴它會卡在opening/hiding, 詳settleState
             vo.watchDrawerTransition()
 
-            //暫停過場期間之隱藏為立即到位, 不會有過場事件, 視為過場已結束, 否則落定state須等至逾時
+            //endMountingNoSize, 掛載時量得到而於第一次尺寸偵測之前變為量不到者亦不會有尺寸事件, 於此再判定, 本次仍立即到位而其後照常過場
+            vo.endMountingNoSize()
+
+            //掛載階段之隱藏為立即到位, 不會有過場事件, 視為過場已結束, 否則落定state須等至逾時; 投影會超出抽屜範圍而露於組件邊緣, 亦立即隱藏
             let isNoTrans = vo.noTrans
             if (isNoTrans && !value) {
                 vo.drawerTransitionDone = true
+                vo.showAni3Shadow = false
             }
 
             //此次切換的tag(genID唯一值), 供下方延遲落定的waitFun回呼比對, 避免快速切換時舊的waitFun誤落定
             let tagStateNew = genID()
             vo.tagStateNow = tagStateNew
+
+            //清除按下之記錄, 上一次開啟期間留下而未被click取用者(如按右鍵, 或於關閉過場中按於抽屜內)不帶入本次
+            if (value) {
+                vo.downInDrawer = false
+            }
+
+            //掛載階段之開啟, 與掛載時即開啟者同: 不過場, 直接為已開啟
+            if (isNoTrans && value) {
+                vo.unwatchDrawerTransition()
+                vo.showAni1Basic = true
+                vo.effAni1Basic = true
+                vo.showAni2Detect = true
+                vo.showAni3Shadow = true
+                vo.effAni4Translate = true
+                vo.showAni5DragDrawerBar = true
+                vo.state = 'opened'
+                return
+            }
 
             let sec
 
@@ -1012,9 +1065,6 @@ export default {
 
                 //state
                 vo.state = 'opening'
-
-                //清除按下之記錄, 上一次開啟期間留下而未被click取用者(如按右鍵, 或於關閉過場中按於抽屜內)不帶入本次
-                vo.downInDrawer = false
 
                 // showAni1Basic: false,
                 // effAni1Basic: false,
@@ -1035,10 +1085,6 @@ export default {
                 // effAni4Translate: false,
                 // vo.showAni4Translate = true
                 vo.timerAni4Translate = setTimeout(() => {
-                    if (isNoTrans) {
-                        //初次判定即開啟者為掛載當下, 第一幀可能晚於此時(高負載), 先使滑入前之位置生效, 否則無起點而不滑入
-                        get(vo, '$refs.divDrawer.offsetWidth')
-                    }
                     vo.effAni4Translate = true
                 }, sec)
 

@@ -56,6 +56,9 @@ async function bundleEntry(name, entry, opt = {}) {
                 {
                     test: /\.vue$/,
                     loader: reqCli.resolve('@vue/vue-loader-v15'),
+                    options: {
+                        optimizeSSR: false, //target為node時預設編譯為伺服端專用之渲染函數, 須經伺服端渲染器才可執行; 關閉使opt.node者亦可直接計算渲染結果, 瀏覽器用者本即關閉
+                    },
                 },
                 {
                     test: /\.css$/,

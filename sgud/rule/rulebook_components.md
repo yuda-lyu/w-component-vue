@@ -147,7 +147,7 @@ git grep -n -E "isolation|z-index|transform|perspective|contain:|container-type|
 
 | 規則 | 內容 | 測試 |
 |---|---|---|
-| R-LH-LINE | 底線位置與寬度於作用項、`items`(含就地改文字)、`enableActive`、尺寸改變時,皆待繪製後重算;作用項不變而項目重新排序、增減時須跟到新位置 | `unit-listHorizontal` |
+| R-LH-LINE | 底線位置與寬度於作用項、`items`(含就地改文字)、`enableActive`、尺寸改變時,皆待繪製後重算;作用項不變而項目重新排序、增減時須跟到新位置。掛載時直接位於作用項而不過場(R-S9,`rulebook_transition.md`) | `unit-listHorizontal`、`unit-mountTrans` |
 | R-LH-NONE | 無作用項、作用項不在項目內、`enableActive` 為 false 者收起底線(只收寬度,左位置不動);作用項移除後加回即恢復 | `unit-listHorizontal` |
 | R-LH-CLICK | `enableActive` 為 false 時點擊只發出事件,不改內部作用項 | `unit-listHorizontal` |
 
@@ -179,12 +179,12 @@ git grep -n -E "isolation|z-index|transform|perspective|contain:|container-type|
 
 | 規則 | 內容 |
 |---|---|
-| R-DA-0 | 四個 `autoSwitchTo*` 皆未開啟者,DOM、樣式、事件與過場不變;`resize` 事件之內容與次數不論是否開啟皆不變,原樣轉發 |
+| R-DA-0 | 四個 `autoSwitchTo*` 皆未開啟者,DOM、樣式、事件與過場不受寬度判定影響(掛載階段不過場依 R-DA-6,與四者無關);`resize` 事件之內容與次數不論是否開啟皆不變,原樣轉發 |
 | R-DA-2 | 變窄或變寬一律以前次寬度與目前寬度比較,不取事件之 `smode`、`sold`:由隱藏恢復顯示者其 `smode` 恆為 `larger`,`afloatByFix` 而組件寬不變者恆為 `''`。量測對象於執行中改變(改 `afloatByFix`)者,其後第一次量測只更新前次寬度 |
 | R-DA-3 | 同一次判定中由 `autoSwitchToHide` 收合者不再改為浮動、不發 `update:afloat(true)`;是否浮動於下次開啟時判定 |
-| R-DA-4 | 每次開啟(`value` 由 `false` 變 `true`,不分由誰)依開啟當下之目前寬度判定,並記為前次寬度;不可見者依前次寬度;從未量得者留待初次判定。掛載時即開啟者於等待節點期間寬度已改變時,先依變窄變寬判定。`switchWidth` 於執行中改變時不立即判定,於下一個時點採用新值 |
+| R-DA-4 | 每次開啟(`value` 由 `false` 變 `true`,不分由誰)依開啟當下之目前寬度判定,並記為前次寬度;不可見者依前次寬度;從未量得者留待初次判定。掛載時即開啟者於掛載當下記為前次寬度,其後依變窄變寬判定。`switchWidth` 於執行中改變時不立即判定,於下一個時點採用新值 |
 | R-DA-5 | 呼叫端以 `afloat=true` 指定之浮動不回復佔版(`___afloatFromAuto___`) |
-| R-DA-6 | 初次判定造成之版面改變不經 0.3 秒過場,第一個可見幀起內容區即為判定後之寬度,判定為收合者抽屜不在任何一幀出現;開啟中(`opening`)之抽屜本體與半透明層照常滑入、淡入,滑入完成後 `state` 才成為 `opened`。先以高 0 或隱藏掛載者,量到寬度之前不顯示(通常數十毫秒內)。初次以外之切換照常過場 |
+| R-DA-6 | 掛載階段之版面改變不經 0.3 秒過場,開啟者之撐開區、抽屜本體、半透明層、投影與拖曳寬度之分隔線自第一個可見幀起即為終值,不得一部分到位而一部分滑入;初次判定為收合者抽屜不在任何一幀出現。掛載階段:自掛載起至第一次有效之尺寸事件後兩次 `requestAnimationFrame` 為止(隱藏中掛載者因此至首次可見後;事件送達當下寬或高暫為 0 者,自復原後之再量〔R-DA-9〕起算);`afloatByFix` 為 `true` 而根元素當下量不到寬或高者(只作浮層,不會有尺寸事件)才改於掛載後兩次為止,量得到者同上;其後才給寬高者已結束,之後之尺寸事件不使其重複結束。此判定只有一份(`endMountingNoSize`),用於掛載時、執行中改為 `true` 時、每次開關時;末者使掛載時量得到而於第一次尺寸偵測之前變為量不到者亦會結束(該次開關仍立即到位,其後照常過場)。解除前一刻才開關者仍立即到位。`requestAnimationFrame` 不觸發(背景分頁)期間掛載階段不結束,開關仍立即到位,`state` 照樣落定。掛載時 `value` 即為 `true` 者初始渲染即為終態,`state` 自始為 `opened`;其間之開啟由 `hidden` 直接為 `opened`(不經 `opening`),收合經 `hiding` 至 `hidden` 而投影立即移除,不分由呼叫端或組件;多次開關以最後一次為準。`value` 為非布林值者依真假值取初始狀態。掛載當下抽屜寬即以組件寬為限。先以高 0 或隱藏掛載者,量到寬度之前不顯示(通常數十毫秒內)。其後之切換照常過場,滑入完成後 `state` 才成為 `opened` |
 | R-DA-7 | `switchWidth` 以 `numOr(v, 340)` 讀取;`autoSwitchTo*` 只有 `true` 才算開啟。不發事件、不加警告 |
 | R-DA-8 | 判定當下 `autoSwitchToShow` 與 `autoSwitchToHide` 皆為 `true` 時,只恢復由組件收合之抽屜(`___hideFromAuto___`,抽屜一經開啟即清除);只開 `autoSwitchToShow` 者不分由誰關閉 |
 | R-DA-9 | 寬度一律讀當下者,不取尺寸事件所報者。兩者不同時(事件待送期間寬度又變),或事件送達當下寬或高為 0 者,於下一幀繪製後再量一次,與前次寬度不同才重新判定;否則寬度改回所報之值時偵測器視為未變而不再發事件,抽屜停在錯誤狀態。再量期間另以 `ResizeObserver` 記下偵測器於該幀所見者,再量時之寬度與其不同(繪製後又變)即再排定一次,相同即停止,不逐幀重複;不支援 `ResizeObserver` 者只再量一次。重複排定者只有最後一次有效;實例已銷毀者不動作。抽屜寬(不超出組件寬)之上限亦取自計算當下之版面,再量時之寬度與其不同即重算,否則抽屜停在依暫時寬度所得之寬。再量時之切換會發出事件,監聽者於其中銷毀本元件者,不再掛上觀察器 |
@@ -193,7 +193,9 @@ git grep -n -E "isolation|z-index|transform|perspective|contain:|container-type|
 
 - 四段切換集中於 `switchByWidth`(`resizePanel` 與 `mounted` 之 `$nextTick` 呼叫)與 `switchByOpen`(`toggleValue` 開啟時,於「被較晚之切換取代則放棄」之後、寫入 `opening` 之前呼叫);改浮動與回復佔版各一個函數,兩處共用。
 - **尚未量得寬度時之遮蔽**:開啟 Hide、Show、Float 任一而尚未量得者,`divPanel` 加 `opacity:0`。`afloatByFix` 為 `true` 者不得加:根元素高 0 而只作浮層時偵測器永不發事件,會一直看不見。不用 `visibility:hidden`:呼叫端於 `mounted` 對內容聚焦會失敗。
-- **暫停過場**(`noTrans`)以連續兩次 `requestAnimationFrame` 解除,不以毫秒計;暫停期間之收合沒有過場事件,直接視為過場已結束,不走 `settleState` 之逾時兜底。
+- **掛載時即開啟者之初始狀態**:`data()` 依 `value` 取各旗標之終值,不以掛載後切換達成;首次渲染沒有前一個樣式可供過場(同 `WListExpandItem`)。沒有 `window` 之環境建立實例時亦同,且不呼叫 `toggleValue`,不輪詢等待 `$el`。半透明層直接以開啟之狀態建立,沒有前一個不透明度可沿用,故 `overlayOpacity` 於交給樣式之前以 `numOr(v, 0.45)` 取值(R-NUM-DEFAULT):無效值原樣交給瀏覽器會被忽略而成為不透明,蓋住內容區。
+- **掛載階段不過場**(`noTrans`)初始即為 `true`,只由 `endMounting`(`src/js/endMountTrans.mjs`,R-S9)解除一次,以連續兩次 `requestAnimationFrame` 解除,不以毫秒計;不於各時點另行暫停:呼叫端可能於第一次尺寸事件之前即依自量之寬度收合。其間之收合沒有過場事件,直接視為過場已結束,不走 `settleState` 之逾時兜底。解除前先讀一次版面:兩次之間才開關者已套用而尚未繪製,不先讀則瀏覽器自舊值起過場,而 `state` 已是 `opened`。
+- **掛載當下之抽屜寬**於 `mounted` 重算,只看寬不看高:高為 0 者其後給高時,繪製早於尺寸事件。
 - **再量一次**(`recheckWidth`,由 `saveWidthPre` 排定)於 `requestAnimationFrame` 之後之巨任務才量,不在其回呼內量:回呼內尚未經該幀之尺寸偵測,同一幀內稍後才改回者會漏掉。
 
 **不新增選項之理由**:需求為「窄容器中開頁即正確」。「每次以寬度判定」直接成為預設,不另設開關:原行為使同一寬度因操作先後不同而得兩種結果。「只於初次過窄時收合」亦不另設:Hide 與 Float 同開已使初次過窄者先收合、其後開啟為浮動、變寬回復;另設者只差在掛載後才變窄時不收合,又會使同一寬度有兩種結果。
@@ -208,9 +210,9 @@ git grep -n -E "isolation|z-index|transform|perspective|contain:|container-type|
 | R-DA-1 | 〈初次量得有效寬度〉(窄寬、799 與 800、以高 0 掛載、高為 0 期間不判定、寬為 0 而高大於 0 不判定、先隱藏後顯示、四者皆開、事件晚於父層 `mounted`、父層不回寫 `value`);〈變寬而仍窄、變窄而仍寬〉(表中未列之組合不動作);〈每次開啟〉;〈右側抽屜〉;〈afloatByFix〉之根元素高 0。變窄與變寬另見 `e2e-drawerOverlap` 之兩案 |
 | R-DA-2 | 〈變寬而仍窄、變窄而仍寬〉(窄寬範圍內變寬不當成變窄,寬版範圍內變窄不當成變寬);〈由隱藏恢復顯示〉(`display:none`、`keep-alive`);〈afloatByFix〉之組件寬固定、執行中改 `afloatByFix`;〈resize事件與未開選項〉 |
 | R-DA-3 | 〈同一次判定收合者不再浮動〉;〈初次量得有效寬度〉之四者皆開 |
-| R-DA-4 | 〈每次開啟〉(改 `switchWidth`、變窄與開啟同時發生、等待節點期間變窄);〈由隱藏恢復顯示〉之隱藏期間開啟、從未量得;〈初次量得有效寬度〉之開始開啟前一刻才可見 |
+| R-DA-4 | 〈每次開啟〉(改 `switchWidth`、變窄與開啟同時發生、掛載後隨即變窄);〈由隱藏恢復顯示〉之隱藏期間開啟、從未量得;〈初次量得有效寬度〉之主執行緒忙碌時才首次可見 |
 | R-DA-5 | 〈resize事件與未開選項〉之 `afloat=true`;〈回復佔版後由呼叫端指定之浮動〉 |
-| R-DA-6 | 〈首幀〉(逐幀取樣;高負載下滑入之兩種先後以注入重現;成為 `opened` 當下沒有進行中之過場;另可以 `W_CPU_RATE`、`W_REPEAT` 降速重複);〈afloatByFix〉之根元素高 0(不得遮蔽);〈resize事件與未開選項〉之遮蔽樣式(何者加、量得後移除) |
+| R-DA-6 | `e2e-drawerInitial`(逐幀取樣:掛載時即開啟之各種位置與浮動、掛載後、第一次尺寸事件之前與事件內之開關〔事件送達時點以注入固定〕、尺寸事件遲到或作廢後仍為高 0、`autoSwitchToHide` 先於尺寸事件判定、顯示與開啟同時發生、其後之開關照常過場、以固定定位浮動而根元素有寬高者於第一次尺寸事件內之開關〔早、晚;掛載後才改為固定定位〕、`afloatByFix` 而根元素高 0 或寬 0、`overlayOpacity` 之各種值;〈掛載階段內多次開關〉、〈掛載階段內以真滑鼠操作〉、〈掛載階段之結束〉〔解除前一刻、寬或高暫為 0、執行中改 `afloatByFix`、高 0 者其後才有高、有高者隨即變為高 0、`requestAnimationFrame` 不觸發、README 所載之滑入時點〕、〈掛載階段中被銷毀或停用〉、〈value 為非布林值〉);`unit-drawerNoWindow`(沒有 `window` 之環境);〈首幀〉(逐幀取樣;解除暫停延後以注入重現;成為 `opened` 當下沒有進行中之過場;另可以 `W_CPU_RATE`、`W_REPEAT` 降速重複);〈afloatByFix〉之根元素高 0(不得遮蔽);〈resize事件與未開選項〉之遮蔽樣式(何者加、量得後移除) |
 | R-DA-7 | 〈無效之屬性值〉 |
 | R-DA-8 | 〈Hide與Show同開〉;〈無效之屬性值〉之 `autoSwitchToHide` 為 `'false'`;〈由隱藏恢復顯示〉之只開 Show |
 | R-DA-9 | 〈尺寸事件待送期間寬度又變〉(測試頁扣住待送之事件,使先後固定):寬度改回、寬或高暫為 0 後復原、來回改變兩次,各含窄變寬與寬變窄;再量之切換事件中銷毀 |
@@ -229,4 +231,6 @@ git grep -n -E "isolation|z-index|transform|perspective|contain:|container-type|
 
 - 不可見期間開啟,且寬度於不可見期間由窄變寬,而未開 `autoSwitchToFix` 者,恢復顯示後停在浮動。
 - `afloatByFix` 而根元素高 0 者偵測器不發事件,只於初次與每次開啟時判定;其間改變視窗寬不切換。隱藏中者同,於恢復顯示時判定。
-- 根元素須有自己之版面盒:使用端給 `display:contents` 者恆量不到寬度,也沒有尺寸事件,開啟 Hide、Show、Float 任一者之內容區與抽屜一直不顯示(R-DA-6 之遮蔽)。
+- 根元素須有自己之版面盒:使用端給 `display:contents` 者恆量不到寬度,也沒有尺寸事件,開啟 Hide、Show、Float 任一者之內容區與抽屜一直不顯示(R-DA-6 之遮蔽),未開啟者之開關一直不過場(掛載階段不結束)。
+- 第一次尺寸事件晚於第一次繪製:呼叫端於該事件內才收合者(不分佔版、浮動與 `afloatByFix`),抽屜於事件送達前以開啟之狀態可見(通常一至二幀),其後直接消失而不滑出。要完全不顯示者於 `mounted` 收合,或用 `autoSwitchToHide`。
+- 隱藏(寬為 0)中掛載而抽屜寬大於組件寬、且未開啟 Hide、Show、Float 任一者,恢復顯示後至尺寸事件送達前(約一幀),抽屜寬未以組件寬為限。
